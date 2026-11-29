@@ -140820,6 +140820,7 @@ return A.h($async$FE,r)},
 gyr(){var s,r=t.N
 r=A.y(r,r)
 r.m(0,"Accept","application/json")
+r.m(0,"X-NeoLabs-Client","web")
 s=this.b
 if(s!=null)r.m(0,"Authorization","Bearer "+s)
 return r},
