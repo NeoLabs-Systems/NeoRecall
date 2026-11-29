@@ -1179,6 +1179,7 @@ class NeoRecallController extends ChangeNotifier
           final payload = await api.request('GET', '/api/v1/auth/me') as Map;
           final user = payload['user'] as Map;
           accountId = user['id'] as String;
+          _rememberBrowserSession();
           username = user['username'] as String;
           isAdmin = user['role'] == 'admin';
           await _preferences!.setBool('isAdmin', isAdmin);
@@ -1594,6 +1595,7 @@ class NeoRecallController extends ChangeNotifier
     accountId = user['id'] as String;
     username = user['username'] as String;
     adoptSignedInRole(user['role']);
+    _rememberBrowserSession();
     await api.discoverServerCapabilities();
     await _loadCachedSettings(accountId);
     sync.pump.accountId = accountId;
@@ -1620,6 +1622,18 @@ class NeoRecallController extends ChangeNotifier
     }
   }
 
+  /// The web client this server serves itself, on the same origin.
+  bool get _servesThisBrowser => kIsWeb && api.baseUrl.isEmpty;
+
+  /// Signed-in visitors of the landing page go straight to the app; the server
+  /// learns this browser's session through a cookie only the landing page reads.
+  void _rememberBrowserSession() {
+    if (!_servesThisBrowser) return;
+    unawaited(
+      api.request('PUT', '/api/v1/auth/browser-session').catchError((_) {}),
+    );
+  }
+
   Future<void> logout() async {
     final signingOutAccountId = accountId;
     _cancelMobileCaptureRecovery();
@@ -1636,6 +1650,11 @@ class NeoRecallController extends ChangeNotifier
     try {
       await api.request('POST', '/api/v1/auth/logout');
     } catch (_) {}
+    if (_servesThisBrowser) {
+      unawaited(
+        api.request('DELETE', '/api/v1/auth/browser-session').catchError((_) {}),
+      );
+    }
     _stopForegroundRefresh();
     sync.pump.accountId = null;
     api.token = null;

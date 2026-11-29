@@ -66,6 +66,8 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 
 	mux.Handle("GET /api/v1/auth/me", reqAuth(http.HandlerFunc(rt.handleMe)))
 	mux.Handle("POST /api/v1/auth/logout", reqAuth(http.HandlerFunc(rt.handleLogout)))
+	mux.Handle("PUT /api/v1/auth/browser-session", reqSess(rt.handleRememberBrowser))
+	mux.HandleFunc("DELETE /api/v1/auth/browser-session", rt.handleForgetBrowser)
 
 	mux.Handle("PUT /api/v1/auth/password", reqSess(rt.handleChangePassword))
 	mux.Handle("POST /api/v1/auth/account/erase-content", reqSess(rt.handleEraseContent))
@@ -201,6 +203,7 @@ func (rt *Routes) handleLogout(w http.ResponseWriter, r *http.Request) {
 	a := FromContext(r.Context())
 	if a.Type == "session" {
 		_ = rt.Svc.Logout(r.Context(), a.SessionID)
+		browserCookie.Clear(w, r)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

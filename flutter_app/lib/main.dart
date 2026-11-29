@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoHomeBanner;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -272,6 +273,11 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     themeMode: ThemeMode.system,
     theme: buildNeoRecallTheme(Brightness.light),
     darkTheme: buildNeoRecallTheme(Brightness.dark),
+    // Signed-in visitors of the landing page are sent here; offer the way back.
+    builder: (context, child) => NeoHomeBanner(
+      ready: controller.initialized && controller.authenticated,
+      child: child ?? const SizedBox.shrink(),
+    ),
     home: !controller.initialized
         ? const _NeoRecallSplashView()
         : controller.authenticated && !controller.requiresBackendUrlSetup

@@ -21,6 +21,7 @@ import (
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
+	"github.com/NeoLabs-Systems/neolabs-go/landing"
 	"github.com/NeoLabs-Systems/neolabs-go/secheaders"
 	sdktelemetry "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/auth"
@@ -227,7 +228,12 @@ func New(d Deps) http.Handler {
 
 	mux.Handle("/app", http.RedirectHandler("/app/", http.StatusMovedPermanently))
 	mux.Handle("/app/", flutterApp(func() string { return d.cfg().WebDir }, d.Telemetry.InjectScript))
-	mux.Handle("/", landingHandler(func() string { return d.cfg().Landing }, d.Telemetry))
+	var landingPage http.Handler = landingHandler(func() string { return d.cfg().Landing }, d.Telemetry)
+	if d.Auth != nil {
+		// Signed-in visitors of / go straight to the web app.
+		landingPage = landing.RedirectSignedIn(d.Auth.Service.SignedIn, landingPage)
+	}
+	mux.Handle("/", landingPage)
 
 	lim := httperr.NewLimiter(apiRateWindow, apiRateLimit, "RATE_LIMITED", func(r *http.Request) string {
 		if a := auth.FromContext(r.Context()); a != nil && a.UserID != "" {
