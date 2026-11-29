@@ -1,18 +1,107 @@
-# Analytics
+# Usage statistics
 
-NeoRecall reports coarse product and host statistics to the NeoLabs analytics service.
+NeoRecall sends anonymous usage statistics to NeoData, the NeoLabs statistics
+service at `data.neo.eu.com`. They tell us which features people use, which
+setups are common and where processing fails, so we know what to fix and
+improve. Recordings, transcripts, speaker names, search queries, questions,
+answers, file names, email addresses and hostnames are never sent.
 
-## Configuration
+## Turning it off
 
-Analytics are enabled by default. Set `ANALYTICS_ENABLED=false` in the server's `.env` and restart the server to disable browser and server reporting. With Docker Compose, set it in the Compose project's `.env` and recreate the container. The browser also respects Do Not Track and Global Privacy Control.
+Statistics are on by default. To turn them off, set this in the server's `.env`
+and restart NeoRecall:
 
-## What is reported
+```
+ANALYTICS_ENABLED=false
+```
 
-- **Page views** use Countly's native Views reporting. The only page names and paths sent are `landing` (`/`) and `app` (`/app`).
-- **Browser activity** includes the page load time band, back/forward navigation, capped counts of clicks and browser errors, and a heartbeat once per minute while the tab is visible.
-- **Feature requests** are batched counts of browser API requests to selected feature groups, split by read/write and broad outcome. Only fixed feature labels are sent. Countly's event count is the number of observed requests in the batch. Browser reporting covers the landing page and web app. CLI, API-only and native app activity is outside this coverage.
-- **Host snapshots** are sent at server startup and hourly. They include the app version, Node major version, OS, architecture, and coarse bands for CPU capacity, RAM, memory usage, load, process memory and uptime. OS-reported values may reflect the host rather than container limits.
+With Docker Compose, set it in the Compose project's `.env` and recreate the
+container. When it is off, NeoRecall sends nothing, does not create or use an
+installation id and does not add the statistics script to its pages.
 
-The browser sends event-only requests to Countly with credentials omitted and no referrer. Countly requires a `device_id` field, so all browsers share one stream label and all server instances share another. No sessions, individual identifiers, cookies, browser language, screen dimensions, full URLs, request contents, error messages, or hostnames are included in event payloads. The Countly endpoint and its reverse proxy can still see the source IP and normal HTTP request headers, which can include the browser origin. Configure their access logs and retention accordingly.
+## The installation id
 
-Use Countly's **Page Views** report for total views by page category. Unique views and visitor, loyalty, and session metrics are unsuitable for this data because browsers share a stream label and send no session events. Use **Events** for the other counters and segment breakdowns. Older views sent as the custom `page-view` event remain in **Events**. A browser heartbeat represents a visible tab reporting activity. A host snapshot represents a report from a running server. Neither stream supports counting unique devices or installations.
+Each server picks a random installation id the first time it starts and keeps
+it in `telemetry.json` in its data folder. The id lets NeoData count
+installations and versions. It is not tied to an account, an email address or
+an IP address, and it is not derived from anything on your machine.
+
+Admins can see the id, the time of the last report and the exact content of the
+last report the server sent:
+
+```
+GET /api/v1/admin/telemetry
+```
+
+To start over as a new, unrelated installation, reset the id:
+
+```
+POST /api/v1/admin/telemetry/reset
+```
+
+Both need a signed-in admin account.
+
+## Browsers only talk to your server
+
+The web app and the landing page load a small script from your own server
+(`/_neolabs/telemetry.js`) and send their counts back to your server
+(`/_neolabs/telemetry`). The server checks them, adds them to its own totals and
+includes them in its next report. Browsers never contact NeoData, so NeoLabs
+never sees a visitor's IP address. The script sets no cookies, sends no
+identifier, no page addresses and no text, and does nothing when the browser
+has Do Not Track or Global Privacy Control turned on.
+
+## What is sent
+
+The server adds counts up in memory and sends them about every ten minutes. It
+sends a snapshot of its setup once an hour. Numbers that could identify a
+library, such as the number of conversations, are sent as ranges like `10-25`.
+
+Every report carries the NeoRecall version, the release channel (stable or
+beta) and the installation id.
+
+### Shared by all NeoLabs apps
+
+- **Host**: operating system, processor type, and ranges for CPU cores,
+  memory, memory in use and NeoRecall's own memory use.
+- **Installation**: the first start, and each update to a new version.
+- **API requests**: how many requests each part of the API received (for
+  example recordings, search or speakers), whether they read or changed data,
+  whether they succeeded, and whether they came from the NeoRecall web app, the
+  native apps or another program. Paths, ids and request contents are not sent.
+- **Page views and load time** of the landing page and the web app, in ranges.
+- **Active minutes** while the web app is open and visible.
+- **Client errors**: how many unexpected errors the web app hit, without the
+  error message.
+
+### NeoRecall
+
+- **Recordings**: finished recordings and audio imports, by the kind of device
+  that recorded them (browser, desktop, mobile, wearable, desk appliance or
+  import) and their length range.
+- **Transcription jobs**: by transcription engine (for example OpenAI,
+  Deepgram or NeoRouter), whether they succeeded, will retry, failed or are
+  waiting, and how long the job took, in ranges.
+- **Processing errors**: failed background jobs by type of error, such as a
+  transcription timeout or an AI answer that did not fit the expected format.
+  Error messages are not sent.
+- **Searches**: how many searches ran and whether they found anything.
+- **Questions**: how many questions were answered, answered without sources,
+  or failed.
+- **Memories created**: how many memories and mini memories (tasks, facts,
+  promises) were created.
+- **MCP tool calls**: which of NeoRecall's tools AI assistants used.
+- **Library**: ranges for recorded hours, conversations, memories and users,
+  and whether a hardware recorder is paired.
+- **Setup**: which transcription and AI engine is in use, and whether speaker
+  identification is on.
+- **Onboarding**: whether the installation has reached its first admin account,
+  first recording, first transcript, first search and first question. Each step
+  is sent once.
+
+## The complete list
+
+`neodata.yaml` in the root of the NeoRecall repository is the complete list of
+what NeoRecall may send, with every allowed value. The server drops anything
+that is not in it before a report leaves, and NeoData rejects it again on
+arrival. Statistics are only shown to NeoLabs; there is no public dashboard.

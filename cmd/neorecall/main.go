@@ -118,6 +118,10 @@ func serve(log *slog.Logger) error {
 		return fmt.Errorf("unknown NEORECALL_ROLE: %s", cfg.Role)
 	}
 
+	// Product statistics for NeoData; ANALYTICS_ENABLED=false turns them off.
+	a.BackfillOnboarding(ctx)
+	a.Telemetry.Start(ctx)
+
 	var wg sync.WaitGroup
 	runWorker := role == "" || role == "combined" || role == "all" || role == "worker"
 	runHTTP := role == "" || role == "combined" || role == "all" || role == "http"

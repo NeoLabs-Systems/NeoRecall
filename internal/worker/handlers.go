@@ -505,6 +505,7 @@ func (r *Runner) handleProcessImport(ctx context.Context, j *jobs.Job) error {
 		return err
 	}
 	tx = nil
+	r.Telemetry.RecordingFinished("import", time.Duration(totalDurMs)*time.Millisecond)
 	return nil
 }
 

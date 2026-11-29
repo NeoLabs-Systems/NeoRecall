@@ -1,4 +1,4 @@
-/* NeoLabs storage and analytics notice, shared by landing and app pages. */
+/* NeoLabs storage and usage statistics notice, shared by landing and app pages. */
 (function () {
   'use strict';
 
@@ -92,11 +92,11 @@
     '--na-n-btn:#e1b052;--na-n-btn-ink:#161d18;--na-n-btn-hover:#eec276;}}'
   ].join('');
 
-  var analyticsEnabled = Boolean(document.querySelector('script[src="/_neolabs/analytics.js"]'));
+  var analyticsEnabled = Boolean(document.querySelector('script[src="/_neolabs/telemetry.js"]'));
   var HTML = [
     '<div class="na-n-row">',
     '<p><strong>Storage and privacy.</strong> This site uses browser storage for sign-in and preferences. ',
-    analyticsEnabled ? 'It also sends coarse usage statistics without analytics cookies.</p>' : '</p>',
+    analyticsEnabled ? 'It also counts coarse usage statistics without cookies.</p>' : '</p>',
     '<div class="na-n-actions">',
     '<button type="button" class="na-n-more" aria-expanded="false">Details</button>',
     '<button type="button" class="na-n-ok">Got it</button>',
@@ -104,8 +104,8 @@
     '<div class="na-n-detail" hidden>',
     '<ul>',
     '<li>Browser storage can keep your sign-in session, app preferences, and this notice’s dismissal.</li>',
-    analyticsEnabled ? '<li>Our analytics service receives activity counts and timing bands without an individual tracking ID. The receiving service can see your IP address.</li>' : '',
-    analyticsEnabled ? '<li>Enable Do Not Track or Global Privacy Control in your browser to skip browser analytics.</li>' : '',
+    analyticsEnabled ? '<li>Your browser sends page view counts and timing bands to this server only, without an identifier. The server adds them to its own totals before anything reaches NeoLabs, so NeoLabs never sees your address.</li>' : '',
+    analyticsEnabled ? '<li>Enable Do Not Track or Global Privacy Control in your browser to skip these counts.</li>' : '',
     '</ul>',
     '</div>'
   ].join('');

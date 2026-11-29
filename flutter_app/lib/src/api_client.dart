@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoDownload;
@@ -112,6 +113,9 @@ class NeoRecallApiClient {
 
   Map<String, String> get _headers => <String, String>{
     'Accept': 'application/json',
+    // Lets the server's anonymous API usage counts tell its own apps apart
+    // from scripts; it carries no identifier.
+    'X-NeoLabs-Client': kIsWeb ? 'web' : 'native',
     if (token != null) 'Authorization': 'Bearer $token',
   };
 

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/providers"
 	"github.com/NeoLabs-Systems/neorecall/internal/settings"
 	"github.com/NeoLabs-Systems/neorecall/internal/speakers"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
 	"github.com/NeoLabs-Systems/neorecall/internal/transcription"
 	"github.com/NeoLabs-Systems/neorecall/internal/usage"
@@ -61,6 +63,7 @@ type Runner struct {
 	Backups        *backup.Service
 	Cloud          *cloud.Service
 	LocalAnalyzer  *transcription.LocalAnalyzer
+	Telemetry      *telemetry.Telemetry
 	Log            *slog.Logger
 
 	// Optional hook in unit tests.
@@ -129,18 +132,22 @@ func (r *Runner) RunOnce(ctx context.Context, workerID string) (bool, error) {
 		}
 	}()
 
+	started := time.Now()
 	err = r.handleJob(ctx, j)
 	close(stopLease)
 	wg.Wait()
+	took := time.Since(started)
 
 	if err == nil {
 		_ = r.Jobs.Complete(ctx, j.ID, workerID)
+		r.reportJob(ctx, j, telemetry.OutcomeOK, took, nil)
 		return true, nil
 	}
 
 	var ule *usage.LimitExceededError
 	if errors.As(err, &ule) {
 		r.Jobs.Defer(ctx, j.ID, workerID, ule.RetryAt, "USAGE_LIMIT_EXCEEDED", "Waiting for the account usage window to open.")
+		r.reportJob(ctx, j, telemetry.OutcomeWaiting, took, nil)
 		return true, nil
 	}
 
@@ -151,15 +158,111 @@ func (r *Runner) RunOnce(ctx context.Context, workerID string) (bool, error) {
 		if r.Jobs.Defer(ctx, j.ID, workerID, retryAt, code, msg) {
 			r.markChunkFailure(ctx, j, code, msg, true)
 		}
+		r.reportJob(ctx, j, telemetry.OutcomeWaiting, took, err)
 		return true, nil
 	}
 	willRetry, failErr := r.Jobs.Fail(ctx, j.ID, workerID, code, msg, retryable)
+	outcome := telemetry.OutcomeFailed
+	if willRetry {
+		outcome = telemetry.OutcomeRetry
+	}
+	r.reportJob(ctx, j, outcome, took, err)
 	if failErr != nil {
 		// The job still holds its place in the queue, so its audio must too.
 		return true, failErr
 	}
 	r.markChunkFailure(ctx, j, code, msg, willRetry)
 	return true, nil
+}
+
+// reportJob counts a finished job attempt for NeoData: transcription jobs by
+// engine, outcome and time, memories created, and failures by error class.
+func (r *Runner) reportJob(ctx context.Context, j *jobs.Job, outcome string, took time.Duration, err error) {
+	if !r.Telemetry.Enabled() {
+		return
+	}
+	switch j.Type {
+	case "transcribe_chunk":
+		engine := ""
+		if r.Providers != nil {
+			engine = r.Providers.ResolveWorkload(ctx, "transcription").Provider
+		}
+		r.Telemetry.Transcription(engine, outcome, took)
+	case "consolidate_memories":
+		if err == nil {
+			var mems, minis int
+			if r.DB.R.QueryRowContext(ctx, `SELECT COALESCE(memory_count,0), COALESCE(mini_memory_count,0)
+				FROM consolidation_runs WHERE id=? AND user_id=? AND state='succeeded'`, consolidationRunID(j), j.UserID).Scan(&mems, &minis) == nil {
+				r.Telemetry.MemoriesCreated(mems, minis)
+			}
+		}
+	}
+	if err != nil {
+		r.Telemetry.ProcessingError(errorClass(j.Type, err))
+	}
+}
+
+func consolidationRunID(j *jobs.Job) string {
+	var p struct {
+		RunID string `json:"runId"`
+	}
+	_ = json.Unmarshal([]byte(j.PayloadJSON), &p)
+	if p.RunID == "" {
+		return j.ResourceID
+	}
+	return p.RunID
+}
+
+// errorClass maps a job error onto the closed list of classes in neodata.yaml.
+func errorClass(jobType string, err error) string {
+	var pe *transcription.ProviderError
+	if errors.As(err, &pe) {
+		switch pe.Code {
+		case "TRANSCRIPTION_TIMEOUT":
+			return "transcription_timeout"
+		case "TRANSCRIPTION_HTTP_ERROR":
+			return "transcription_http"
+		case "TRANSCRIPTION_NOT_CONFIGURED", "TRANSCRIPTION_PROVIDER_NOT_CONFIGURED":
+			return "transcription_not_configured"
+		case "TRANSCRIPTION_PROVIDER_ERROR":
+			return "transcription_provider"
+		}
+		return "transcription_other"
+	}
+	var ae *ai.AIError
+	if errors.As(err, &ae) {
+		switch {
+		case ae.Code == "AI_TIMEOUT":
+			return "ai_timeout"
+		case ae.Code == "AI_HTTP_ERROR" || ae.Code == "AI_REQUEST_FAILED":
+			return "ai_http"
+		case ae.Code == "AI_PROVIDER_ERROR" || ae.Code == "AI_EMPTY_RESPONSE":
+			return "ai_provider"
+		case ae.Code == "AI_CONTEXT_EXCEEDED":
+			return "ai_context_exceeded"
+		case ae.Code == "AI_NOT_CONFIGURED" || ae.Code == "AI_MODEL_NOT_CONFIGURED":
+			return "ai_not_configured"
+		case ai.ValidationFailureCodes[ae.Code]:
+			return "ai_invalid_output"
+		}
+		return "ai_other"
+	}
+	var ce *codedErr
+	if errors.As(err, &ce) {
+		switch {
+		case ce.code == "AUDIO_REUPLOAD_REQUIRED":
+			return "audio_missing"
+		case strings.HasPrefix(ce.code, "IMPORT_"):
+			return "import_failed"
+		}
+	}
+	switch jobType {
+	case "transcribe_chunk":
+		return "transcription_other"
+	case "process_import":
+		return "import_failed"
+	}
+	return "other"
 }
 
 func (r *Runner) Start(ctx context.Context) {

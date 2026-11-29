@@ -1,5 +1,6 @@
 // Package httpserver assembles NeoRecall's HTTP server: security headers,
-// CORS, rate limiting, diagnostics, health/ready, public status, analytics, and SPA/landing assets.
+// CORS, rate limiting, diagnostics, health/ready, public status, NeoData
+// telemetry, and SPA/landing assets.
 package httpserver
 
 import (
@@ -21,22 +22,25 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neolabs-go/secheaders"
+	sdktelemetry "github.com/NeoLabs-Systems/neolabs-go/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/auth"
 	"github.com/NeoLabs-Systems/neorecall/internal/config"
 	"github.com/NeoLabs-Systems/neorecall/internal/diagnostics"
 	"github.com/NeoLabs-Systems/neorecall/internal/httperr"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
 )
 
 const (
-	countlyEndpoint = "https://data.neo.eu.com/i"
-	countlyOrigin   = "https://data.neo.eu.com"
-	countlyAppKey   = "f692479644d216d4224ba5a5da7f3e91ccf8e2e3"
 	statusHours     = 48
 	statusSampleInt = 5 * time.Minute
 	apiRateWindow   = 5 * time.Minute
 	apiRateLimit    = 2000
 	jsonBodyLimit   = 1 << 20
+
+	// TelemetryStatusPath shows admins what NeoRecall reports to NeoData;
+	// POST to TelemetryStatusPath+"/reset" replaces the installation id.
+	TelemetryStatusPath = "/api/v1/admin/telemetry"
 )
 
 type Mountable interface {
@@ -49,13 +53,14 @@ type Deps struct {
 	Log      *slog.Logger
 	Version  string
 	Now      func() time.Time
-	Getenv   func(string) string
 	Auth     *auth.Authenticator
 	Diag     *diagnostics.Service
 	AIReady  func(context.Context) bool
 	STTReady func(context.Context) bool
 	VecReady func() bool
-	Routes   []Mountable
+	// Telemetry reports to NeoData; nil serves no telemetry paths.
+	Telemetry *telemetry.Telemetry
+	Routes    []Mountable
 }
 
 func (d Deps) cfg() config.Config {
@@ -65,28 +70,14 @@ func (d Deps) cfg() config.Config {
 	return config.Config{}
 }
 
-func (d Deps) analyticsOn() bool {
-	if d.Getenv == nil {
-		return false
-	}
-	v := strings.ToLower(strings.TrimSpace(d.Getenv("ANALYTICS_ENABLED")))
-	switch v {
-	case "false", "0", "off", "no":
-		return false
-	default:
-		return true
-	}
-}
-
-func SecurityHeaders(cfg config.Config, analyticsOrigin string) secheaders.Config {
+// SecurityHeaders is the header policy. Browsers only talk to this server:
+// telemetry goes through its own relay, so connect-src names no analytics host.
+func SecurityHeaders(cfg config.Config) secheaders.Config {
 	hsts := 0
 	if cfg.Production {
 		hsts = 31536000
 	}
 	connectSrc := []string{"'self'", "ws:", "wss:", "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
-	if analyticsOrigin != "" {
-		connectSrc = append(connectSrc, analyticsOrigin)
-	}
 	return secheaders.Config{
 		HSTSMaxAgeSeconds: hsts,
 		PermissionsPolicy: "camera=(self), geolocation=(self), microphone=(self), payment=(), usb=()",
@@ -114,9 +105,6 @@ func New(d Deps) http.Handler {
 	}
 	if d.Log == nil {
 		d.Log = slog.Default()
-	}
-	if d.Getenv == nil {
-		d.Getenv = os.Getenv
 	}
 	ver := d.Version
 	if ver == "" {
@@ -221,14 +209,16 @@ func New(d Deps) http.Handler {
 		http.Redirect(w, r, "/app/", http.StatusFound)
 	})
 
-	if d.analyticsOn() {
-		mux.HandleFunc("GET /_neolabs/analytics.js", func(w http.ResponseWriter, r *http.Request) {
-			cfgJSON, _ := json.Marshal(map[string]string{"endpoint": countlyEndpoint, "appKey": countlyAppKey})
-			script := strings.Replace(analyticsClientTemplate, "/* COUNTLY_CONFIG */ null", string(cfgJSON), 1)
-			setNoStore(w.Header())
-			w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
-			_, _ = io.WriteString(w, script)
-		})
+	if d.Telemetry != nil {
+		th := d.Telemetry.Handler()
+		mux.Handle(sdktelemetry.ScriptPath, th)
+		mux.Handle(sdktelemetry.RelayPath, th)
+		if d.Auth != nil {
+			// What is sent, and a reset of the installation id, for admins only.
+			st := d.Auth.RequireAuth(d.Auth.RequireAdmin(d.Telemetry.StatusHandler()))
+			mux.Handle("GET "+TelemetryStatusPath, st)
+			mux.Handle("POST "+TelemetryStatusPath+"/reset", st)
+		}
 	}
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -236,8 +226,8 @@ func New(d Deps) http.Handler {
 	})
 
 	mux.Handle("/app", http.RedirectHandler("/app/", http.StatusMovedPermanently))
-	mux.Handle("/app/", flutterApp(func() string { return d.cfg().WebDir }, d.analyticsOn()))
-	mux.Handle("/", landingHandler(func() string { return d.cfg().Landing }, d.analyticsOn()))
+	mux.Handle("/app/", flutterApp(func() string { return d.cfg().WebDir }, d.Telemetry.InjectScript))
+	mux.Handle("/", landingHandler(func() string { return d.cfg().Landing }, d.Telemetry))
 
 	lim := httperr.NewLimiter(apiRateWindow, apiRateLimit, "RATE_LIMITED", func(r *http.Request) string {
 		if a := auth.FromContext(r.Context()); a != nil && a.UserID != "" {
@@ -255,20 +245,17 @@ func New(d Deps) http.Handler {
 		}
 		return next
 	}
-	analyticsOrigin := ""
-	if d.analyticsOn() {
-		analyticsOrigin = countlyOrigin
-	}
 	return httpx.Chain(
 		mux,
 		httperr.WithRequestID(),
 		httpx.Recover(d.Log),
-		secheaders.Middleware(SecurityHeaders(c, analyticsOrigin)),
+		secheaders.Middleware(SecurityHeaders(c)),
 		httpx.APICaseGuard(),
 		httpx.NoStoreAPI(),
 		corsMiddleware(d.Config),
 		jsonBodyLimitMiddleware(jsonBodyLimit),
 		diags,
+		d.Telemetry.APIUsage("/api/v1/"),
 		apiRateMiddleware(lim, d.Log),
 	)
 }
@@ -371,7 +358,7 @@ func corsMiddleware(cfgFn func() config.Config) func(http.Handler) http.Handler 
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Set("Access-Control-Allow-Credentials", "true")
-			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-Id, X-Audio-Container, X-Audio-Codec, X-Audio-Content-Encoding, X-Channel-Layout, X-Chunk-Duration-Ms, X-Chunk-Overlap-Ms, X-Monotonic-Offset-Ms, X-Device-Started-At, X-Chunk-Sha256, X-Final-Chunk, X-Import-Part-Sha256, X-Import-Range-Start, X-Import-Range-End, X-Import-Total-Bytes")
+			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-Id, X-NeoLabs-Client, X-Audio-Container, X-Audio-Codec, X-Audio-Content-Encoding, X-Channel-Layout, X-Chunk-Duration-Ms, X-Chunk-Overlap-Ms, X-Monotonic-Offset-Ms, X-Device-Started-At, X-Chunk-Sha256, X-Final-Chunk, X-Import-Part-Sha256, X-Import-Range-Start, X-Import-Range-End, X-Import-Total-Bytes")
 			h.Set("Access-Control-Allow-Methods", "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS")
 			h.Add("Vary", "Origin")
 			if r.Method == http.MethodOptions {
@@ -638,7 +625,7 @@ func injectHeadScript(html, tag string) string {
 	return html[:idx] + tag + "\n" + html[idx:]
 }
 
-func flutterApp(webDir func() string, analytics bool) http.Handler {
+func flutterApp(webDir func() string, inject func(string) string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
@@ -678,16 +665,14 @@ func flutterApp(webDir func() string, analytics bool) http.Handler {
 		if !strings.Contains(html, "/js/cookie-notice.js") {
 			html = injectHeadScript(html, `<script defer src="/js/cookie-notice.js"></script>`)
 		}
-		if analytics {
-			html = injectHeadScript(html, `<script defer src="/_neolabs/analytics.js"></script>`)
-		}
+		html = inject(html)
 		setNoStore(w.Header())
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = io.WriteString(w, html)
 	})
 }
 
-func landingHandler(landingDir func() string, analytics bool) http.Handler {
+func landingHandler(landingDir func() string, tel *telemetry.Telemetry) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			httpx.Error(w, http.StatusNotFound, "Not found")
@@ -701,12 +686,12 @@ func landingHandler(landingDir func() string, analytics bool) http.Handler {
 		case "status":
 			rel = "status.html"
 		}
-		if rel == "index.html" && analytics {
+		if rel == "index.html" && tel.Enabled() {
 			if f, _, err := openRooted(dir, rel); err == nil {
 				raw, rerr := io.ReadAll(f)
 				f.Close()
 				if rerr == nil {
-					html := injectHeadScript(string(raw), `<script defer src="/_neolabs/analytics.js"></script>`)
+					html := tel.InjectScript(string(raw))
 					setNoStore(w.Header())
 					w.Header().Set("Content-Type", "text/html; charset=utf-8")
 					_, _ = io.WriteString(w, html)
@@ -748,37 +733,3 @@ func prefersHTML(r *http.Request) bool {
 	j := strings.Index(accept, "application/json")
 	return h >= 0 && (j < 0 || h < j)
 }
-
-const analyticsClientTemplate = `/* Coarse browser analytics: no page content, URLs, identifiers, or error details. */
-(function () {
-  'use strict';
-  if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return;
-  var config = /* COUNTLY_CONFIG */ null;
-  if (!config || !window.fetch) return;
-  var originalFetch = window.fetch;
-  var area = location.pathname === '/' || location.pathname === '/index.html' ? 'landing' : 'app';
-
-  function event(key, segmentation, count) {
-    return { key: key, count: count, segmentation: Object.assign({ area: area }, segmentation) };
-  }
-  function send(events) {
-    if (!events.length) return;
-    try {
-      var body = new URLSearchParams({ app_key: config.appKey, device_id: 'aggregate-browser', events: JSON.stringify(events) });
-      originalFetch.call(window, config.endpoint, {
-        method: 'POST', body: body, mode: 'cors', credentials: 'omit',
-        referrerPolicy: 'no-referrer', redirect: 'error', keepalive: true,
-      }).catch(function () {});
-    } catch (_) {}
-  }
-  send([{ key: '[CLY]_view', count: 1, segmentation: { name: area, view: area === 'landing' ? '/' : '/app', visit: 1 } }]);
-  function reportLoad() {
-    var start = performance.getEntriesByType('navigation')[0];
-    if (!start) return;
-    var seconds = start.loadEventEnd / 1000;
-    send([event('page-load', { duration: seconds < 1 ? '<1s' : seconds < 3 ? '1-3s' : seconds < 10 ? '3-10s' : '10s+' }, 1)]);
-  }
-  if (document.readyState === 'complete') reportLoad();
-  else window.addEventListener('load', function () { setTimeout(reportLoad, 0); }, { once: true });
-})();
-`

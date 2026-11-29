@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neorecall/internal/config"
@@ -17,6 +18,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/events"
 	"github.com/NeoLabs-Systems/neorecall/internal/httperr"
 	"github.com/NeoLabs-Systems/neorecall/internal/jobs"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
 	"github.com/google/uuid"
 )
@@ -29,6 +31,7 @@ type Service struct {
 	Receipts     *Receipts
 	FinalizeSess func(ctx context.Context, sessionID string)
 	ReconcileImp func(ctx context.Context)
+	Telemetry    *telemetry.Telemetry
 }
 
 func (s *Service) cfg() config.Config {
@@ -354,10 +357,30 @@ func (s *Service) CloseSession(ctx context.Context, userID, sessionID, endedAt, 
 	if err := tx.Commit(); err != nil {
 		return SessionRow{}, err
 	}
+	if sess.Status == "active" && status != "active" {
+		s.countRecording(ctx, sess, corrEnd)
+	}
 	if s.FinalizeSess != nil {
 		s.FinalizeSess(ctx, sessionID)
 	}
 	return s.ownedSession(ctx, userID, sessionID)
+}
+
+// countRecording reports a finished live recording: the device kind and a
+// length band, nothing about its content.
+func (s *Service) countRecording(ctx context.Context, sess SessionRow, correctedEnd string) {
+	if !s.Telemetry.Enabled() {
+		return
+	}
+	var kind string
+	_ = s.DB.R.QueryRowContext(ctx, `SELECT kind FROM devices WHERE id=?`, sess.DeviceID).Scan(&kind)
+	var length time.Duration
+	start, serr := timeutil.ParseISO(sess.CorrectedStartedAt)
+	end, eerr := timeutil.ParseISO(correctedEnd)
+	if serr == nil && eerr == nil && end.After(start) {
+		length = end.Sub(start)
+	}
+	s.Telemetry.RecordingFinished(kind, length)
 }
 
 type GapInput struct {

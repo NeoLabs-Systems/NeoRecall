@@ -44,6 +44,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/sources"
 	"github.com/NeoLabs-Systems/neorecall/internal/speakers"
 	"github.com/NeoLabs-Systems/neorecall/internal/status"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/transcription"
 	"github.com/NeoLabs-Systems/neorecall/internal/transcripts"
 	"github.com/NeoLabs-Systems/neorecall/internal/updates"
@@ -103,6 +104,7 @@ type App struct {
 	Admin         *admin.Service
 	Status        *status.Service
 	MCP           *mcp.Server
+	Telemetry     *telemetry.Telemetry
 	Runner        *worker.Runner
 	Scheduler     *scheduler.Scheduler
 	Handler       http.Handler
@@ -168,12 +170,24 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		appDir = initial.AppDir
 	}
 
+	// A manifest error is a build bug caught by tests; the client then stays off.
+	tel, terr := telemetry.New(telemetry.Options{
+		Version: version,
+		DataDir: initial.Paths.Data,
+		Getenv:  getenv,
+		Logger:  log,
+	})
+	if terr != nil {
+		log.Warn("NeoData telemetry is off", "error", terr)
+	}
+
 	a := &App{
 		cfg:        initial,
 		loader:     opts.ConfigLoader,
 		DB:         db,
 		Log:        log,
 		HTTPClient: httpClient,
+		Telemetry:  tel,
 	}
 	cfgFn := func() config.Config { return a.Config() }
 	keyFn := func() ([]byte, error) { return crypto.MasterKey(a.Config().Paths.SecretKey) }
@@ -270,6 +284,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 	}
 
 	a.Auth = auth.NewService(db, cfgFn, keyFn)
+	a.Auth.Telemetry = tel
 	a.Auth.RemoveIndex = embeddings.RemoveForUserTx
 	if _, err := a.Auth.ApplyEnvAdminGrants(ctx); err != nil {
 		log.Warn("Admin role sync skipped", "error", err)
@@ -306,6 +321,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		TempAudio:    a.TempAudio,
 		Receipts:     a.Receipts,
 		ReconcileImp: func(cctx context.Context) { _, _ = a.Imports.ReconcileProcessing(cctx) },
+		Telemetry:    tel,
 	}
 
 	a.Context = &nctx.Service{
@@ -411,6 +427,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		Search:        a.Search,
 		Memories:      a.Memories,
 		Conversations: a.Conversations,
+		Telemetry:     tel,
 		Log:           log,
 		Version:       version,
 	}
@@ -435,6 +452,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		Backups:        a.Backups,
 		Cloud:          a.Cloud,
 		LocalAnalyzer:  a.LocalAnalyzer,
+		Telemetry:      tel,
 		Log:            log,
 	}
 	a.Scheduler = &scheduler.Scheduler{
@@ -454,16 +472,16 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 	authRoutes.UnlinkFn = ingest.UnlinkStrict
 
 	a.Handler = httpserver.New(httpserver.Deps{
-		Config:   cfgFn,
-		DB:       db,
-		Log:      log,
-		Version:  version,
-		Getenv:   getenv,
-		Auth:     a.Authenticator,
-		Diag:     a.Diagnostics,
-		AIReady:  a.AI.Ready,
-		STTReady: a.Status.TranscriptionReadyFn,
-		VecReady: a.Embeddings.VectorReady,
+		Config:    cfgFn,
+		DB:        db,
+		Log:       log,
+		Version:   version,
+		Auth:      a.Authenticator,
+		Diag:      a.Diagnostics,
+		AIReady:   a.AI.Ready,
+		STTReady:  a.Status.TranscriptionReadyFn,
+		VecReady:  a.Embeddings.VectorReady,
+		Telemetry: tel,
 		Routes: []httpserver.Mountable{
 			authRoutes,
 			oauth.NewRoutes(a.OAuth, a.Authenticator, log),
@@ -475,7 +493,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 			&conversations.Routes{Svc: a.Conversations, Auth: a.Authenticator, Log: log},
 			&speakers.Routes{Svc: a.Speakers, Auth: a.Authenticator, Log: log},
 			&memories.Routes{Svc: a.Memories, Consolidations: a.Consolidation, Auth: a.Authenticator, Log: log},
-			&search.Routes{Search: a.Search, Ask: a.Ask, Auth: a.Authenticator, Log: log},
+			&search.Routes{Search: a.Search, Ask: a.Ask, Auth: a.Authenticator, Telemetry: tel, Log: log},
 			&settings.Routes{Svc: a.Settings, AuthSvc: a.Auth, Auth: a.Authenticator, Log: log},
 			&events.Routes{Svc: a.Events, Auth: a.Authenticator},
 			&diagnostics.Routes{Svc: a.Diagnostics, Auth: a.Authenticator, Log: log},
@@ -489,6 +507,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 			a.MCP,
 		},
 	})
+	a.registerTelemetry()
 	return a, nil
 }
 

@@ -18,6 +18,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/httperr"
 	"github.com/NeoLabs-Systems/neorecall/internal/memories"
 	"github.com/NeoLabs-Systems/neorecall/internal/search"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 )
 
 type Server struct {
@@ -25,6 +26,7 @@ type Server struct {
 	Search        *search.Service
 	Memories      *memories.Service
 	Conversations *conversations.Service
+	Telemetry     *telemetry.Telemetry
 	Log           *slog.Logger
 	Version       string
 }
@@ -247,6 +249,7 @@ func (s *Server) callTool(ctx context.Context, ac *auth.AuthContext, name string
 	if !ac.HasScope(tool.scope) {
 		return nil, httperr.New(http.StatusForbidden, "INSUFFICIENT_SCOPE", "The "+tool.scope+" scope is required.")
 	}
+	s.Telemetry.MCPTool(tool.Name)
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	required, _ := tool.InputSchema["required"].([]string)
 	for _, key := range required {

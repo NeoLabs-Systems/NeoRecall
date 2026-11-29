@@ -21,6 +21,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/config"
 	"github.com/NeoLabs-Systems/neorecall/internal/crypto"
 	"github.com/NeoLabs-Systems/neorecall/internal/httperr"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
 	"github.com/google/uuid"
 )
@@ -59,6 +60,7 @@ type Service struct {
 	RemoveIndex func(ctx context.Context, tx *sql.Tx, userID string) error
 	QR          *qrlogin.Store
 	Mailer      servicemail.Mailer
+	Telemetry   *telemetry.Telemetry
 
 	resetTries servicemail.AttemptLimiter
 	storeMu    sync.Mutex
@@ -215,6 +217,9 @@ func (s *Service) Register(ctx context.Context, username string, email *string, 
 	}
 	if err := tx.Commit(); err != nil {
 		return User{}, SessionToken{}, err
+	}
+	if role == "admin" {
+		s.Telemetry.Step(telemetry.StepAdminCreated)
 	}
 
 	user, err := s.FindUserByID(ctx, id)

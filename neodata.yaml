@@ -1,0 +1,207 @@
+# NeoData manifest: the complete list of product statistics NeoRecall may
+# report. The server drops anything not declared here before it is sent, and
+# NeoData rejects it again on arrival. Values are closed lists or coarse bands;
+# no transcript text, speaker names, search queries, file names, ids, emails
+# or hostnames can be expressed here.
+app: neorecall
+name: NeoRecall
+description: Self-hosted private audio memory that records the day, transcribes it and answers from it.
+
+# API path groups under /api/v1/ counted by the built-in api_requests event.
+features:
+  - account
+  - admin
+  - api-keys
+  - auth
+  - cloud
+  - conversations
+  - daily-summaries
+  - devices
+  - diagnostics
+  - events
+  - imports
+  - ingest
+  - integrations
+  - memories
+  - meta
+  - mini-memories
+  - processing-status
+  - recordings
+  - search
+  - settings
+  - sources
+  - speakers
+  - transcripts
+
+events:
+  recordings:
+    kind: counter
+    label: Recordings
+    description: Finished recordings and audio imports, by the kind of device that recorded them and their length.
+    props:
+      device:
+        label: Device
+        values: [browser, desktop, mobile, wearable, appliance, import, unknown]
+      length:
+        # One of <1m, 1-5m, 5-15m, 15-30m, 30-60m, 1-2h, 2-4h, 4h+.
+        label: Length
+        type: band
+
+  transcriptions:
+    kind: counter
+    label: Transcription jobs
+    description: Audio pieces the worker transcribed, by transcription engine, outcome and how long the job took.
+    props:
+      engine:
+        label: Engine
+        values: [openai, groq, deepgram, assemblyai, openai-compatible, neorouter, other]
+      outcome:
+        label: Outcome
+        values: [ok, retry, failed, waiting]
+      duration:
+        # One of <1s, 1-3s, 3-10s, 10-30s, 30-120s, 120s+.
+        label: Job time
+        type: band
+
+  processing_errors:
+    kind: error
+    label: Processing errors
+    description: Failed background jobs by error class, never the error message.
+    classes:
+      - transcription_timeout
+      - transcription_http
+      - transcription_not_configured
+      - transcription_provider
+      - transcription_other
+      - audio_missing
+      - import_failed
+      - ai_timeout
+      - ai_http
+      - ai_provider
+      - ai_invalid_output
+      - ai_context_exceeded
+      - ai_not_configured
+      - ai_other
+      - other
+
+  searches:
+    kind: counter
+    label: Searches
+    description: Searches across recordings, by whether anything was found. The query is never sent.
+    props:
+      results:
+        label: Results
+        values: [none, some]
+
+  questions:
+    kind: counter
+    label: Questions
+    description: Questions answered from recordings, by outcome. The question and answer are never sent.
+    props:
+      outcome:
+        label: Outcome
+        values: [answered, no_sources, failed]
+
+  memories:
+    kind: counter
+    label: Memories created
+    description: Memories and mini memories (tasks, facts, promises) created from conversations.
+    unit: memories
+    props:
+      type:
+        label: Type
+        values: [memory, mini_memory]
+
+  mcp_tools:
+    kind: counter
+    label: MCP tool calls
+    description: Calls from AI assistants to NeoRecall's MCP tools, by tool.
+    props:
+      tool:
+        label: Tool
+        values: [search, list_memories, get_memory, list_mini_memories, list_daily_summaries, list_conversations, get_conversation]
+
+  library:
+    kind: snapshot
+    label: Library
+    description: Size of the installation's library, in bands.
+    props:
+      recorded_hours:
+        label: Recorded hours
+        type: band
+      conversations:
+        label: Conversations
+        type: band
+      memories:
+        label: Memories
+        type: band
+      users:
+        label: Users
+        type: band
+      hardware_device:
+        label: Hardware recorder paired
+        type: bool
+
+  setup:
+    kind: snapshot
+    label: Setup
+    description: Which kind of engines the installation uses.
+    props:
+      transcription_engine:
+        label: Transcription engine
+        values: [openai, groq, deepgram, assemblyai, openai-compatible, neorouter, none, other]
+      ai_engine:
+        label: AI engine
+        values: [openai, anthropic, google, groq, mistral, xai, deepseek, openrouter, together, openai_compatible, neorouter, none, other]
+      speaker_identification:
+        label: Speaker identification
+        type: bool
+
+  onboarding:
+    kind: lifecycle
+    label: Onboarding
+    description: First steps of a new installation, each sent once.
+    steps: [admin_created, first_recording, first_transcript, first_search, first_question]
+
+sections:
+  - title: Recording
+    panels:
+      - {title: Recordings, event: recordings, chart: line, by: device, wide: true}
+      - {title: Recording length, event: recordings, chart: bar, by: length}
+      - {title: Recording devices, event: recordings, chart: share, by: device}
+
+  - title: Transcription
+    panels:
+      - {title: Transcription jobs, event: transcriptions, chart: line, by: outcome, wide: true}
+      - {title: Engines in use, event: transcriptions, chart: share, by: engine}
+      - {title: Job time, event: transcriptions, chart: bar, by: duration, where: {outcome: ok}}
+      - {title: Processing errors, event: processing_errors, chart: bar, by: class, wide: true}
+
+  - title: Recall
+    panels:
+      - {title: Searches, event: searches, chart: line, by: results}
+      - {title: Questions, event: questions, chart: line, by: outcome}
+      - {title: Memories created, event: memories, chart: line, by: type}
+      - {title: MCP tools, event: mcp_tools, chart: share, by: tool}
+
+  - title: Installations
+    panels:
+      - {title: Active installations, event: host, chart: number}
+      - {title: Onboarding, event: onboarding, chart: funnel, by: step, wide: true}
+      - {title: Versions, event: host, chart: share, by: version}
+      - {title: Recorded hours, event: library, chart: bar, by: recorded_hours}
+      - {title: Users per installation, event: library, chart: bar, by: users}
+      - {title: Conversations per installation, event: library, chart: bar, by: conversations}
+      - {title: Hardware recorder paired, event: library, chart: share, by: hardware_device}
+      - {title: Transcription engine, event: setup, chart: share, by: transcription_engine}
+      - {title: AI engine, event: setup, chart: share, by: ai_engine}
+      - {title: Speaker identification, event: setup, chart: share, by: speaker_identification}
+
+  - title: Clients and API
+    panels:
+      - {title: API requests by feature, event: api_requests, chart: bar, by: feature, wide: true}
+      - {title: API clients, event: api_requests, chart: share, by: client}
+      - {title: Page views, event: web_views, chart: line, by: page}
+      - {title: Active minutes, event: client_active, chart: line, by: client}
+      - {title: Client errors, event: client_errors, chart: line, by: client}
+      - {title: Operating systems, event: host, chart: share, by: os}

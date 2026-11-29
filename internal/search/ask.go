@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -13,6 +14,7 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neorecall/internal/auth"
 	"github.com/NeoLabs-Systems/neorecall/internal/httperr"
+	"github.com/NeoLabs-Systems/neorecall/internal/telemetry"
 	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
 	"github.com/NeoLabs-Systems/neorecall/internal/usage"
 )
@@ -328,10 +330,11 @@ func (a *AskService) Ask(ctx context.Context, userID, question string) (AskRespo
 }
 
 type Routes struct {
-	Search *Service
-	Ask    *AskService
-	Auth   *auth.Authenticator
-	Log    *slog.Logger
+	Search    *Service
+	Ask       *AskService
+	Auth      *auth.Authenticator
+	Telemetry *telemetry.Telemetry
+	Log       *slog.Logger
 }
 
 func (rt *Routes) Mount(mux *http.ServeMux) {
@@ -392,6 +395,7 @@ func (rt *Routes) handleSearch(w http.ResponseWriter, r *http.Request) {
 		httperr.WriteError(w, r, rt.Log, err)
 		return
 	}
+	rt.Telemetry.Search(len(res.Results))
 	httpx.WriteJSON(w, http.StatusOK, res)
 }
 
@@ -410,8 +414,17 @@ func (rt *Routes) handleAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := rt.Ask.Ask(r.Context(), a.UserID, body.Question)
 	if err != nil {
+		var he *httperr.Error
+		if !errors.As(err, &he) || he.Status >= 500 {
+			rt.Telemetry.Question(telemetry.AnswerFailed)
+		}
 		httperr.WriteError(w, r, rt.Log, err)
 		return
+	}
+	if len(res.Citations) == 0 {
+		rt.Telemetry.Question(telemetry.AnswerNoSources)
+	} else {
+		rt.Telemetry.Question(telemetry.AnswerOK)
 	}
 	httpx.WriteJSON(w, http.StatusOK, res)
 }
