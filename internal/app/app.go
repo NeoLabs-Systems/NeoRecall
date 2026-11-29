@@ -178,7 +178,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		Logger:  log,
 	})
 	if terr != nil {
-		log.Warn("NeoData telemetry is off", "error", terr)
+		log.Warn("NeoAnalytics telemetry is off", "error", terr)
 	}
 
 	a := &App{

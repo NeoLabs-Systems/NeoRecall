@@ -1,6 +1,6 @@
 # Usage statistics
 
-NeoRecall sends anonymous usage statistics to NeoData, the NeoLabs statistics
+NeoRecall sends anonymous usage statistics to NeoAnalytics, the NeoLabs statistics
 service at `data.neo.eu.com`. They tell us which features people use, which
 setups are common and where processing fails, so we know what to fix and
 improve. Recordings, transcripts, speaker names, search queries, questions,
@@ -22,7 +22,7 @@ installation id and does not add the statistics script to its pages.
 ## The installation id
 
 Each server picks a random installation id the first time it starts and keeps
-it in `telemetry.json` in its data folder. The id lets NeoData count
+it in `telemetry.json` in its data folder. The id lets NeoAnalytics count
 installations and versions. It is not tied to an account, an email address or
 an IP address, and it is not derived from anything on your machine.
 
@@ -46,7 +46,7 @@ Both need a signed-in admin account.
 The web app and the landing page load a small script from your own server
 (`/_neolabs/telemetry.js`) and send their counts back to your server
 (`/_neolabs/telemetry`). The server checks them, adds them to its own totals and
-includes them in its next report. Browsers never contact NeoData, so NeoLabs
+includes them in its next report. Browsers never contact NeoAnalytics, so NeoLabs
 never sees a visitor's IP address. The script sets no cookies, sends no
 identifier, no page addresses and no text, and does nothing when the browser
 has Do Not Track or Global Privacy Control turned on.
@@ -101,7 +101,7 @@ beta) and the installation id.
 
 ## The complete list
 
-`neodata.yaml` in the root of the NeoRecall repository is the complete list of
+`neoanalytics.yaml` in the root of the NeoRecall repository is the complete list of
 what NeoRecall may send, with every allowed value. The server drops anything
-that is not in it before a report leaves, and NeoData rejects it again on
+that is not in it before a report leaves, and NeoAnalytics rejects it again on
 arrival. Statistics are only shown to NeoLabs; there is no public dashboard.

@@ -192,7 +192,7 @@ func openTelemetryApp(t *testing.T, analytics string) *app.App {
 			return home
 		case "ANALYTICS_ENABLED":
 			return analytics
-		case "NEODATA_ENDPOINT":
+		case "NEOANALYTICS_ENDPOINT":
 			return "http://127.0.0.1:1/never-called"
 		}
 		return ""

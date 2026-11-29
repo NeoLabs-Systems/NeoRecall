@@ -8,7 +8,7 @@ import (
 )
 
 // registerTelemetry adds NeoRecall's hourly snapshots. They carry bands and
-// closed values only (see neodata.yaml).
+// closed values only (see neoanalytics.yaml).
 func (a *App) registerTelemetry() {
 	tel := a.Telemetry
 	if !tel.Enabled() {
@@ -53,7 +53,7 @@ func (a *App) registerTelemetry() {
 }
 
 // BackfillOnboarding records onboarding steps an existing installation already
-// passed before it reported to NeoData. Each step is still sent only once.
+// passed before it reported to NeoAnalytics. Each step is still sent only once.
 func (a *App) BackfillOnboarding(ctx context.Context) {
 	tel := a.Telemetry
 	if !tel.Enabled() {

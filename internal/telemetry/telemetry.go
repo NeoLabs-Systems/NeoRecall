@@ -1,5 +1,5 @@
-// Package telemetry wires NeoRecall to NeoData through the shared NeoLabs
-// telemetry client. It holds the app's event vocabulary (see neodata.yaml in
+// Package telemetry wires NeoRecall to NeoAnalytics through the shared NeoLabs
+// telemetry client. It holds the app's event vocabulary (see neoanalytics.yaml in
 // the repository root) as typed methods, so call sites cannot send a value the
 // manifest does not declare.
 //
@@ -18,10 +18,10 @@ import (
 	"github.com/NeoLabs-Systems/neorecall"
 )
 
-// Key is NeoRecall's public NeoData write key.
+// Key is NeoRecall's public NeoAnalytics write key.
 const Key = "nd_pub_ce26e925ad00cbe0578eeb9fcb791538"
 
-// Event names declared in neodata.yaml.
+// Event names declared in neoanalytics.yaml.
 const (
 	EventRecordings       = "recordings"
 	EventTranscriptions   = "transcriptions"
@@ -59,7 +59,7 @@ const (
 	AnswerFailed    = "failed"
 )
 
-// Telemetry is NeoRecall's NeoData client.
+// Telemetry is NeoRecall's NeoAnalytics client.
 type Telemetry struct {
 	c *sdk.Client
 }
@@ -76,7 +76,7 @@ type Options struct {
 // ANALYTICS_ENABLED is false/0/off/no.
 func New(o Options) (*Telemetry, error) {
 	c, err := sdk.New(sdk.Config{
-		Manifest:  neorecall.NeoDataManifest,
+		Manifest:  neorecall.NeoAnalyticsManifest,
 		Version:   o.Version,
 		Channel:   Channel(o.Version),
 		Key:       Key,

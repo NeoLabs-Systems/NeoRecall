@@ -175,7 +175,7 @@ func (r *Runner) RunOnce(ctx context.Context, workerID string) (bool, error) {
 	return true, nil
 }
 
-// reportJob counts a finished job attempt for NeoData: transcription jobs by
+// reportJob counts a finished job attempt for NeoAnalytics: transcription jobs by
 // engine, outcome and time, memories created, and failures by error class.
 func (r *Runner) reportJob(ctx context.Context, j *jobs.Job, outcome string, took time.Duration, err error) {
 	if !r.Telemetry.Enabled() {
@@ -213,7 +213,7 @@ func consolidationRunID(j *jobs.Job) string {
 	return p.RunID
 }
 
-// errorClass maps a job error onto the closed list of classes in neodata.yaml.
+// errorClass maps a job error onto the closed list of classes in neoanalytics.yaml.
 func errorClass(jobType string, err error) string {
 	var pe *transcription.ProviderError
 	if errors.As(err, &pe) {

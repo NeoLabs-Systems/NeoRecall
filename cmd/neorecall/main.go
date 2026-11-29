@@ -118,7 +118,7 @@ func serve(log *slog.Logger) error {
 		return fmt.Errorf("unknown NEORECALL_ROLE: %s", cfg.Role)
 	}
 
-	// Product statistics for NeoData; ANALYTICS_ENABLED=false turns them off.
+	// Product statistics for NeoAnalytics; ANALYTICS_ENABLED=false turns them off.
 	a.BackfillOnboarding(ctx)
 	a.Telemetry.Start(ctx)
 

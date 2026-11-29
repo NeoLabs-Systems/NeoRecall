@@ -12,9 +12,9 @@ import (
 )
 
 func TestManifestParses(t *testing.T) {
-	m, err := manifest.Parse(neorecall.NeoDataManifest)
+	m, err := manifest.Parse(neorecall.NeoAnalyticsManifest)
 	if err != nil {
-		t.Fatalf("neodata.yaml: %v", err)
+		t.Fatalf("neoanalytics.yaml: %v", err)
 	}
 	if m.App != "neorecall" || m.Name != "NeoRecall" {
 		t.Fatalf("app=%q name=%q", m.App, m.Name)
@@ -53,7 +53,7 @@ func TestEventsPassTheManifest(t *testing.T) {
 		Version: "1.2.3-beta.4",
 		DataDir: t.TempDir(),
 		Getenv: func(k string) string {
-			if k == "NEODATA_ENDPOINT" {
+			if k == "NEOANALYTICS_ENDPOINT" {
 				return srv.URL
 			}
 			return ""

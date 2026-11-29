@@ -1,5 +1,5 @@
 // Package httpserver assembles NeoRecall's HTTP server: security headers,
-// CORS, rate limiting, diagnostics, health/ready, public status, NeoData
+// CORS, rate limiting, diagnostics, health/ready, public status, NeoAnalytics
 // telemetry, and SPA/landing assets.
 package httpserver
 
@@ -38,7 +38,7 @@ const (
 	apiRateLimit    = 2000
 	jsonBodyLimit   = 1 << 20
 
-	// TelemetryStatusPath shows admins what NeoRecall reports to NeoData;
+	// TelemetryStatusPath shows admins what NeoRecall reports to NeoAnalytics;
 	// POST to TelemetryStatusPath+"/reset" replaces the installation id.
 	TelemetryStatusPath = "/api/v1/admin/telemetry"
 )
@@ -58,7 +58,7 @@ type Deps struct {
 	AIReady  func(context.Context) bool
 	STTReady func(context.Context) bool
 	VecReady func() bool
-	// Telemetry reports to NeoData; nil serves no telemetry paths.
+	// Telemetry reports to NeoAnalytics; nil serves no telemetry paths.
 	Telemetry *telemetry.Telemetry
 	Routes    []Mountable
 }

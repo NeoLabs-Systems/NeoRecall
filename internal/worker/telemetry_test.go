@@ -12,7 +12,7 @@ import (
 )
 
 func TestErrorClassesAreDeclared(t *testing.T) {
-	m, err := manifest.Parse(neorecall.NeoDataManifest)
+	m, err := manifest.Parse(neorecall.NeoAnalyticsManifest)
 	if err != nil {
 		t.Fatal(err)
 	}

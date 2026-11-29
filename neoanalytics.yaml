@@ -1,6 +1,6 @@
-# NeoData manifest: the complete list of product statistics NeoRecall may
+# NeoAnalytics manifest: the complete list of product statistics NeoRecall may
 # report. The server drops anything not declared here before it is sent, and
-# NeoData rejects it again on arrival. Values are closed lists or coarse bands;
+# NeoAnalytics rejects it again on arrival. Values are closed lists or coarse bands;
 # no transcript text, speaker names, search queries, file names, ids, emails
 # or hostnames can be expressed here.
 app: neorecall
