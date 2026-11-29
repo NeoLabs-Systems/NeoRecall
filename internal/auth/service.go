@@ -59,8 +59,15 @@ type Service struct {
 	MasterKey   func() ([]byte, error)
 	RemoveIndex func(ctx context.Context, tx *sql.Tx, userID string) error
 	QR          *qrlogin.Store
-	Mailer      servicemail.Mailer
+	Mailer      servicemail.Mailer // nil sends with the current mail setup
 	Telemetry   *telemetry.Telemetry
+
+	// NeoRouterMailbox returns the NeoRouter mailbox chosen in the admin page
+	// for service mail ("" when none is). NeoRouter returns the live NeoRouter
+	// connection to send through it, and MailHTTP reaches it.
+	NeoRouterMailbox func(ctx context.Context) string
+	NeoRouter        servicemail.NeoRouterConnection
+	MailHTTP         *http.Client
 
 	resetTries servicemail.AttemptLimiter
 	storeMu    sync.Mutex
@@ -71,8 +78,7 @@ type Service struct {
 func NewService(db *dbx.DB, cfg func() config.Config, masterKey func() ([]byte, error)) *Service {
 	return &Service{
 		DB: db, Cfg: cfg, MasterKey: masterKey,
-		QR:     &qrlogin.Store{DB: db},
-		Mailer: servicemail.Sender{Cfg: cfg().Mail},
+		QR: &qrlogin.Store{DB: db},
 	}
 }
 

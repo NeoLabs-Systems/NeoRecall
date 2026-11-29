@@ -7680,6 +7680,60 @@ abstract class AppL10n {
   /// **'NeoRouter was not approved in time. Start again.'**
   String get neoRouterSignInTimedOut;
 
+  /// No description provided for @serviceEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get serviceEmailTitle;
+
+  /// No description provided for @serviceEmailIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Password resets and email confirmations are sent this way.'**
+  String get serviceEmailIntro;
+
+  /// No description provided for @serviceEmailSendWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Send service email with'**
+  String get serviceEmailSendWith;
+
+  /// No description provided for @serviceEmailServerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings (SMTP from the environment)'**
+  String get serviceEmailServerSettings;
+
+  /// No description provided for @serviceEmailUnavailableMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'A mailbox NeoRouter no longer allows'**
+  String get serviceEmailUnavailableMailbox;
+
+  /// No description provided for @serviceEmailNoMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.'**
+  String get serviceEmailNoMailbox;
+
+  /// No description provided for @serviceEmailSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service email setting saved.'**
+  String get serviceEmailSaved;
+
+  /// No description provided for @serviceEmailSendTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test email'**
+  String get serviceEmailSendTest;
+
+  /// No description provided for @serviceEmailTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test email sent to {address}.'**
+  String serviceEmailTestSent(String address);
+
   /// No description provided for @authForgotPassword.
   ///
   /// In en, this message translates to:

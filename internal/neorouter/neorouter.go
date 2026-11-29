@@ -488,6 +488,8 @@ func (s *Service) ApplyConnection(ctx context.Context, apiBase, apiKey string) e
 	if err := s.Save(ctx, apiBase, apiKey, curEmb); err != nil {
 		return err
 	}
+	// Mailbox access belongs to the key, so a new key starts on server settings.
+	_ = s.SetMailbox(ctx, "")
 	for _, role := range AllRoles {
 		if err := s.setRole(ctx, role, true); err != nil {
 			return err
@@ -519,6 +521,7 @@ func (s *Service) Disconnect(ctx context.Context) error {
 	for _, role := range AllRoles {
 		_ = s.setRole(ctx, role, false)
 	}
+	_ = s.SetMailbox(ctx, "")
 	return s.Clear(ctx)
 }
 
@@ -760,6 +763,9 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/admin/neorouter/connect", admin(rt.handleConnect))
 	mux.Handle("GET /api/v1/admin/neorouter/connect/{id}", admin(rt.handleConnectStatus))
 	mux.Handle("PUT /api/v1/admin/neorouter/roles", admin(rt.handleRoles))
+	mux.Handle("GET /api/v1/admin/neorouter/email", admin(rt.handleEmail))
+	mux.Handle("PUT /api/v1/admin/neorouter/email", admin(rt.handleSetEmail))
+	mux.Handle("POST /api/v1/admin/neorouter/email/test", admin(rt.handleTestEmail))
 	mux.Handle("DELETE /api/v1/admin/neorouter", admin(rt.handleDisconnect))
 	mux.Handle("DELETE /api/v1/admin/neorouter/", admin(rt.handleDisconnect))
 }

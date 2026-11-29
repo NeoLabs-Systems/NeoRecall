@@ -4795,6 +4795,39 @@ class AppL10nEn extends AppL10n {
       'NeoRouter was not approved in time. Start again.';
 
   @override
+  String get serviceEmailTitle => 'Email';
+
+  @override
+  String get serviceEmailIntro =>
+      'Password resets and email confirmations are sent this way.';
+
+  @override
+  String get serviceEmailSendWith => 'Send service email with';
+
+  @override
+  String get serviceEmailServerSettings =>
+      'Server settings (SMTP from the environment)';
+
+  @override
+  String get serviceEmailUnavailableMailbox =>
+      'A mailbox NeoRouter no longer allows';
+
+  @override
+  String get serviceEmailNoMailbox =>
+      'To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.';
+
+  @override
+  String get serviceEmailSaved => 'Service email setting saved.';
+
+  @override
+  String get serviceEmailSendTest => 'Send test email';
+
+  @override
+  String serviceEmailTestSent(String address) {
+    return 'Test email sent to $address.';
+  }
+
+  @override
   String get authForgotPassword => 'Forgot password?';
 
   @override

@@ -13,6 +13,7 @@ import 'src/admin/admin_activity_sections.dart';
 import 'src/admin/admin_backups_section.dart';
 import 'src/admin/admin_neorouter_card.dart';
 import 'src/admin/admin_neorouter_client.dart';
+import 'src/admin/admin_service_email_card.dart';
 import 'src/admin/admin_client.dart';
 import 'src/admin/admin_overview_section.dart';
 import 'src/admin/admin_update.dart';
@@ -452,6 +453,12 @@ class _AdminScreenState extends State<AdminScreen> {
               // What the providers below are pointed at just changed.
               onChanged: () => setState(() => _providersRevision++),
             ),
+          ),
+          // Appears only while NeoRouter is connected; brings its own spacing.
+          AdminServiceEmailCard(
+            key: ValueKey<int>(_providersRevision),
+            controller: controller,
+            client: AdminNeoRouterClient(controller.api),
           ),
           const SizedBox(height: 14),
           AdminCard(

@@ -286,6 +286,9 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 	a.Auth = auth.NewService(db, cfgFn, keyFn)
 	a.Auth.Telemetry = tel
 	a.Auth.RemoveIndex = embeddings.RemoveForUserTx
+	a.Auth.NeoRouterMailbox = a.NeoRouter.Mailbox
+	a.Auth.NeoRouter = a.NeoRouter.MailConnection
+	a.Auth.MailHTTP = a.NeoRouter.HTTPClient()
 	if _, err := a.Auth.ApplyEnvAdminGrants(ctx); err != nil {
 		log.Warn("Admin role sync skipped", "error", err)
 	}

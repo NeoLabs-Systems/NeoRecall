@@ -1364,6 +1364,22 @@
     }
   },
   "neoRouterSignInTimedOut": "NeoRouter wurde nicht rechtzeitig genehmigt. Bitte starten Sie erneut.",
+  "serviceEmailTitle": "E-Mail",
+  "serviceEmailIntro": "So werden Links zum Zurücksetzen des Passworts und E-Mail-Bestätigungen verschickt.",
+  "serviceEmailSendWith": "Service-E-Mails senden mit",
+  "serviceEmailServerSettings": "Servereinstellungen (SMTP aus der Umgebung)",
+  "serviceEmailUnavailableMailbox": "Ein Postfach, das NeoRouter nicht mehr erlaubt",
+  "serviceEmailNoMailbox": "Um ein NeoRouter-Postfach zu nutzen, erlauben Sie dieser App in NeoRouter unter API-Keys → E-Mail-Zugriff, daraus zu senden.",
+  "serviceEmailSaved": "Einstellung für Service-E-Mails gespeichert.",
+  "serviceEmailSendTest": "Test-E-Mail senden",
+  "serviceEmailTestSent": "Test-E-Mail an {address} gesendet.",
+  "@serviceEmailTestSent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "authForgotPassword": "Passwort vergessen?",
   "authResetTitle": "Passwort zurücksetzen",
   "authResetDescription": "Geben Sie Ihren Benutzernamen oder die E-Mail-Adresse Ihres Kontos ein. Der Link zum Zurücksetzen geht an die E-Mail-Adresse des Kontos.",

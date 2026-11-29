@@ -91,6 +91,69 @@ class NeoRouterSignIn {
   final String userCode;
 }
 
+/// A NeoRouter mailbox this server's key may send from.
+class NeoRouterMailbox {
+  const NeoRouterMailbox({
+    required this.id,
+    required this.name,
+    required this.emailAddress,
+    required this.displayName,
+  });
+
+  final String id;
+  final String name;
+  final String emailAddress;
+  final String displayName;
+
+  /// "Name <address>", or whichever of the two is set.
+  String get label {
+    final title = displayName.isNotEmpty ? displayName : name;
+    if (title.isEmpty) return emailAddress;
+    if (emailAddress.isEmpty) return title;
+    return '$title <$emailAddress>';
+  }
+}
+
+/// How service mail is sent: SMTP from the environment ([mailbox] null) or a
+/// NeoRouter mailbox, with the mailboxes that can be chosen.
+class ServiceEmailState {
+  const ServiceEmailState({
+    required this.connected,
+    required this.mailbox,
+    required this.mailboxes,
+    required this.error,
+  });
+
+  final bool connected;
+  final String? mailbox;
+  final List<NeoRouterMailbox> mailboxes;
+
+  /// Set when NeoRouter did not list its mailboxes.
+  final String? error;
+
+  factory ServiceEmailState.fromJson(Map<String, dynamic> json) {
+    final list = json['mailboxes'];
+    return ServiceEmailState(
+      connected: json['connected'] == true,
+      mailbox: json['mailbox']?.toString(),
+      mailboxes: list is List
+          ? list
+                .whereType<Map>()
+                .map(
+                  (item) => NeoRouterMailbox(
+                    id: item['id'].toString(),
+                    name: item['name']?.toString() ?? '',
+                    emailAddress: item['emailAddress']?.toString() ?? '',
+                    displayName: item['displayName']?.toString() ?? '',
+                  ),
+                )
+                .toList(growable: false)
+          : const <NeoRouterMailbox>[],
+      error: json['error']?.toString(),
+    );
+  }
+}
+
 /// The NeoRouter endpoints of the admin API.
 class AdminNeoRouterClient {
   const AdminNeoRouterClient(this.api);
@@ -134,4 +197,21 @@ class AdminNeoRouterClient {
   );
 
   Future<void> disconnect() => api.request('DELETE', _base);
+
+  Future<ServiceEmailState> loadEmail() async => ServiceEmailState.fromJson(
+    Map<String, dynamic>.from(await api.request('GET', '$_base/email') as Map),
+  );
+
+  /// Sends service mail from the mailbox; null goes back to server settings.
+  Future<void> setMailbox(String? id) => api.request(
+    'PUT',
+    '$_base/email',
+    body: <String, dynamic>{'mailbox': id},
+  );
+
+  /// Mails the signed-in admin a test message; returns the address.
+  Future<String> sendTestEmail() async {
+    final body = await api.request('POST', '$_base/email/test') as Map;
+    return body['sentTo']?.toString() ?? '';
+  }
 }

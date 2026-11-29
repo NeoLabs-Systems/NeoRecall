@@ -4840,6 +4840,40 @@ class AppL10nDe extends AppL10n {
       'NeoRouter wurde nicht rechtzeitig genehmigt. Bitte starten Sie erneut.';
 
   @override
+  String get serviceEmailTitle => 'E-Mail';
+
+  @override
+  String get serviceEmailIntro =>
+      'So werden Links zum Zurücksetzen des Passworts und E-Mail-Bestätigungen verschickt.';
+
+  @override
+  String get serviceEmailSendWith => 'Service-E-Mails senden mit';
+
+  @override
+  String get serviceEmailServerSettings =>
+      'Servereinstellungen (SMTP aus der Umgebung)';
+
+  @override
+  String get serviceEmailUnavailableMailbox =>
+      'Ein Postfach, das NeoRouter nicht mehr erlaubt';
+
+  @override
+  String get serviceEmailNoMailbox =>
+      'Um ein NeoRouter-Postfach zu nutzen, erlauben Sie dieser App in NeoRouter unter API-Keys → E-Mail-Zugriff, daraus zu senden.';
+
+  @override
+  String get serviceEmailSaved =>
+      'Einstellung für Service-E-Mails gespeichert.';
+
+  @override
+  String get serviceEmailSendTest => 'Test-E-Mail senden';
+
+  @override
+  String serviceEmailTestSent(String address) {
+    return 'Test-E-Mail an $address gesendet.';
+  }
+
+  @override
   String get authForgotPassword => 'Passwort vergessen?';
 
   @override

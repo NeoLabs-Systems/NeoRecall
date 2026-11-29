@@ -191,8 +191,8 @@ func (s *Service) recovery() *account.Recovery {
 		Changed:  s.recordChange,
 		Attempts: &s.resetTries,
 	}
-	if base, err := MailLinkBase(c); c.Mail.Enabled && err == nil {
-		r.Mailer, r.PublicURL = s.Mailer, base
+	if base, err := MailLinkBase(c); err == nil && s.mailEnabled(context.Background()) {
+		r.Mailer, r.PublicURL = s.mailer(), base
 	}
 	// Without email an address can still be set, unconfirmed, after
 	// re-authenticating; with email it must be confirmed by its link.
@@ -415,7 +415,7 @@ func (rt *Routes) mountAccount(mux *http.ServeMux) {
 // tells the operator when links cannot be built.
 func (rt *Routes) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	c := rt.Svc.cfg()
-	if _, err := MailLinkBase(c); c.Mail.Enabled && err != nil {
+	if _, err := MailLinkBase(c); err != nil && rt.Svc.mailEnabled(r.Context()) {
 		rt.Log.Warn("password reset email not sent: set NEORECALL_PUBLIC_URL so reset links point at this server", "error", err)
 	}
 	rt.accountHandlers().Forgot().ServeHTTP(w, r)
