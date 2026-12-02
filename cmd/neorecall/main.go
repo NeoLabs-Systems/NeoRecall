@@ -26,9 +26,10 @@ import (
 )
 
 func main() {
+	runtimecfg.HardenProcess()
 	args := os.Args[1:]
 	if len(args) > 0 && (args[0] == "serve" || (args[0] == "start" && len(args) > 1 && args[1] == "--foreground")) {
-		log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+		log := runtimecfg.NewLogger("text", "info", os.Stderr)
 		if err := serve(log); err != nil {
 			log.Error("neorecall stopped", "error", err)
 			os.Exit(1)
@@ -66,6 +67,7 @@ func loadConfig() (config.Config, error) {
 }
 
 func serve(log *slog.Logger) error {
+	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -82,8 +84,11 @@ func serve(log *slog.Logger) error {
 
 	cfg := a.Config()
 	if cfg.Paths.PIDFile != "" {
-		_ = os.WriteFile(cfg.Paths.PIDFile, []byte(strconv.Itoa(os.Getpid())+"\n"), 0o600)
-		defer os.Remove(cfg.Paths.PIDFile)
+		cleanupPID, err := runtimecfg.AcquirePIDFile(cfg.Paths.PIDFile, "NeoRecall")
+		if err != nil {
+			return err
+		}
+		defer cleanupPID()
 	}
 
 	// Watch SIGHUP for live config reload.

@@ -14,9 +14,10 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppRadius {
-  static const double tag = 10;
-  static const double input = 16;
-  static const double card = 16;
-  static const double panel = 24;
+  static const double tag = 8;
+  static const double control = 10;
+  static const double input = 10;
+  static const double card = 14;
+  static const double panel = 18;
   static const double pill = 999;
 }

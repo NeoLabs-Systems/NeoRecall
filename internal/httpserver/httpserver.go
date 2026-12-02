@@ -258,6 +258,7 @@ func New(d Deps) http.Handler {
 		secheaders.Middleware(SecurityHeaders(c)),
 		httpx.APICaseGuard(),
 		httpx.NoStoreAPI(),
+		httpx.Compress(),
 		corsMiddleware(d.Config),
 		jsonBodyLimitMiddleware(jsonBodyLimit),
 		diags,
