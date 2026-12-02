@@ -37,10 +37,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_SHA: ${{ inputs.release_sha }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,isPrerelease,tagName)"
-          if [[ "$(jq -r '.isDraft' <<<"$release_json")" != "true" ]]; then
+          # A re-run may finish a release an earlier attempt already published,
+          # e.g. to attach an app build that had no runner; the steps below only
+          # add what is missing.
+          if [[ "$(jq -r '.isDraft' <<<"$release_json")" != "true" && "$RUN_ATTEMPT" == "1" ]]; then
             echo "::error::Release $RELEASE_TAG must remain a draft until assets are verified."
             exit 1
           fi
