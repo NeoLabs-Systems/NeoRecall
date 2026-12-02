@@ -32,13 +32,6 @@ type Service struct {
 	OnRequestConsolidation func(ctx context.Context, userID string, manual bool) (queued bool, runID string, err error)
 }
 
-func (s *Service) cfg() config.Config {
-	if s.Cfg != nil {
-		return s.Cfg()
-	}
-	return config.Config{}
-}
-
 func joinConds(conds []string) string {
 	return strings.Join(conds, " AND ")
 }

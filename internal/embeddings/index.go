@@ -52,25 +52,6 @@ func CreateEmbeddingBands(vec []float32) []Band {
 	return bands
 }
 
-func bandProbes(vec []float32) ([][]int, []int) {
-	bands := CreateEmbeddingBands(vec)
-	probes := make([][]int, 0, len(bands))
-	idxs := make([]int, 0, len(bands))
-	for _, b := range bands {
-		vals := make([]int, 0, 1+bitsPerBand+(bitsPerBand*(bitsPerBand-1))/2)
-		vals = append(vals, b.Value)
-		for i := 0; i < bitsPerBand; i++ {
-			vals = append(vals, b.Value^(1<<i))
-			for j := i + 1; j < bitsPerBand; j++ {
-				vals = append(vals, b.Value^(1<<i)^(1<<j))
-			}
-		}
-		probes = append(probes, vals)
-		idxs = append(idxs, b.Index)
-	}
-	return probes, idxs
-}
-
 func replaceSearchBandsTx(ctx context.Context, tx *sql.Tx, documentID int64, userID string, vec []float32) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM search_embedding_bands WHERE document_id=?`, documentID); err != nil {
 		return err

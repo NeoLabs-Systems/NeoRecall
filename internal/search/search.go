@@ -171,10 +171,6 @@ func (s *Service) Search(ctx context.Context, userID, query string, opts SearchO
 		}
 	}
 
-	type semHit struct {
-		id  int64
-		sim float64
-	}
 	var semIDs []int64
 	simByID := make(map[int64]float64)
 	weakCount := 0

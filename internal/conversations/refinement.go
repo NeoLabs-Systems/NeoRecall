@@ -1,7 +1,6 @@
 package conversations
 
 import (
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -238,15 +237,13 @@ func ApplyConversationSectionsTx(ctx context.Context, tx speakers.SQLExecQueryer
 			chars += len(s.Seg.Text)
 			segIDs[i] = s.Seg.ID
 		}
-		topicsJSON := fmt.Sprintf("[%s]", "") // encode below
+		topicsJSON := "[]"
 		if len(p.Topics) > 0 {
 			quoted := make([]string, len(p.Topics))
 			for i, t := range p.Topics {
 				quoted[i] = `"` + strings.ReplaceAll(strings.ReplaceAll(t, `\`, `\\`), `"`, `\"`) + `"`
 			}
 			topicsJSON = "[" + strings.Join(quoted, ",") + "]"
-		} else {
-			topicsJSON = "[]"
 		}
 
 		if origIDs[p.ID] {

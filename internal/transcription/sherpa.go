@@ -132,7 +132,6 @@ type sherpaLib struct {
 var (
 	sherpaMu       sync.Mutex
 	sherpaLoaded   *sherpaLib
-	sherpaAttempt  bool
 	sherpaWarnOnce sync.Once
 )
 
@@ -204,7 +203,6 @@ func loadSherpa(cfg config.Config) (*sherpaLib, error) {
 		}
 	}
 	if sherpaHandle == 0 {
-		sherpaAttempt = true
 		if lastErr == nil {
 			lastErr = fmt.Errorf("%s not found", sherpaName)
 		}

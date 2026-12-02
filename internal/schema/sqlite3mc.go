@@ -19,6 +19,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/crypto"
 	"golang.org/x/crypto/chacha20"
 	"golang.org/x/crypto/pbkdf2"
+	//lint:ignore SA1019 SQLite3MC page encryption uses raw Poly1305 MACs per database page.
 	"golang.org/x/crypto/poly1305"
 )
 

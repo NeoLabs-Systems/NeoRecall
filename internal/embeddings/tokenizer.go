@@ -26,7 +26,6 @@ type Tokenizer struct {
 	sepID   int32
 	padID   int32
 	maxLen  int
-	sortedK []string
 	maxRune int
 }
 

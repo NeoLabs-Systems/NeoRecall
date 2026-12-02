@@ -67,8 +67,7 @@ class AdminClient {
           '$_base/users/${Uri.encodeComponent(userId)}/reset-password',
           body: <String, dynamic>{
             if (password != null && password.isNotEmpty) 'password': password,
-            if (mustChangePassword != null)
-              'mustChangePassword': mustChangePassword,
+            'mustChangePassword': ?mustChangePassword,
           },
         )
         as Map,

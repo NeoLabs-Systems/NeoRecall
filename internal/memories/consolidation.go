@@ -206,7 +206,6 @@ func (cs *ConsolidationService) Execute(ctx context.Context, userID, runID strin
 	}
 
 	var mats []ai.InputConversation
-	var rawConvs []conversations.ConversationRow
 	for _, cid := range convIDs {
 		conv, err := conversations.FindInState(ctx, db.R, userID, cid, []string{"closed"}, false)
 		if err != nil || conv == nil {
@@ -219,7 +218,6 @@ func (cs *ConsolidationService) Execute(ctx context.Context, userID, runID strin
 		if err != nil || len(mat.Segments) == 0 {
 			continue
 		}
-		rawConvs = append(rawConvs, *conv)
 		mats = append(mats, mat)
 	}
 	if len(mats) == 0 {
