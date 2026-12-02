@@ -28,11 +28,12 @@ import (
 
 // User is the public account projection returned by /auth endpoints.
 type User struct {
-	ID        string  `json:"id"`
-	Username  string  `json:"username"`
-	Email     *string `json:"email"`
-	Role      string  `json:"role"`
-	CreatedAt string  `json:"createdAt"`
+	ID                 string  `json:"id"`
+	Username           string  `json:"username"`
+	Email              *string `json:"email"`
+	Role               string  `json:"role"`
+	MustChangePassword bool    `json:"mustChangePassword,omitempty"`
+	CreatedAt          string  `json:"createdAt"`
 }
 
 // SessionToken is returned on login/registration/webauthn sign-in.
@@ -242,8 +243,9 @@ func (s *Service) Register(ctx context.Context, username string, email *string, 
 func (s *Service) FindUserByID(ctx context.Context, id string) (*User, error) {
 	var u User
 	var email sql.NullString
-	err := s.DB.R.QueryRowContext(ctx, `SELECT id, username, email, role, created_at FROM users WHERE id = ?`, id).
-		Scan(&u.ID, &u.Username, &email, &u.Role, &u.CreatedAt)
+	var mustChange int
+	err := s.DB.R.QueryRowContext(ctx, `SELECT id, username, email, role, must_change_password, created_at FROM users WHERE id = ?`, id).
+		Scan(&u.ID, &u.Username, &email, &u.Role, &mustChange, &u.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -251,6 +253,7 @@ func (s *Service) FindUserByID(ctx context.Context, id string) (*User, error) {
 		return nil, err
 	}
 	u.Email = nullPtr(email)
+	u.MustChangePassword = mustChange != 0
 	return &u, nil
 }
 
@@ -378,12 +381,13 @@ func (s *Service) AuthenticateSessionToken(ctx context.Context, token string) *A
 	}
 	var username, role, createdAt string
 	var email, disabledAt sql.NullString
-	err = s.DB.R.QueryRowContext(ctx, `SELECT username, email, role, disabled_at, created_at FROM users WHERE id = ?`, userID).
-		Scan(&username, &email, &role, &disabledAt, &createdAt)
+	var mustChange int
+	err = s.DB.R.QueryRowContext(ctx, `SELECT username, email, role, disabled_at, must_change_password, created_at FROM users WHERE id = ?`, userID).
+		Scan(&username, &email, &role, &disabledAt, &mustChange, &createdAt)
 	if err != nil || (disabledAt.Valid && disabledAt.String != "") {
 		return nil
 	}
-	u := User{ID: userID, Username: username, Email: nullPtr(email), Role: role, CreatedAt: createdAt}
+	u := User{ID: userID, Username: username, Email: nullPtr(email), Role: role, MustChangePassword: mustChange != 0, CreatedAt: createdAt}
 	return &AuthContext{
 		Type:      "session",
 		SessionID: sessionID,
@@ -453,7 +457,7 @@ func (s *Service) setPasswordTx(ctx context.Context, tx *sql.Tx, userID, newPass
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, hash, userID)
+	_, err = tx.ExecContext(ctx, `UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?`, hash, userID)
 	return err
 }
 

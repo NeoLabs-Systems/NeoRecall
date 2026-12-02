@@ -61,6 +61,7 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 	rt.mountAccount(mux)
 	mux.HandleFunc("POST /api/v1/auth/register", rt.handleRegister)
 	mux.HandleFunc("POST /api/v1/auth/login", rt.handleLogin)
+	mux.HandleFunc("POST /api/v1/auth/login-link", rt.limited(rt.resetL, rt.Svc.AdminHandlers().RedeemLoginLink()))
 	mux.HandleFunc("POST /api/v1/auth/webauthn/options", rt.handleWebAuthnOptions)
 	mux.HandleFunc("POST /api/v1/auth/webauthn/verify", rt.handleWebAuthnVerify)
 

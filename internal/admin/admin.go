@@ -380,6 +380,10 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 	}
 	mux.Handle("GET /api/v1/admin/stats", adm(rt.handleStats))
 	mux.Handle("GET /api/v1/admin/users", adm(rt.handleUsers))
+	adminProvision := rt.Auth.Service.AdminHandlers()
+	mux.Handle("POST /api/v1/admin/users", adm(adminProvision.CreateUser()))
+	mux.Handle("POST /api/v1/admin/users/{id}/reset-password", adm(adminProvision.ResetPassword()))
+	mux.Handle("POST /api/v1/admin/users/{id}/login-link", adm(adminProvision.CreateLoginLink()))
 	mux.Handle("PATCH /api/v1/admin/users/{id}", adm(rt.handlePatchUser))
 	mux.Handle("GET /api/v1/admin/jobs", adm(rt.handleJobs))
 	mux.Handle("POST /api/v1/admin/jobs/{id}/retry", adm(rt.handleRetryJob))

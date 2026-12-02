@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/NeoLabs-Systems/neolabs-go/account"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 )
 
@@ -119,6 +120,14 @@ UPDATE users SET email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE 
 	// accepted code is refused when sent again.
 	steps = append(steps, func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `ALTER TABLE user_two_factor ADD COLUMN last_totp_step INTEGER NOT NULL DEFAULT 0`)
+		return err
+	})
+	// Step 43: admin user provisioning (must_change_password + single-use login tokens).
+	steps = append(steps, func(ctx context.Context, tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0`); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, account.LoginTokensSchema)
 		return err
 	})
 	return steps

@@ -104,6 +104,14 @@ func (au *Authenticator) RequireAuth(next http.Handler) http.Handler {
 			httperr.WriteError(w, r, au.Log, httperr.New(http.StatusUnauthorized, "AUTHENTICATION_REQUIRED", "A valid bearer token is required."))
 			return
 		}
+		if a.Type == "session" && a.User.MustChangePassword {
+			switch strings.TrimRight(r.URL.Path, "/") {
+			case "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout":
+			default:
+				httperr.WriteError(w, r, au.Log, httperr.New(http.StatusForbidden, "PASSWORD_CHANGE_REQUIRED", "You must set a new password before continuing."))
+				return
+			}
+		}
 		next.ServeHTTP(w, r.WithContext(ContextWithAuth(r.Context(), a)))
 	})
 }
