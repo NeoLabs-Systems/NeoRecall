@@ -617,6 +617,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
               onChanged: _changingLanguage ? null : _setLanguage,
             ),
+            const SizedBox(height: 22),
+            Text(
+              'Appearance',
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<ThemeMode>(
+              segments: const <ButtonSegment<ThemeMode>>[
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                ),
+              ],
+              selected: <ThemeMode>{widget.controller.themeMode},
+              onSelectionChanged: (Set<ThemeMode> selection) {
+                if (selection.isNotEmpty) {
+                  unawaited(widget.controller.setThemeMode(selection.first));
+                }
+              },
+            ),
           ],
         ),
       ),

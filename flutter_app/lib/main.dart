@@ -270,7 +270,7 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     locale: controller.language.locale,
     localizationsDelegates: AppL10n.localizationsDelegates,
     supportedLocales: AppL10n.supportedLocales,
-    themeMode: ThemeMode.system,
+    themeMode: controller.themeMode,
     theme: buildNeoRecallTheme(Brightness.light),
     darkTheme: buildNeoRecallTheme(Brightness.dark),
     // Signed-in visitors of the landing page are sent here; offer the way back.

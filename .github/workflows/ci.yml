@@ -53,6 +53,11 @@ jobs:
           GOWORK: 'off'
         run: go vet ./...
 
+      - name: Staticcheck
+        env:
+          GOWORK: 'off'
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
       - name: Vulnerability check
         env:
           GOWORK: 'off'

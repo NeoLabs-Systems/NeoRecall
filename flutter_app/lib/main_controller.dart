@@ -4,9 +4,16 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAccountApi, NeoAuthClient, NeoQrPolling, QrChallengeAction;
+    show
+        NeoAccountApi,
+        NeoAuthClient,
+        NeoQrPolling,
+        QrChallengeAction,
+        encodeNeoThemeMode,
+        parseNeoThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
@@ -1028,13 +1035,27 @@ class NeoRecallController extends ChangeNotifier
   @override
   AppL10n get strings => lookupAppL10n(language.locale);
 
-  /// Reads the stored language, or picks one from the device on first launch.
+  ThemeMode themeMode = ThemeMode.system;
+
+  static const String _themeModeKey = 'appThemeMode';
+
+  /// Switches the interface theme (system / light / dark) and persists it.
+  Future<void> setThemeMode(ThemeMode value) async {
+    if (themeMode == value) return;
+    themeMode = value;
+    notifyListeners();
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString(_themeModeKey, encodeNeoThemeMode(value));
+  }
+
+  /// Reads the stored language and theme mode, or picks defaults on first launch.
   ///
   /// Detection happens exactly once and is then written down, so that a person
   /// who chose English on a German phone still gets English after an update
   /// changes what the platform reports.
   Future<void> _loadLanguage() async {
     _preferences ??= await SharedPreferences.getInstance();
+    themeMode = parseNeoThemeMode(_preferences!.getString(_themeModeKey));
     final stored = AppLanguage.fromCode(_preferences!.getString(_languageKey));
     if (stored != null) {
       language = stored;
