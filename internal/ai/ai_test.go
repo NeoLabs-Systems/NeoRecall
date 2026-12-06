@@ -14,6 +14,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/ai"
 	"github.com/NeoLabs-Systems/neorecall/internal/config"
 	"github.com/NeoLabs-Systems/neorecall/internal/crypto"
+	"github.com/NeoLabs-Systems/neorecall/internal/neorouter"
 	"github.com/NeoLabs-Systems/neorecall/internal/providers"
 	"github.com/NeoLabs-Systems/neorecall/internal/schema"
 	"github.com/NeoLabs-Systems/neorecall/internal/usage"
@@ -200,5 +201,78 @@ func TestWireSchemaAndEngineFlows(t *testing.T) {
 	}
 	if callCount < 5 {
 		t.Fatalf("expected >=5 HTTP mock calls (incl retries), got %d", callCount)
+	}
+}
+
+func TestNeoRouterAlwaysStreamsSSE(t *testing.T) {
+	ctx := context.Background()
+	home := t.TempDir()
+	cfg, err := config.Load(func(k string) string {
+		if k == "NEORECALL_HOME" {
+			return home
+		}
+		return ""
+	}, home, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = cfg.Paths.Ensure()
+
+	db, err := dbx.Open(ctx, cfg.Paths.Database, dbx.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := schema.Ensure(ctx, db.W); err != nil {
+		t.Fatal(err)
+	}
+
+	var gotStream bool
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rawBody, _ := io.ReadAll(r.Body)
+		var req map[string]any
+		_ = json.Unmarshal(rawBody, &req)
+		gotStream, _ = req["stream"].(bool)
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: {\"id\":\"chatcmpl-nr-1\",\"choices\":[{\"delta\":{\"content\":\"{\\\"ok\\\": \"}}]}\n\n")
+		_, _ = io.WriteString(w, "data: {\"id\":\"chatcmpl-nr-1\",\"choices\":[{\"delta\":{\"content\":\"true}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":4}}\n\n")
+		_, _ = io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	defer mockNR.Close()
+
+	cfgFn := func() config.Config { return cfg }
+	keyFn := func() ([]byte, error) { return crypto.MasterKey(cfg.Paths.SecretKey) }
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	nrSvc := &neorouter.Service{DB: db, Cfg: cfgFn, MasterKey: keyFn, HTTP: mockNR.Client(), Log: log}
+	provSvc := &providers.Service{DB: db, Cfg: cfgFn, MasterKey: keyFn, NeoRouter: nrSvc, HTTP: mockNR.Client(), Log: log}
+
+	key, err := keyFn()
+	if err != nil {
+		t.Fatal(err)
+	}
+	encKey, err := crypto.EncryptString(key, "nrt_test_key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	connJSON, _ := json.Marshal(map[string]any{"apiBase": mockNR.URL + "/v1", "embeddings": true})
+	keyJSON, _ := json.Marshal(encKey)
+	_, _ = db.W.ExecContext(ctx, `INSERT INTO app_settings (key, value_json) VALUES ('neorouter.connection', ?), ('neorouter.api_key', ?)`, string(connJSON), string(keyJSON))
+	if err := provSvc.SetNeoRouter(ctx, "llm"); err != nil {
+		t.Fatal(err)
+	}
+
+	client := &ai.ProviderClient{DB: db, Cfg: cfgFn, Providers: provSvc, HTTP: mockNR.Client(), Log: log}
+	resp, err := client.ChatJSON(ctx, ai.ChatRequest{
+		Purpose:  "test",
+		Messages: []ai.Message{{Role: "user", Content: "hi"}},
+	})
+	if err != nil {
+		t.Fatalf("ChatJSON SSE failed: %v", err)
+	}
+	if !gotStream {
+		t.Fatal("expected stream=true to be sent when using NeoRouter")
+	}
+	if strings.TrimSpace(string(resp.Raw)) != `{"ok": true}` {
+		t.Fatalf("unexpected SSE reassembled body: %s", string(resp.Raw))
 	}
 }

@@ -1,10 +1,12 @@
 package ai
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -281,11 +283,17 @@ func (c *ProviderClient) sendOpenAI(ctx context.Context, rt providers.ResolvedWo
 	for k, v := range extraBody {
 		body[k] = v
 	}
+	if rt.NeoRouter {
+		body["stream"] = true
+	}
 	jb, _ := json.Marshal(body)
 
 	tctx, cancel := context.WithTimeout(ctx, time.Duration(max(5000, cfg.AITimeoutMs))*time.Millisecond)
 	defer cancel()
 	headers := map[string]string{"Content-Type": "application/json"}
+	if rt.NeoRouter {
+		headers["Accept"] = "text/event-stream"
+	}
 	if rt.APIKey != "" {
 		headers["Authorization"] = "Bearer " + rt.APIKey
 	}
@@ -302,6 +310,34 @@ func (c *ProviderClient) sendOpenAI(ctx context.Context, rt providers.ResolvedWo
 		return fail(0, "AI_REQUEST_FAILED", err.Error())
 	}
 	defer res.Body.Close()
+
+	if res.StatusCode >= 200 && res.StatusCode < 300 &&
+		strings.HasPrefix(strings.ToLower(strings.TrimSpace(res.Header.Get("Content-Type"))), "text/event-stream") {
+		sr, err := readOpenAISSE(res.Body)
+		if err != nil {
+			if errors.Is(tctx.Err(), context.DeadlineExceeded) || errors.Is(err, context.DeadlineExceeded) {
+				return fail(0, "AI_TIMEOUT", "The language model timed out.")
+			}
+			var ae *AIError
+			if errors.As(err, &ae) {
+				return fail(res.StatusCode, ae.Code, ae.Message)
+			}
+			return fail(res.StatusCode, "AI_REQUEST_FAILED", err.Error())
+		}
+		if sr.finishReason == "length" {
+			return fail(res.StatusCode, "AI_OUTPUT_TRUNCATED", "The AI endpoint stopped the completion at the token limit; the response is incomplete.")
+		}
+		if strings.TrimSpace(sr.content) == "" {
+			return fail(res.StatusCode, "AI_EMPTY_RESPONSE", "The AI endpoint returned no message content.")
+		}
+		var parsedCheck any
+		if err := json.Unmarshal([]byte(sr.content), &parsedCheck); err != nil {
+			return fail(res.StatusCode, "AI_SCHEMA_INVALID", "The AI endpoint returned invalid JSON.")
+		}
+		c.recordSuccess(ctx, id, res.StatusCode, sr.provReqID, sr.promptTok, sr.compTok)
+		return ChatResponse{Raw: json.RawMessage(sr.content), RequestID: id}, nil
+	}
+
 	raw, err := transport.ReadBody(res.Body, 16<<20, "AI")
 	if err != nil {
 		return fail(res.StatusCode, "AI_REQUEST_FAILED", err.Error())
@@ -392,6 +428,110 @@ func (c *ProviderClient) sendOpenAI(ctx context.Context, rt providers.ResolvedWo
 	}
 	c.recordSuccess(ctx, id, res.StatusCode, provReqID, pt, ct)
 	return ChatResponse{Raw: json.RawMessage(contentText), RequestID: id}, nil
+}
+
+type sseResult struct {
+	content      string
+	finishReason string
+	provReqID    string
+	promptTok    *int
+	compTok      *int
+}
+
+func readOpenAISSE(r io.Reader) (sseResult, error) {
+	const maxBytes = 16 << 20
+	limited := io.LimitReader(r, maxBytes+1)
+	scanner := bufio.NewScanner(limited)
+	scanner.Buffer(make([]byte, 64<<10), 4<<20)
+
+	var out sseResult
+	var sb strings.Builder
+	var totalRead int
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		totalRead += len(line) + 1
+		if totalRead > maxBytes {
+			return out, errors.New("AI SSE stream exceeded maximum size")
+		}
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, ":") {
+			continue
+		}
+		if !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		data := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if data == "" {
+			continue
+		}
+		if data == "[DONE]" {
+			break
+		}
+		var chunk map[string]any
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			continue
+		}
+		if eObj, _ := chunk["error"].(map[string]any); eObj != nil {
+			msg, _ := eObj["message"].(string)
+			if msg == "" {
+				msg = "The AI endpoint reported a provider error."
+			}
+			return out, &AIError{Code: "AI_PROVIDER_ERROR", Message: msg}
+		}
+		if out.provReqID == "" {
+			out.provReqID, _ = chunk["id"].(string)
+		}
+		if u, _ := chunk["usage"].(map[string]any); u != nil {
+			if v, ok := u["prompt_tokens"].(float64); ok {
+				iv := int(v)
+				out.promptTok = &iv
+			}
+			if v, ok := u["completion_tokens"].(float64); ok {
+				iv := int(v)
+				out.compTok = &iv
+			}
+		}
+		choices, _ := chunk["choices"].([]any)
+		if len(choices) == 0 {
+			continue
+		}
+		choice, _ := choices[0].(map[string]any)
+		if choice == nil {
+			continue
+		}
+		if ce, _ := choice["error"].(map[string]any); ce != nil {
+			msg, _ := ce["message"].(string)
+			if msg == "" {
+				msg = "The AI endpoint reported a provider error."
+			}
+			return out, &AIError{Code: "AI_PROVIDER_ERROR", Message: msg}
+		}
+		if fr, _ := choice["finish_reason"].(string); fr != "" {
+			out.finishReason = fr
+		}
+		delta, _ := choice["delta"].(map[string]any)
+		if delta == nil {
+			continue
+		}
+		switch ct := delta["content"].(type) {
+		case string:
+			sb.WriteString(ct)
+		case []any:
+			for _, p := range ct {
+				if pm, _ := p.(map[string]any); pm != nil {
+					if t, _ := pm["text"].(string); t != "" {
+						sb.WriteString(t)
+					}
+				}
+			}
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return out, err
+	}
+	out.content = sb.String()
+	return out, nil
 }
 
 func (c *ProviderClient) sendAnthropic(ctx context.Context, rt providers.ResolvedWorkload, req ChatRequest) (ChatResponse, error) {
