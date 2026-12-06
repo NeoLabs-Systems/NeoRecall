@@ -9,6 +9,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -43,14 +44,35 @@ type ProviderError struct {
 
 func (e *ProviderError) Error() string { return e.Message }
 
-// NeedsUserFix reports failures that only a settings or account change can
-// clear, so retrying them must not use up the job's attempts.
+// NeedsUserFix reports failures that only a settings/account change or
+// provider recovery (rate limit, quota, outage) can clear, so retrying them
+// must not use up the job's attempts or delete the server's audio copy.
 func (e *ProviderError) NeedsUserFix() bool {
 	switch e.Status {
-	case http.StatusUnauthorized, http.StatusPaymentRequired, http.StatusForbidden, http.StatusNotFound:
+	case http.StatusUnauthorized, http.StatusPaymentRequired, http.StatusForbidden, http.StatusNotFound,
+		http.StatusTooManyRequests, http.StatusServiceUnavailable:
 		return true
 	}
 	return e.Code == "TRANSCRIPTION_NOT_CONFIGURED" || e.Code == "TRANSCRIPTION_PROVIDER_NOT_CONFIGURED"
+}
+
+func audioContentType(ext string) string {
+	switch strings.ToLower(ext) {
+	case ".wav":
+		return "audio/wav"
+	case ".mp3":
+		return "audio/mpeg"
+	case ".m4a", ".mp4":
+		return "audio/mp4"
+	case ".ogg", ".oga", ".opus":
+		return "audio/ogg"
+	case ".webm":
+		return "audio/webm"
+	case ".flac":
+		return "audio/flac"
+	default:
+		return "application/octet-stream"
+	}
 }
 
 type TranscribeInput struct {
@@ -151,7 +173,10 @@ func (b *baseProvider) fetchOpenAI(ctx context.Context, in TranscribeInput) ([]S
 	}
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
-	fw, err := mw.CreateFormFile("file", "chunk"+ext)
+	partHeader := make(textproto.MIMEHeader)
+	partHeader.Set("Content-Disposition", fmt.Sprintf(`form-data; name="file"; filename="chunk%s"`, ext))
+	partHeader.Set("Content-Type", audioContentType(ext))
+	fw, err := mw.CreatePart(partHeader)
 	if err != nil {
 		return nil, err
 	}

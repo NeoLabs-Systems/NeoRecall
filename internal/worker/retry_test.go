@@ -28,7 +28,8 @@ func TestProviderHTTPErrorKeepsAudio(t *testing.T) {
 		wantAttempts int
 	}{
 		{"server error is retried", http.StatusInternalServerError, 1},
-		{"rate limit is retried", http.StatusTooManyRequests, 1},
+		{"rate limit waits without using attempts", http.StatusTooManyRequests, 0},
+		{"service unavailable waits without using attempts", http.StatusServiceUnavailable, 0},
 		{"rejected request is retried", http.StatusBadRequest, 1},
 		{"bad key waits without using attempts", http.StatusUnauthorized, 0},
 		{"wrong model waits without using attempts", http.StatusNotFound, 0},
