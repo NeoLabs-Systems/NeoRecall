@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show
+        showNeoCreateUserDialog,
+        showNeoCredentialHandoffDialog,
+        showNeoResetPasswordDialog;
 
 import '../../main_controller.dart';
 import '../../main_shared.dart';
@@ -124,6 +129,47 @@ class _AccountsCardState extends State<_AccountsCard> {
     }
   }
 
+  Future<void> _delete(AdminUser user) async {
+    final strings = AppL10n.of(context);
+    final palette = neoRecallPaletteOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.adminDeleteTitle(user.username)),
+        content: Text(strings.adminDeleteBody(user.username)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(strings.actionCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: palette.danger),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(strings.adminDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busyUserId = user.id);
+    try {
+      await widget.client.deleteUser(user.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.adminDeletedNotice(user.username))),
+      );
+      await widget.reload();
+    } catch (error) {
+      noteAdminFailure(widget.controller, error);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(adminErrorText(error))));
+    } finally {
+      if (mounted) setState(() => _busyUserId = null);
+    }
+  }
+
   Future<void> _editLimits(AdminUser user) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -162,9 +208,21 @@ class _AccountsCardState extends State<_AccountsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(
-            strings.adminAccountsDescription,
-            style: TextStyle(color: palette.textSecondary, height: 1.45),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  strings.adminAccountsDescription,
+                  style: TextStyle(color: palette.textSecondary, height: 1.45),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton.icon(
+                onPressed: _openCreateUser,
+                icon: const Icon(Icons.person_add_outlined, size: 18),
+                label: const Text('Create user'),
+              ),
+            ],
           ),
           if (widget.users.length > _filterFrom) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
@@ -223,6 +281,21 @@ class _AccountsCardState extends State<_AccountsCard> {
                       icon: const Icon(Icons.speed_rounded, size: 16),
                       label: Text(strings.adminLimits),
                     ),
+                    if (user.id != widget.controller.accountId) ...<Widget>[
+                      OutlinedButton(
+                        onPressed: _busyUserId == user.id
+                            ? null
+                            : () => _openResetPassword(user),
+                        child: const Text('Reset password'),
+                      ),
+                      if (!user.disabled)
+                        OutlinedButton(
+                          onPressed: _busyUserId == user.id
+                              ? null
+                              : () => _mintLoginLink(user),
+                          child: const Text('Login link'),
+                        ),
+                    ],
                     if (user.disabled)
                       OutlinedButton(
                         onPressed: _busyUserId == user.id
@@ -245,6 +318,27 @@ class _AccountsCardState extends State<_AccountsCard> {
                           child: Text(strings.adminDisable),
                         ),
                       ),
+                    // Your own account is deleted from your settings; admins
+                    // lose the role before they can be deleted.
+                    Tooltip(
+                      message: user.id == widget.controller.accountId
+                          ? strings.adminCannotDeleteSelf
+                          : user.isAdmin
+                          ? strings.adminCannotDeleteAdmin
+                          : '',
+                      child: OutlinedButton(
+                        onPressed:
+                            user.isAdmin ||
+                                user.id == widget.controller.accountId ||
+                                _busyUserId == user.id
+                            ? null
+                            : () => _delete(user),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: palette.danger,
+                        ),
+                        child: Text(strings.adminDelete),
+                      ),
+                    ),
                   ],
                 ),
             ],
@@ -257,6 +351,98 @@ class _AccountsCardState extends State<_AccountsCard> {
         ],
       ),
     );
+  }
+
+  Future<void> _openCreateUser() async {
+    String? tempPassword;
+    String? createdName;
+    final ok = await showNeoCreateUserDialog(
+      context,
+      requireEmail: false,
+      onSubmit: (draft) async {
+        try {
+          final res = await widget.client.createUser(
+            username: draft.username,
+            email: draft.email,
+            displayName: draft.displayName,
+            isAdmin: draft.isAdmin,
+            password: draft.password,
+          );
+          tempPassword = res['temporaryPassword'] as String?;
+          createdName = draft.username;
+          return null;
+        } catch (error) {
+          return '$error';
+        }
+      },
+    );
+    if (!ok || !mounted) return;
+    await widget.reload();
+    if (tempPassword != null && tempPassword!.isNotEmpty && mounted) {
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'Temporary password for ${createdName ?? 'new user'}',
+        subtitle: 'The user must set a new password after signing in.',
+        secret: tempPassword!,
+      );
+    }
+  }
+
+  Future<void> _openResetPassword(AdminUser user) async {
+    String? tempPassword;
+    final ok = await showNeoResetPasswordDialog(
+      context,
+      username: user.username,
+      onSubmit: (draft) async {
+        try {
+          final res = await widget.client.resetUserPassword(
+            user.id,
+            password: draft.password,
+            mustChangePassword: draft.mustChangePassword,
+          );
+          tempPassword = res['temporaryPassword'] as String?;
+          return null;
+        } catch (error) {
+          return '$error';
+        }
+      },
+    );
+    if (!ok || !mounted) return;
+    await widget.reload();
+    if (tempPassword != null && tempPassword!.isNotEmpty && mounted) {
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'Temporary password for ${user.username}',
+        subtitle: 'All previous sessions were revoked.',
+        secret: tempPassword!,
+      );
+    }
+  }
+
+  Future<void> _mintLoginLink(AdminUser user) async {
+    setState(() => _busyUserId = user.id);
+    try {
+      final res = await widget.client.createLoginLink(user.id);
+      if (!mounted) return;
+      final link = (res['link'] ?? '').toString();
+      final expiresAt = (res['expiresAt'] ?? '').toString();
+      await showNeoCredentialHandoffDialog(
+        context,
+        title: 'One-time login link for ${user.username}',
+        subtitle: expiresAt.isNotEmpty
+            ? 'Single use · expires $expiresAt'
+            : 'Single use · short-lived link',
+        secret: link,
+      );
+    } catch (error) {
+      noteAdminFailure(widget.controller, error);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    } finally {
+      if (mounted) setState(() => _busyUserId = null);
+    }
   }
 }
 

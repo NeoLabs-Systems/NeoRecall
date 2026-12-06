@@ -1597,10 +1597,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get securityDeleteCardDescription =>
-      'Removes everything above and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.';
-
-  @override
-  String get securityDeleteCardAction => 'Delete account…';
+      'Removes everything you have recorded and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.';
 
   @override
   String get securityNameKeyTitle => 'Name this key';
@@ -1659,10 +1656,6 @@ class AppL10nEn extends AppL10n {
   String get destructiveYourPassword => 'Your password';
 
   @override
-  String get destructiveCodeHelper =>
-      'A current code, or one of your recovery codes.';
-
-  @override
   String destructiveTypeToConfirm(String username) {
     return 'Type $username to confirm';
   }
@@ -1717,27 +1710,45 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get cloudNextcloudEyebrow => 'NEXTCLOUD';
+  String get cloudEyebrow => 'CLOUD BACKUP';
 
   @override
-  String get cloudNextcloudTitle => 'Back up to your Nextcloud';
+  String get cloudTitle => 'Back up to your own cloud';
 
   @override
-  String get cloudNextcloudDescription =>
-      'Connect a self-hosted Nextcloud instance. NeoRecall can copy your recordings and a dump of this account there. Copies only go out — nothing is read back or restored from Nextcloud.';
+  String get cloudDescription =>
+      'Connect your NeoCloud or Nextcloud. NeoRecall can copy your recordings and a backup of this account there. Copies only go out — nothing is read back or restored.';
 
   @override
-  String get cloudInstanceUrlLabel => 'Nextcloud URL';
+  String get cloudProviderNeoCloud => 'NeoCloud';
+
+  @override
+  String get cloudProviderNextcloud => 'Nextcloud';
+
+  @override
+  String get cloudNeoCloudBenefits =>
+      'Approve NeoRecall on your NeoCloud\'s own page — no password to copy. Every upload is checked for damage, and long recordings continue after a dropped connection.';
+
+  @override
+  String cloudInstanceUrlLabel(String provider) {
+    return '$provider URL';
+  }
 
   @override
   String get cloudInstanceUrlHint => 'https://cloud.example.com';
 
   @override
-  String get cloudSignIn => 'Sign in with Nextcloud';
+  String cloudSignIn(String provider) {
+    return 'Sign in with $provider';
+  }
 
   @override
   String get cloudWaiting =>
       'Finish signing in in the browser. This screen updates when Nextcloud issues an app password.';
+
+  @override
+  String get cloudNeoCloudWaiting =>
+      'Approve NeoRecall in NeoCloud. Check that NeoCloud shows this code:';
 
   @override
   String get cloudOpenLogin => 'Open login page';
@@ -1746,8 +1757,9 @@ class AppL10nEn extends AppL10n {
   String get cloudAudioTitle => 'Copy recordings';
 
   @override
-  String get cloudAudioDescription =>
-      'When a recording ends, upload one audio file to Nextcloud. NeoRecall still deletes its own copies.';
+  String cloudAudioDescription(String provider) {
+    return 'When a recording ends, upload one audio file to $provider. NeoRecall still deletes its own copies.';
+  }
 
   @override
   String get cloudDataTitle => 'Back up this account';
@@ -1766,11 +1778,28 @@ class AppL10nEn extends AppL10n {
   String get cloudDisconnect => 'Disconnect';
 
   @override
-  String get cloudDisconnectTitle => 'Disconnect Nextcloud?';
+  String cloudDisconnectTitle(String provider) {
+    return 'Disconnect $provider?';
+  }
 
   @override
-  String get cloudDisconnectBody =>
-      'NeoRecall will forget this instance and stop uploading. Files already copied to Nextcloud are left in place.';
+  String cloudDisconnectBody(String provider) {
+    return 'NeoRecall will forget this connection and stop uploading. Files already copied to $provider are left in place.';
+  }
+
+  @override
+  String get cloudNeoCloudRevokeHint =>
+      'To also withdraw NeoRecall\'s access in NeoCloud, remove “NeoRecall” under Settings › Devices there.';
+
+  @override
+  String cloudQuota(String used, String limit) {
+    return 'NeoCloud storage: $used of $limit used';
+  }
+
+  @override
+  String cloudQuotaUnlimited(String used) {
+    return 'NeoCloud storage: $used used';
+  }
 
   @override
   String cloudLastAudio(String when) {
@@ -2588,11 +2617,6 @@ class AppL10nEn extends AppL10n {
       'This account needs an authenticator code to confirm.';
 
   @override
-  String controllerDeleteFailed(String error) {
-    return 'The account could not be deleted: $error';
-  }
-
-  @override
   String controllerNoNewRecordings(String device) {
     return 'No new recordings on $device to sync.';
   }
@@ -3126,17 +3150,6 @@ class AppL10nEn extends AppL10n {
       'New features first, with the rough edges that come with them.';
 
   @override
-  String get installDirectoryLabel => 'Install directory';
-
-  @override
-  String installMissingRequirements(String items) {
-    return 'Install $items on this computer first, then check again.';
-  }
-
-  @override
-  String get installCheckAgain => 'Check again';
-
-  @override
   String installStart(String channel) {
     return 'Install the $channel channel';
   }
@@ -3167,11 +3180,6 @@ class AppL10nEn extends AppL10n {
   @override
   String installVersionSuffix(String version) {
     return ' ($version)';
-  }
-
-  @override
-  String installCliNotLinked(String directory) {
-    return 'The neorecall terminal command was not linked. NeoRecall runs anyway; run \"npm link\" in $directory if you want the command.';
   }
 
   @override
@@ -4173,54 +4181,6 @@ class AppL10nEn extends AppL10n {
       'A language code the service understands, such as de or en.';
 
   @override
-  String get providerLocalInstalled =>
-      'Installed. It runs on this server, so nothing is sent to an outside service.';
-
-  @override
-  String providerLocalNotInstalled(String size) {
-    return 'Not downloaded yet. It downloads automatically when you save, about $size.';
-  }
-
-  @override
-  String providerLocalDownloading(String percent) {
-    return 'Downloading… $percent%';
-  }
-
-  @override
-  String get providerLocalDownloadNow => 'Download now';
-
-  @override
-  String providerLocalFailed(String message) {
-    return 'The download failed: $message';
-  }
-
-  @override
-  String get providerLocalRetry => 'Try again';
-
-  @override
-  String providerLocalUnsupported(String reason) {
-    return 'This server cannot run it: $reason';
-  }
-
-  @override
-  String providerLocalLicense(String license) {
-    return 'License: $license';
-  }
-
-  @override
-  String providerLocalLanguages(String languages) {
-    return 'Reads $languages. Leave the language empty to detect it.';
-  }
-
-  @override
-  String get providerLocalSpeechNote =>
-      'Recordings are transcribed on this server and never leave it. Fast and free to run, but it reads fewer languages than hosted services.';
-
-  @override
-  String get providerLocalLlmNote =>
-      'A small model: memories and answers will be simpler than with a hosted model. It frees its memory when it has been idle for a while and loads again when needed.';
-
-  @override
   String get providerResponseFormatLabel => 'Response format';
 
   @override
@@ -4724,4 +4684,406 @@ class AppL10nEn extends AppL10n {
   @override
   String get adminSearchUpdatesKeywords =>
       'update upgrade version channel beta stable github release new aktualisieren';
+
+  @override
+  String get neoRouterTitle => 'NeoRouter';
+
+  @override
+  String get neoRouterIntro =>
+      'Connect NeoRecall to your NeoRouter once, and it can use every model the router offers for summaries and chat, speech to text and search.';
+
+  @override
+  String get neoRouterConnect => 'Connect NeoRouter';
+
+  @override
+  String get neoRouterConnectBody =>
+      'NeoRouter opens in your browser. Approve NeoRecall there and this server receives its own key. The key is never shown in the app.';
+
+  @override
+  String get neoRouterAddressLabel => 'NeoRouter address';
+
+  @override
+  String get neoRouterContinue => 'Continue';
+
+  @override
+  String neoRouterWaiting(String code) {
+    return 'Waiting for your approval in NeoRouter. It should show the code $code.';
+  }
+
+  @override
+  String get neoRouterOpenAgain => 'Open NeoRouter again';
+
+  @override
+  String get neoRouterConnected => 'NeoRouter is connected.';
+
+  @override
+  String neoRouterConnectedTo(String address) {
+    return 'Connected to $address';
+  }
+
+  @override
+  String neoRouterUnreachable(String address) {
+    return 'NeoRouter at $address cannot be reached right now. Search keeps answering from keywords; summaries and transcription wait and try again.';
+  }
+
+  @override
+  String get neoRouterRoleLlm => 'Summaries and chat';
+
+  @override
+  String get neoRouterRoleTranscription => 'Speech to text';
+
+  @override
+  String get neoRouterRoleEmbeddings => 'Search embeddings';
+
+  @override
+  String neoRouterModelCount(int models, int auto) {
+    String _temp0 = intl.Intl.pluralLogic(
+      models,
+      locale: localeName,
+      other: '$models models',
+      one: '1 model',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      auto,
+      locale: localeName,
+      other: '$auto auto models',
+      one: '1 auto model',
+    );
+    return '$_temp0 and $_temp1 available';
+  }
+
+  @override
+  String neoRouterNotAllowed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more models are not allowed for this key',
+      one: '1 more model is not allowed for this key',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get neoRouterNoModels => 'NeoRouter has no models for this yet.';
+
+  @override
+  String neoRouterRoleFailed(String reason) {
+    return 'NeoRouter refused this kind of work: $reason';
+  }
+
+  @override
+  String get neoRouterEmbeddingsNote =>
+      'Changing this rebuilds the search index in the background.';
+
+  @override
+  String get neoRouterDisconnect => 'Disconnect';
+
+  @override
+  String get neoRouterDisconnectTitle => 'Disconnect NeoRouter?';
+
+  @override
+  String get neoRouterDisconnectBody =>
+      'NeoRecall forgets the key and goes back to the services in the server\'s own configuration.';
+
+  @override
+  String neoRouterSignInFailed(String reason) {
+    return 'Connecting to NeoRouter failed: $reason';
+  }
+
+  @override
+  String get neoRouterSignInTimedOut =>
+      'NeoRouter was not approved in time. Start again.';
+
+  @override
+  String get serviceEmailTitle => 'Email';
+
+  @override
+  String get serviceEmailIntro =>
+      'Password resets and email confirmations are sent this way.';
+
+  @override
+  String get serviceEmailSendWith => 'Send service email with';
+
+  @override
+  String get serviceEmailServerSettings =>
+      'Server settings (SMTP from the environment)';
+
+  @override
+  String get serviceEmailUnavailableMailbox =>
+      'A mailbox NeoRouter no longer allows';
+
+  @override
+  String get serviceEmailNoMailbox =>
+      'To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.';
+
+  @override
+  String get serviceEmailSaved => 'Service email setting saved.';
+
+  @override
+  String get serviceEmailSendTest => 'Send test email';
+
+  @override
+  String serviceEmailTestSent(String address) {
+    return 'Test email sent to $address.';
+  }
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authResetTitle => 'Reset password';
+
+  @override
+  String get authResetDescription =>
+      'Enter your username or account email. A reset link is sent to the email on the account.';
+
+  @override
+  String get authResetAccountLabel => 'Username or email';
+
+  @override
+  String get authResetAccountMissing => 'Enter your username or email.';
+
+  @override
+  String get authResetSubmit => 'Send link';
+
+  @override
+  String get authResetSent =>
+      'If that account has an email address, a reset link is on its way.';
+
+  @override
+  String qrSignInWaiting(String device) {
+    return 'Approve the sign-in on $device.';
+  }
+
+  @override
+  String get qrSignInNewCode => 'New code';
+
+  @override
+  String get qrSignInDeclined => 'The sign-in was declined on the phone.';
+
+  @override
+  String get qrSignInUnavailable => 'The server sent no usable sign-in code.';
+
+  @override
+  String get qrApproveEyebrow => 'QR SIGN-IN';
+
+  @override
+  String get qrApproveCardTitle => 'Sign in another device';
+
+  @override
+  String get qrApproveCardDescription =>
+      'Scan the QR code on the sign-in screen of a computer or browser to sign it in to your account.';
+
+  @override
+  String get qrApproveScanAction => 'Scan QR code';
+
+  @override
+  String get qrApproveDialogTitle => 'Approve this sign-in?';
+
+  @override
+  String qrApproveRequestedAt(String time) {
+    return 'Requested at $time';
+  }
+
+  @override
+  String get qrApproveWarning =>
+      'This device gets full access to your account. Approve only a code you opened yourself.';
+
+  @override
+  String get qrApproveAction => 'Approve';
+
+  @override
+  String get qrApproveDecline => 'Decline';
+
+  @override
+  String get qrApproveDone => 'The other device is signing in.';
+
+  @override
+  String get qrScanTitle => 'Scan QR code';
+
+  @override
+  String get qrScanPrimeTitle => 'Camera access';
+
+  @override
+  String get qrScanPrimeBody =>
+      'NeoRecall uses the camera only to read the sign-in code. Nothing is recorded.';
+
+  @override
+  String get qrScanPrimeAllow => 'Open camera';
+
+  @override
+  String get qrScanHint =>
+      'Point the camera at the code on the sign-in screen.';
+
+  @override
+  String get qrScanWrongCode => 'That is not a NeoRecall sign-in code.';
+
+  @override
+  String get qrScanDeniedTitle => 'Camera access is off';
+
+  @override
+  String get qrScanDeniedBodyIos =>
+      'Allow camera access for NeoRecall in Settings.';
+
+  @override
+  String get qrScanDeniedBodyAndroid =>
+      'Allow camera access in Android settings: Apps, NeoRecall, Permissions.';
+
+  @override
+  String get qrScanOpenSettings => 'Open Settings';
+
+  @override
+  String get qrScanFailedTitle => 'The camera could not start';
+
+  @override
+  String get qrScanFailedBody =>
+      'Close other apps that use the camera and try again.';
+
+  @override
+  String get authSignInHeading => 'Sign in to NeoRecall';
+
+  @override
+  String get authSignInWithPhoneSubtitle =>
+      'Scan with your phone or use your password.';
+
+  @override
+  String get authOrUsePassword => 'or use your password';
+
+  @override
+  String get authUsernameOrEmailLabel => 'Username or email';
+
+  @override
+  String authSigningInTo(String host) {
+    return 'Signing in to $host';
+  }
+
+  @override
+  String get authChangeServer => 'Change server';
+
+  @override
+  String get authForgotAskAdmin =>
+      'Forgot your password? Ask your server administrator.';
+
+  @override
+  String get qrScanOnPhoneTitle => 'Scan with NeoRecall on your phone';
+
+  @override
+  String get qrScanOnPhoneInstructions =>
+      'On a signed-in phone, open Settings › Security, tap Scan QR code and approve the sign-in.';
+
+  @override
+  String qrRefreshesIn(int seconds) {
+    return 'Refreshes in $seconds s';
+  }
+
+  @override
+  String get qrWaitingForCode => 'Waiting for a code';
+
+  @override
+  String get qrShowCode => 'Show QR code';
+
+  @override
+  String get securityExportConfirmTitle => 'Download a copy of your data';
+
+  @override
+  String get securitySessionsEyebrow => 'SIGNED-IN DEVICES';
+
+  @override
+  String get securitySessionsDescription =>
+      'Every app and browser signed in to this account.';
+
+  @override
+  String get securitySessionsCurrent => 'This device';
+
+  @override
+  String get securitySessionsRevoke => 'Sign out';
+
+  @override
+  String get securitySessionsSignOutEverywhere => 'Sign out everywhere';
+
+  @override
+  String get securitySessionsEmpty => 'No devices are signed in.';
+
+  @override
+  String get securitySessionsUnknownDevice => 'Unknown device';
+
+  @override
+  String securitySessionsSince(String date) {
+    return 'Signed in $date';
+  }
+
+  @override
+  String get securitySessionsConfirmTitle => 'Sign out everywhere?';
+
+  @override
+  String get securitySessionsConfirmBody =>
+      'Every device, this one included, is signed out and has to sign in again.';
+
+  @override
+  String get securityEmailEyebrow => 'EMAIL';
+
+  @override
+  String get securityEmailNone => 'No email address';
+
+  @override
+  String get securityEmailUnconfirmed => 'Not confirmed yet';
+
+  @override
+  String securityEmailPending(String email) {
+    return 'Waiting for confirmation: $email';
+  }
+
+  @override
+  String get securityEmailChange => 'Change email';
+
+  @override
+  String get securityEmailResend => 'Send the link again';
+
+  @override
+  String get securityEmailNewTitle => 'New email address';
+
+  @override
+  String get securityEmailNewMessage =>
+      'A confirmation link goes to the new address. The current one stays until that link is opened.';
+
+  @override
+  String securityEmailConfirmMessage(String email) {
+    return 'Change the account email to $email.';
+  }
+
+  @override
+  String securityEmailSent(String email) {
+    return 'Confirmation link sent to $email.';
+  }
+
+  @override
+  String securityEmailChanged(String email) {
+    return 'The account email is now $email.';
+  }
+
+  @override
+  String get adminDelete => 'Delete';
+
+  @override
+  String adminDeleteTitle(String username) {
+    return 'Delete $username?';
+  }
+
+  @override
+  String adminDeleteBody(String username) {
+    return 'This permanently deletes $username with every recording, transcript, memory, file and signed-in session. It cannot be undone.';
+  }
+
+  @override
+  String adminDeletedNotice(String username) {
+    return '$username was deleted.';
+  }
+
+  @override
+  String get adminCannotDeleteSelf =>
+      'Delete your own account from Settings › Security.';
+
+  @override
+  String get adminCannotDeleteAdmin =>
+      'Revoke admin first with “neorecall admin revoke <username>”.';
 }

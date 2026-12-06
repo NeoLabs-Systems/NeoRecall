@@ -1610,10 +1610,7 @@ class AppL10nDe extends AppL10n {
 
   @override
   String get securityDeleteCardDescription =>
-      'Entfernt alles oben Genannte und schließt das Konto selbst, einschließlich Anmeldung, Sicherheitsschlüsseln und verbundenen Geräten. Nichts, was Sie identifiziert, bleibt erhalten. Das lässt sich nicht rückgängig machen.';
-
-  @override
-  String get securityDeleteCardAction => 'Konto löschen …';
+      'Entfernt alles, was Sie aufgenommen haben, und schließt das Konto selbst, einschließlich Anmeldung, Sicherheitsschlüsseln und verbundenen Geräten. Nichts, was Sie identifiziert, bleibt erhalten. Das lässt sich nicht rückgängig machen.';
 
   @override
   String get securityNameKeyTitle => 'Diesen Schlüssel benennen';
@@ -1674,10 +1671,6 @@ class AppL10nDe extends AppL10n {
   String get destructiveYourPassword => 'Ihr Passwort';
 
   @override
-  String get destructiveCodeHelper =>
-      'Ein aktueller Code oder einer Ihrer Wiederherstellungscodes.';
-
-  @override
   String destructiveTypeToConfirm(String username) {
     return 'Geben Sie zur Bestätigung $username ein';
   }
@@ -1732,27 +1725,45 @@ class AppL10nDe extends AppL10n {
   }
 
   @override
-  String get cloudNextcloudEyebrow => 'NEXTCLOUD';
+  String get cloudEyebrow => 'CLOUD-SICHERUNG';
 
   @override
-  String get cloudNextcloudTitle => 'Auf Ihre Nextcloud sichern';
+  String get cloudTitle => 'In Ihre eigene Cloud sichern';
 
   @override
-  String get cloudNextcloudDescription =>
-      'Verbinden Sie eine selbst gehostete Nextcloud. NeoRecall kann Ihre Aufnahmen und eine Sicherung dieses Kontos dorthin kopieren. Es wird nur geschrieben — nichts wird zurückgelesen oder wiederhergestellt.';
+  String get cloudDescription =>
+      'Verbinden Sie Ihre NeoCloud oder Nextcloud. NeoRecall kann Ihre Aufnahmen und eine Sicherung dieses Kontos dorthin kopieren. Es wird nur geschrieben — nichts wird zurückgelesen oder wiederhergestellt.';
 
   @override
-  String get cloudInstanceUrlLabel => 'Nextcloud-Adresse';
+  String get cloudProviderNeoCloud => 'NeoCloud';
+
+  @override
+  String get cloudProviderNextcloud => 'Nextcloud';
+
+  @override
+  String get cloudNeoCloudBenefits =>
+      'Sie bestätigen NeoRecall direkt auf der Seite Ihrer NeoCloud — kein Passwort zum Abtippen. Jeder Upload wird auf Beschädigung geprüft, und lange Aufnahmen setzen nach einem Verbindungsabbruch fort.';
+
+  @override
+  String cloudInstanceUrlLabel(String provider) {
+    return '$provider-Adresse';
+  }
 
   @override
   String get cloudInstanceUrlHint => 'https://cloud.example.com';
 
   @override
-  String get cloudSignIn => 'Mit Nextcloud anmelden';
+  String cloudSignIn(String provider) {
+    return 'Mit $provider anmelden';
+  }
 
   @override
   String get cloudWaiting =>
       'Schließen Sie die Anmeldung im Browser ab. Diese Ansicht aktualisiert sich, sobald Nextcloud ein App-Passwort ausstellt.';
+
+  @override
+  String get cloudNeoCloudWaiting =>
+      'Bestätigen Sie NeoRecall in NeoCloud. Prüfen Sie, dass NeoCloud diesen Code anzeigt:';
 
   @override
   String get cloudOpenLogin => 'Anmeldeseite öffnen';
@@ -1761,8 +1772,9 @@ class AppL10nDe extends AppL10n {
   String get cloudAudioTitle => 'Aufnahmen kopieren';
 
   @override
-  String get cloudAudioDescription =>
-      'Wenn eine Aufnahme endet, wird eine Audiodatei nach Nextcloud hochgeladen. NeoRecall löscht die eigenen Kopien weiterhin.';
+  String cloudAudioDescription(String provider) {
+    return 'Wenn eine Aufnahme endet, wird eine Audiodatei nach $provider hochgeladen. NeoRecall löscht die eigenen Kopien weiterhin.';
+  }
 
   @override
   String get cloudDataTitle => 'Dieses Konto sichern';
@@ -1781,11 +1793,28 @@ class AppL10nDe extends AppL10n {
   String get cloudDisconnect => 'Trennen';
 
   @override
-  String get cloudDisconnectTitle => 'Nextcloud trennen?';
+  String cloudDisconnectTitle(String provider) {
+    return '$provider trennen?';
+  }
 
   @override
-  String get cloudDisconnectBody =>
-      'NeoRecall vergisst diese Instanz und lädt nichts mehr hoch. Dateien, die schon in Nextcloud liegen, bleiben dort.';
+  String cloudDisconnectBody(String provider) {
+    return 'NeoRecall vergisst diese Verbindung und lädt nichts mehr hoch. Dateien, die schon in $provider liegen, bleiben dort.';
+  }
+
+  @override
+  String get cloudNeoCloudRevokeHint =>
+      'Um NeoRecall auch in NeoCloud den Zugriff zu entziehen, entfernen Sie dort „NeoRecall“ unter Einstellungen › Geräte.';
+
+  @override
+  String cloudQuota(String used, String limit) {
+    return 'NeoCloud-Speicher: $used von $limit belegt';
+  }
+
+  @override
+  String cloudQuotaUnlimited(String used) {
+    return 'NeoCloud-Speicher: $used belegt';
+  }
 
   @override
   String cloudLastAudio(String when) {
@@ -2611,11 +2640,6 @@ class AppL10nDe extends AppL10n {
       'Für dieses Konto ist zur Bestätigung ein Authenticator-Code erforderlich.';
 
   @override
-  String controllerDeleteFailed(String error) {
-    return 'Das Konto konnte nicht gelöscht werden: $error';
-  }
-
-  @override
   String controllerNoNewRecordings(String device) {
     return 'Auf $device gibt es keine neuen Aufnahmen zum Synchronisieren.';
   }
@@ -3157,17 +3181,6 @@ class AppL10nDe extends AppL10n {
       'Neue Funktionen zuerst – mit den Ecken und Kanten, die dazugehören.';
 
   @override
-  String get installDirectoryLabel => 'Installationsverzeichnis';
-
-  @override
-  String installMissingRequirements(String items) {
-    return 'Installieren Sie zuerst $items auf diesem Computer und prüfen Sie dann erneut.';
-  }
-
-  @override
-  String get installCheckAgain => 'Erneut prüfen';
-
-  @override
   String installStart(String channel) {
     return 'Kanal „$channel“ installieren';
   }
@@ -3198,11 +3211,6 @@ class AppL10nDe extends AppL10n {
   @override
   String installVersionSuffix(String version) {
     return ' ($version)';
-  }
-
-  @override
-  String installCliNotLinked(String directory) {
-    return 'Der Terminalbefehl „neorecall“ wurde nicht verknüpft. NeoRecall läuft trotzdem; führen Sie „npm link“ in $directory aus, wenn Sie den Befehl möchten.';
   }
 
   @override
@@ -4212,54 +4220,6 @@ class AppL10nDe extends AppL10n {
       'Ein Sprachcode, den der Dienst versteht, etwa de oder en.';
 
   @override
-  String get providerLocalInstalled =>
-      'Installiert. Es läuft auf diesem Server, daher wird nichts an einen externen Dienst gesendet.';
-
-  @override
-  String providerLocalNotInstalled(String size) {
-    return 'Noch nicht heruntergeladen. Der Download startet beim Speichern automatisch, etwa $size.';
-  }
-
-  @override
-  String providerLocalDownloading(String percent) {
-    return 'Wird heruntergeladen… $percent %';
-  }
-
-  @override
-  String get providerLocalDownloadNow => 'Jetzt herunterladen';
-
-  @override
-  String providerLocalFailed(String message) {
-    return 'Der Download ist fehlgeschlagen: $message';
-  }
-
-  @override
-  String get providerLocalRetry => 'Erneut versuchen';
-
-  @override
-  String providerLocalUnsupported(String reason) {
-    return 'Dieser Server kann es nicht ausführen: $reason';
-  }
-
-  @override
-  String providerLocalLicense(String license) {
-    return 'Lizenz: $license';
-  }
-
-  @override
-  String providerLocalLanguages(String languages) {
-    return 'Versteht $languages. Lassen Sie die Sprache leer, damit sie erkannt wird.';
-  }
-
-  @override
-  String get providerLocalSpeechNote =>
-      'Aufnahmen werden auf diesem Server transkribiert und verlassen ihn nie. Schnell und kostenlos im Betrieb, versteht aber weniger Sprachen als gehostete Dienste.';
-
-  @override
-  String get providerLocalLlmNote =>
-      'Ein kleines Modell: Erinnerungen und Antworten fallen einfacher aus als bei einem gehosteten Modell. Es gibt seinen Speicher frei, wenn es eine Weile nicht gebraucht wird, und lädt bei Bedarf neu.';
-
-  @override
   String get providerResponseFormatLabel => 'Antwortformat';
 
   @override
@@ -4769,4 +4729,411 @@ class AppL10nDe extends AppL10n {
   @override
   String get adminSearchUpdatesKeywords =>
       'update aktualisieren version kanal beta stabil github release neu';
+
+  @override
+  String get neoRouterTitle => 'NeoRouter';
+
+  @override
+  String get neoRouterIntro =>
+      'Verbinden Sie NeoRecall einmal mit Ihrem NeoRouter, dann kann es alle Modelle nutzen, die der Router für Zusammenfassungen und Chat, Spracherkennung und Suche anbietet.';
+
+  @override
+  String get neoRouterConnect => 'NeoRouter verbinden';
+
+  @override
+  String get neoRouterConnectBody =>
+      'NeoRouter öffnet sich in Ihrem Browser. Genehmigen Sie dort NeoRecall, danach erhält dieser Server seinen eigenen Schlüssel. Der Schlüssel wird in der App nie angezeigt.';
+
+  @override
+  String get neoRouterAddressLabel => 'Adresse des NeoRouters';
+
+  @override
+  String get neoRouterContinue => 'Weiter';
+
+  @override
+  String neoRouterWaiting(String code) {
+    return 'Warten auf Ihre Genehmigung in NeoRouter. Dort sollte der Code $code stehen.';
+  }
+
+  @override
+  String get neoRouterOpenAgain => 'NeoRouter erneut öffnen';
+
+  @override
+  String get neoRouterConnected => 'NeoRouter ist verbunden.';
+
+  @override
+  String neoRouterConnectedTo(String address) {
+    return 'Verbunden mit $address';
+  }
+
+  @override
+  String neoRouterUnreachable(String address) {
+    return 'NeoRouter unter $address ist gerade nicht erreichbar. Die Suche antwortet weiter über Stichwörter; Zusammenfassungen und Transkription warten und versuchen es erneut.';
+  }
+
+  @override
+  String get neoRouterRoleLlm => 'Zusammenfassungen und Chat';
+
+  @override
+  String get neoRouterRoleTranscription => 'Spracherkennung';
+
+  @override
+  String get neoRouterRoleEmbeddings => 'Such-Embeddings';
+
+  @override
+  String neoRouterModelCount(int models, int auto) {
+    String _temp0 = intl.Intl.pluralLogic(
+      models,
+      locale: localeName,
+      other: '$models Modelle',
+      one: '1 Modell',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      auto,
+      locale: localeName,
+      other: '$auto Auto-Modelle',
+      one: '1 Auto-Modell',
+    );
+    return '$_temp0 und $_temp1 verfügbar';
+  }
+
+  @override
+  String neoRouterNotAllowed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere Modelle sind für diesen Schlüssel nicht erlaubt',
+      one: '1 weiteres Modell ist für diesen Schlüssel nicht erlaubt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get neoRouterNoModels => 'NeoRouter hat dafür noch keine Modelle.';
+
+  @override
+  String neoRouterRoleFailed(String reason) {
+    return 'NeoRouter hat diese Art von Aufgabe abgelehnt: $reason';
+  }
+
+  @override
+  String get neoRouterEmbeddingsNote =>
+      'Eine Änderung baut den Suchindex im Hintergrund neu auf.';
+
+  @override
+  String get neoRouterDisconnect => 'Trennen';
+
+  @override
+  String get neoRouterDisconnectTitle => 'NeoRouter trennen?';
+
+  @override
+  String get neoRouterDisconnectBody =>
+      'NeoRecall vergisst den Schlüssel und nutzt wieder die Dienste aus der eigenen Konfiguration des Servers.';
+
+  @override
+  String neoRouterSignInFailed(String reason) {
+    return 'Die Verbindung mit NeoRouter ist fehlgeschlagen: $reason';
+  }
+
+  @override
+  String get neoRouterSignInTimedOut =>
+      'NeoRouter wurde nicht rechtzeitig genehmigt. Bitte starten Sie erneut.';
+
+  @override
+  String get serviceEmailTitle => 'E-Mail';
+
+  @override
+  String get serviceEmailIntro =>
+      'So werden Links zum Zurücksetzen des Passworts und E-Mail-Bestätigungen verschickt.';
+
+  @override
+  String get serviceEmailSendWith => 'Service-E-Mails senden mit';
+
+  @override
+  String get serviceEmailServerSettings =>
+      'Servereinstellungen (SMTP aus der Umgebung)';
+
+  @override
+  String get serviceEmailUnavailableMailbox =>
+      'Ein Postfach, das NeoRouter nicht mehr erlaubt';
+
+  @override
+  String get serviceEmailNoMailbox =>
+      'Um ein NeoRouter-Postfach zu nutzen, erlauben Sie dieser App in NeoRouter unter API-Keys → E-Mail-Zugriff, daraus zu senden.';
+
+  @override
+  String get serviceEmailSaved =>
+      'Einstellung für Service-E-Mails gespeichert.';
+
+  @override
+  String get serviceEmailSendTest => 'Test-E-Mail senden';
+
+  @override
+  String serviceEmailTestSent(String address) {
+    return 'Test-E-Mail an $address gesendet.';
+  }
+
+  @override
+  String get authForgotPassword => 'Passwort vergessen?';
+
+  @override
+  String get authResetTitle => 'Passwort zurücksetzen';
+
+  @override
+  String get authResetDescription =>
+      'Geben Sie Ihren Benutzernamen oder die E-Mail-Adresse Ihres Kontos ein. Der Link zum Zurücksetzen geht an die E-Mail-Adresse des Kontos.';
+
+  @override
+  String get authResetAccountLabel => 'Benutzername oder E-Mail';
+
+  @override
+  String get authResetAccountMissing =>
+      'Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein.';
+
+  @override
+  String get authResetSubmit => 'Link senden';
+
+  @override
+  String get authResetSent =>
+      'Falls das Konto eine E-Mail-Adresse hat, ist ein Link zum Zurücksetzen unterwegs.';
+
+  @override
+  String qrSignInWaiting(String device) {
+    return 'Bestätigen Sie die Anmeldung auf $device.';
+  }
+
+  @override
+  String get qrSignInNewCode => 'Neuer Code';
+
+  @override
+  String get qrSignInDeclined =>
+      'Die Anmeldung wurde auf dem Telefon abgelehnt.';
+
+  @override
+  String get qrSignInUnavailable =>
+      'Der Server hat keinen verwendbaren Anmeldecode geschickt.';
+
+  @override
+  String get qrApproveEyebrow => 'QR-ANMELDUNG';
+
+  @override
+  String get qrApproveCardTitle => 'Anderes Gerät anmelden';
+
+  @override
+  String get qrApproveCardDescription =>
+      'Scannen Sie den QR-Code auf dem Anmeldebildschirm eines Computers oder Browsers, um ihn bei Ihrem Konto anzumelden.';
+
+  @override
+  String get qrApproveScanAction => 'QR-Code scannen';
+
+  @override
+  String get qrApproveDialogTitle => 'Diese Anmeldung bestätigen?';
+
+  @override
+  String qrApproveRequestedAt(String time) {
+    return 'Angefragt um $time';
+  }
+
+  @override
+  String get qrApproveWarning =>
+      'Dieses Gerät erhält vollen Zugriff auf Ihr Konto. Bestätigen Sie nur einen Code, den Sie selbst geöffnet haben.';
+
+  @override
+  String get qrApproveAction => 'Bestätigen';
+
+  @override
+  String get qrApproveDecline => 'Ablehnen';
+
+  @override
+  String get qrApproveDone => 'Das andere Gerät wird angemeldet.';
+
+  @override
+  String get qrScanTitle => 'QR-Code scannen';
+
+  @override
+  String get qrScanPrimeTitle => 'Kamerazugriff';
+
+  @override
+  String get qrScanPrimeBody =>
+      'NeoRecall nutzt die Kamera nur, um den Anmeldecode zu lesen. Es wird nichts aufgezeichnet.';
+
+  @override
+  String get qrScanPrimeAllow => 'Kamera öffnen';
+
+  @override
+  String get qrScanHint =>
+      'Richten Sie die Kamera auf den Code auf dem Anmeldebildschirm.';
+
+  @override
+  String get qrScanWrongCode => 'Das ist kein NeoRecall-Anmeldecode.';
+
+  @override
+  String get qrScanDeniedTitle => 'Kamerazugriff ist deaktiviert';
+
+  @override
+  String get qrScanDeniedBodyIos =>
+      'Erlauben Sie NeoRecall in den Einstellungen den Kamerazugriff.';
+
+  @override
+  String get qrScanDeniedBodyAndroid =>
+      'Erlauben Sie den Kamerazugriff in den Android-Einstellungen: Apps, NeoRecall, Berechtigungen.';
+
+  @override
+  String get qrScanOpenSettings => 'Einstellungen öffnen';
+
+  @override
+  String get qrScanFailedTitle => 'Die Kamera konnte nicht gestartet werden';
+
+  @override
+  String get qrScanFailedBody =>
+      'Schließen Sie andere Apps, die die Kamera verwenden, und versuchen Sie es erneut.';
+
+  @override
+  String get authSignInHeading => 'Bei NeoRecall anmelden';
+
+  @override
+  String get authSignInWithPhoneSubtitle =>
+      'Scannen Sie mit Ihrem Handy oder verwenden Sie Ihr Passwort.';
+
+  @override
+  String get authOrUsePassword => 'oder mit Passwort';
+
+  @override
+  String get authUsernameOrEmailLabel => 'Benutzername oder E-Mail';
+
+  @override
+  String authSigningInTo(String host) {
+    return 'Anmeldung bei $host';
+  }
+
+  @override
+  String get authChangeServer => 'Server ändern';
+
+  @override
+  String get authForgotAskAdmin =>
+      'Passwort vergessen? Wenden Sie sich an die Serveradministration.';
+
+  @override
+  String get qrScanOnPhoneTitle => 'Mit NeoRecall auf Ihrem Telefon scannen';
+
+  @override
+  String get qrScanOnPhoneInstructions =>
+      'Öffnen Sie auf einem angemeldeten Telefon Einstellungen › Sicherheit, tippen Sie auf QR-Code scannen und bestätigen Sie die Anmeldung.';
+
+  @override
+  String qrRefreshesIn(int seconds) {
+    return 'Aktualisiert sich in $seconds s';
+  }
+
+  @override
+  String get qrWaitingForCode => 'Code wird vorbereitet';
+
+  @override
+  String get qrShowCode => 'QR-Code anzeigen';
+
+  @override
+  String get securityExportConfirmTitle =>
+      'Eine Kopie Ihrer Daten herunterladen';
+
+  @override
+  String get securitySessionsEyebrow => 'ANGEMELDETE GERÄTE';
+
+  @override
+  String get securitySessionsDescription =>
+      'Alle Apps und Browser, die bei diesem Konto angemeldet sind.';
+
+  @override
+  String get securitySessionsCurrent => 'Dieses Gerät';
+
+  @override
+  String get securitySessionsRevoke => 'Abmelden';
+
+  @override
+  String get securitySessionsSignOutEverywhere => 'Überall abmelden';
+
+  @override
+  String get securitySessionsEmpty => 'Keine Geräte angemeldet.';
+
+  @override
+  String get securitySessionsUnknownDevice => 'Unbekanntes Gerät';
+
+  @override
+  String securitySessionsSince(String date) {
+    return 'Angemeldet am $date';
+  }
+
+  @override
+  String get securitySessionsConfirmTitle => 'Überall abmelden?';
+
+  @override
+  String get securitySessionsConfirmBody =>
+      'Alle Geräte, auch dieses, werden abgemeldet und müssen sich neu anmelden.';
+
+  @override
+  String get securityEmailEyebrow => 'E-MAIL';
+
+  @override
+  String get securityEmailNone => 'Keine E-Mail-Adresse';
+
+  @override
+  String get securityEmailUnconfirmed => 'Noch nicht bestätigt';
+
+  @override
+  String securityEmailPending(String email) {
+    return 'Wartet auf Bestätigung: $email';
+  }
+
+  @override
+  String get securityEmailChange => 'E-Mail ändern';
+
+  @override
+  String get securityEmailResend => 'Link erneut senden';
+
+  @override
+  String get securityEmailNewTitle => 'Neue E-Mail-Adresse';
+
+  @override
+  String get securityEmailNewMessage =>
+      'Ein Bestätigungslink geht an die neue Adresse. Die bisherige bleibt, bis dieser Link geöffnet wird.';
+
+  @override
+  String securityEmailConfirmMessage(String email) {
+    return 'Die E-Mail-Adresse des Kontos in $email ändern.';
+  }
+
+  @override
+  String securityEmailSent(String email) {
+    return 'Bestätigungslink an $email gesendet.';
+  }
+
+  @override
+  String securityEmailChanged(String email) {
+    return 'Die E-Mail-Adresse des Kontos ist jetzt $email.';
+  }
+
+  @override
+  String get adminDelete => 'Löschen';
+
+  @override
+  String adminDeleteTitle(String username) {
+    return '$username löschen?';
+  }
+
+  @override
+  String adminDeleteBody(String username) {
+    return 'Damit werden $username und alle Aufnahmen, Transkripte, Erinnerungen, Dateien und angemeldeten Sitzungen endgültig gelöscht. Das lässt sich nicht rückgängig machen.';
+  }
+
+  @override
+  String adminDeletedNotice(String username) {
+    return '$username wurde gelöscht.';
+  }
+
+  @override
+  String get adminCannotDeleteSelf =>
+      'Das eigene Konto löschen Sie unter Einstellungen › Sicherheit.';
+
+  @override
+  String get adminCannotDeleteAdmin =>
+      'Entziehen Sie zuerst die Admin-Rechte mit „neorecall admin revoke <username>“.';
 }

@@ -1,48 +1,68 @@
 name: Release Beta
 
 on:
-  workflow_run:
-    workflows:
-      - CI
-    types:
-      - completed
+  push:
     branches:
       - beta
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write
+  pull-requests: write
+  packages: write
   id-token: write
 
 concurrency:
-  group: release-beta
+  group: release-beta-${{ github.ref }}
+  # A push waits for the running release instead of cancelling it half way. A
+  # release that has not tagged yet stops itself when beta has moved on, and the
+  # waiting run releases the newer commit.
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Check signing key
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: beta
+
+      - name: Check the update signing key
+        uses: ./.github/actions/check-signing-key
+        with:
+          private_key: ${{ secrets.NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY }}
+
+  ci:
+    name: CI
+    needs: preflight
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+    with:
+      compile_gates: false
+      upload_web: true
+
   release:
-    name: Prepare beta release
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push'
-      )
+    name: Publish beta release
+    needs: ci
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     outputs:
       release_tag: ${{ steps.beta_version.outputs.release_tag }}
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_sha || 'beta' }}
+          ref: beta
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 20
-          cache: npm
+      - name: Set up Go
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
 
       - name: Configure Git identity
         run: |
@@ -51,7 +71,6 @@ jobs:
 
       - name: Verify release source
         id: release_source
-        shell: bash
         run: |
           set -euo pipefail
           git fetch origin beta --tags --force
@@ -63,89 +82,71 @@ jobs:
           fi
           echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve next beta version
+      - name: Resolve and set beta version
         id: beta_version
-        run: node scripts/next_release_version.js beta
-
-      - name: Set package version
-        run: npm version "${{ steps.beta_version.outputs.version }}" --no-git-tag-version --allow-same-version
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: '3.35.5'
-          cache: true
-
-      - name: Install dependencies
-        # onnxruntime-node's postinstall pulls the optional CUDA add-on from a
-        # Microsoft feed on linux/x64; CI never runs on a GPU, and that download
-        # timing out was failing installs. The CPU runtime ships in the package.
         env:
-          ONNXRUNTIME_NODE_INSTALL: skip
-        run: npm ci
-
-      - name: Install Flutter dependencies
-        working-directory: flutter_app
-        run: flutter pub get
-
-      # The Git installer clones this branch and runs it directly, so the
-      # release commit has to carry a web client built from that same commit.
-      - name: Build bundled web client
-        run: npm run build:web
-
-      - name: Commit and tag beta release
-        shell: bash
+          GOWORK: 'off'
         run: |
           set -euo pipefail
-          git add package.json package-lock.json flutter_app/build/web
-          git commit -m "chore(beta-release): v${{ steps.beta_version.outputs.version }} [skip ci]"
-          git tag "${{ steps.beta_version.outputs.release_tag }}" -m "chore(beta-release): v${{ steps.beta_version.outputs.version }}"
+          go run ./cmd/neorecall-release resolve-version --channel beta --github-output
+          version="$(go run ./cmd/neorecall-release resolve-version --channel beta)"
+          go run ./cmd/neorecall-release set-version "$version"
+          echo "NEW_VERSION=v${version}" >> "$GITHUB_ENV"
+
+      # Reuse the tested web bundle from CI to skip a duplicate Flutter build.
+      - name: Clean existing web bundle directory
+        run: rm -rf flutter_app/build/web && mkdir -p flutter_app/build/web
+
+      - name: Download bundled web client from CI
+        id: dl_web
+        uses: actions/download-artifact@v4
+        with:
+          name: neorecall-ci-web-bundle
+          path: flutter_app/build/web
+        continue-on-error: true
+
+      - name: Fallback web client build
+        if: steps.dl_web.outcome != 'success'
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
+
+      - name: Fallback compile web client
+        if: steps.dl_web.outcome != 'success'
+        uses: ./.github/actions/build-web
+
+      - name: Commit and push beta release
+        run: |
+          set -euo pipefail
+          git add internal/config/config.go package.json
+          git add -f flutter_app/build/web
+          git commit -m "chore(beta-release): ${NEW_VERSION} [skip ci]"
+          git tag "$NEW_VERSION" -m "chore(beta-release): ${NEW_VERSION}"
+          remote_sha="$(git ls-remote origin refs/heads/beta | awk '{print $1}')"
+          if [[ "$remote_sha" != "${{ steps.release_source.outputs.source_sha }}" ]]; then
+            echo "::error::beta advanced to $remote_sha while this release was being prepared."
+            exit 1
+          fi
+          git push --atomic origin HEAD:refs/heads/beta "refs/tags/${NEW_VERSION}"
 
       - name: Capture release sha
         id: capture_release_sha
         run: echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Push beta release commit and tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          remote_sha="$(
-            git ls-remote origin refs/heads/beta |
-              awk '{print $1}'
-          )"
-          if [[ "$remote_sha" != "${{ steps.release_source.outputs.source_sha }}" ]]; then
-            echo "::error::beta advanced to $remote_sha while this release was being prepared."
-            exit 1
-          fi
-          git push \
-            --atomic \
-            origin \
-            HEAD:refs/heads/beta \
-            "refs/tags/${{ steps.beta_version.outputs.release_tag }}"
-
       - name: Create draft GitHub prerelease
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.beta_version.outputs.release_tag }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_SHA: ${{ steps.capture_release_sha.outputs.release_sha }}
         run: |
           set -euo pipefail
-          # The release tag was already pushed. A transient `gh release
-          # create` failure here must not permanently burn this version
-          # number, so retry with backoff and treat an already-existing
-          # release (e.g. from a prior attempt of this same step, or a
-          # workflow re-run) as success instead of erroring out.
           for attempt in 1 2 3 4 5; do
-            if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "Release $RELEASE_TAG already exists; reusing it."
+            if gh release view "$NEW_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "GitHub prerelease $NEW_VERSION already exists."
               exit 0
             fi
-            if gh release create "$RELEASE_TAG" \
+            if gh release create "$NEW_VERSION" \
               --repo "$GITHUB_REPOSITORY" \
               --verify-tag \
               --target "$RELEASE_SHA" \
-              --title "Beta $RELEASE_TAG" \
+              --title "Beta $NEW_VERSION" \
               --generate-notes \
               --draft \
               --prerelease \
@@ -155,40 +156,91 @@ jobs:
             echo "gh release create failed (attempt ${attempt}); retrying..."
             sleep $((attempt * 5))
           done
-          echo "::error::Failed to create GitHub release $RELEASE_TAG after 5 attempts."
           exit 1
 
+      - name: Add download links to release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOWORK: 'off'
+        run: go run ./cmd/neorecall-release release-download --tag "$NEW_VERSION"
+
+      - name: Discard the draft of a cancelled run
+        if: cancelled()
+        uses: ./.github/actions/discard-draft-release
+        with:
+          release_tag: ${{ steps.beta_version.outputs.release_tag }}
+
+  build-cli:
+    name: Build CLI & web bundle
+    needs: release
+    uses: ./.github/workflows/_build-cli.yml
+    secrets: inherit
+    with:
+      ref: ${{ needs.release.outputs.release_sha }}
+      release_tag: ${{ needs.release.outputs.release_tag }}
+
   build-apps:
-    name: Build app binaries
+    name: Build App Binaries
     needs: release
     uses: ./.github/workflows/_build-apps.yml
     with:
       ref: ${{ needs.release.outputs.release_sha }}
       release_tag: ${{ needs.release.outputs.release_tag }}
 
-  publish-app-assets:
-    name: Complete GitHub prerelease
-    # Only the release job (tag + draft release) is required. build-apps is
-    # intentionally not checked: it fans out into independent per-platform
-    # jobs, and _publish-app-assets.yml already tolerates partial platform
-    # failures, only hard-failing if zero assets came through.
-    if: >-
-      always() &&
-      needs.release.result == 'success'
+  publish-docker-image:
+    name: Publish Docker Image
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/_publish-docker-image.yml
+    secrets: inherit
+    with:
+      ref: ${{ needs.release.outputs.release_sha }}
+      release_tag: ${{ needs.release.outputs.release_tag }}
+
+  publish-release-assets:
+    name: Publish Release Assets
+    # Runs when a build failed, since the publisher itself refuses an incomplete
+    # runtime set, but never after a cancel.
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     needs:
       - release
+      - build-cli
       - build-apps
-    uses: ./.github/workflows/_publish-app-assets.yml
+    uses: ./.github/workflows/_publish-release-assets.yml
     with:
       release_tag: ${{ needs.release.outputs.release_tag }}
       release_sha: ${{ needs.release.outputs.release_sha }}
       prerelease: true
+    secrets: inherit
+
+  discard-draft-release:
+    name: Discard the draft of a cancelled run
+    if: ${{ cancelled() && needs.release.outputs.release_tag != '' }}
+    needs:
+      - release
+      - build-cli
+      - build-apps
+      - publish-release-assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.release_sha || github.sha }}
+
+      - name: Discard the draft release
+        uses: ./.github/actions/discard-draft-release
+        with:
+          release_tag: ${{ needs.release.outputs.release_tag }}
 
   notify-discord:
     name: Notify Discord
+    if: always() && needs.release.result == 'success' && needs.publish-release-assets.result == 'success' && needs.release.outputs.release_tag != ''
     needs:
       - release
-      - publish-app-assets
+      - publish-release-assets
     uses: ./.github/workflows/discord-release.yml
     with:
       release_tag: ${{ needs.release.outputs.release_tag }}

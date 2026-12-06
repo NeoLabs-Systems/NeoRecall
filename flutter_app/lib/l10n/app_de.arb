@@ -445,8 +445,7 @@
   "securityDangerZone": "GEFAHRENBEREICH",
   "securityEraseCardDescription": "Leert Ihre Bibliothek – Aufnahmen, Transkripte, Erinnerungen, Markierungen und Stimmprofile – und behält Konto, Einstellungen und gekoppelte Geräte. Das lässt sich nicht rückgängig machen.",
   "securityEraseCardAction": "Meine Daten löschen …",
-  "securityDeleteCardDescription": "Entfernt alles oben Genannte und schließt das Konto selbst, einschließlich Anmeldung, Sicherheitsschlüsseln und verbundenen Geräten. Nichts, was Sie identifiziert, bleibt erhalten. Das lässt sich nicht rückgängig machen.",
-  "securityDeleteCardAction": "Konto löschen …",
+  "securityDeleteCardDescription": "Entfernt alles, was Sie aufgenommen haben, und schließt das Konto selbst, einschließlich Anmeldung, Sicherheitsschlüsseln und verbundenen Geräten. Nichts, was Sie identifiziert, bleibt erhalten. Das lässt sich nicht rückgängig machen.",
   "securityNameKeyTitle": "Diesen Schlüssel benennen",
   "securityNameKeyMessage": "Geben Sie dem Schlüssel einen Namen, den Sie wiedererkennen, zum Beispiel „YubiKey“.",
   "securityKeyDefaultName": "Sicherheitsschlüssel {number}",
@@ -463,7 +462,6 @@
   "securityRecoveryCodesTitle": "Wiederherstellungscodes",
   "securityRecoveryCodesBody": "Bewahren Sie diese Codes sicher auf. Sie werden nur einmal angezeigt.",
   "destructiveYourPassword": "Ihr Passwort",
-  "destructiveCodeHelper": "Ein aktueller Code oder einer Ihrer Wiederherstellungscodes.",
   "destructiveTypeToConfirm": "Geben Sie zur Bestätigung {username} ein",
   "integrationsMcpEyebrow": "MCP",
   "integrationsMcpTitle": "Claude, ChatGPT oder Cursor verbinden",
@@ -480,23 +478,30 @@
   "integrationsThisApp": "diese App",
   "integrationsRevokeTitle": "Zugriff widerrufen?",
   "integrationsRevokeBody": "{name} verliert den schreibgeschützten Zugriff auf dieses Konto, bis Sie die App erneut verbinden.",
-  "cloudNextcloudEyebrow": "NEXTCLOUD",
-  "cloudNextcloudTitle": "Auf Ihre Nextcloud sichern",
-  "cloudNextcloudDescription": "Verbinden Sie eine selbst gehostete Nextcloud. NeoRecall kann Ihre Aufnahmen und eine Sicherung dieses Kontos dorthin kopieren. Es wird nur geschrieben — nichts wird zurückgelesen oder wiederhergestellt.",
-  "cloudInstanceUrlLabel": "Nextcloud-Adresse",
+  "cloudEyebrow": "CLOUD-SICHERUNG",
+  "cloudTitle": "In Ihre eigene Cloud sichern",
+  "cloudDescription": "Verbinden Sie Ihre NeoCloud oder Nextcloud. NeoRecall kann Ihre Aufnahmen und eine Sicherung dieses Kontos dorthin kopieren. Es wird nur geschrieben — nichts wird zurückgelesen oder wiederhergestellt.",
+  "cloudProviderNeoCloud": "NeoCloud",
+  "cloudProviderNextcloud": "Nextcloud",
+  "cloudNeoCloudBenefits": "Sie bestätigen NeoRecall direkt auf der Seite Ihrer NeoCloud — kein Passwort zum Abtippen. Jeder Upload wird auf Beschädigung geprüft, und lange Aufnahmen setzen nach einem Verbindungsabbruch fort.",
+  "cloudInstanceUrlLabel": "{provider}-Adresse",
   "cloudInstanceUrlHint": "https://cloud.example.com",
-  "cloudSignIn": "Mit Nextcloud anmelden",
+  "cloudSignIn": "Mit {provider} anmelden",
   "cloudWaiting": "Schließen Sie die Anmeldung im Browser ab. Diese Ansicht aktualisiert sich, sobald Nextcloud ein App-Passwort ausstellt.",
+  "cloudNeoCloudWaiting": "Bestätigen Sie NeoRecall in NeoCloud. Prüfen Sie, dass NeoCloud diesen Code anzeigt:",
   "cloudOpenLogin": "Anmeldeseite öffnen",
   "cloudAudioTitle": "Aufnahmen kopieren",
-  "cloudAudioDescription": "Wenn eine Aufnahme endet, wird eine Audiodatei nach Nextcloud hochgeladen. NeoRecall löscht die eigenen Kopien weiterhin.",
+  "cloudAudioDescription": "Wenn eine Aufnahme endet, wird eine Audiodatei nach {provider} hochgeladen. NeoRecall löscht die eigenen Kopien weiterhin.",
   "cloudDataTitle": "Dieses Konto sichern",
   "cloudDataDescription": "Lädt in Abständen Transkripte, Erinnerungen, Zusammenfassungen und Einstellungen nur für dieses Konto hoch.",
   "cloudBackupNow": "Jetzt sichern",
   "cloudBackupQueued": "Sicherung eingeplant",
   "cloudDisconnect": "Trennen",
-  "cloudDisconnectTitle": "Nextcloud trennen?",
-  "cloudDisconnectBody": "NeoRecall vergisst diese Instanz und lädt nichts mehr hoch. Dateien, die schon in Nextcloud liegen, bleiben dort.",
+  "cloudDisconnectTitle": "{provider} trennen?",
+  "cloudDisconnectBody": "NeoRecall vergisst diese Verbindung und lädt nichts mehr hoch. Dateien, die schon in {provider} liegen, bleiben dort.",
+  "cloudNeoCloudRevokeHint": "Um NeoRecall auch in NeoCloud den Zugriff zu entziehen, entfernen Sie dort „NeoRecall“ unter Einstellungen › Geräte.",
+  "cloudQuota": "NeoCloud-Speicher: {used} von {limit} belegt",
+  "cloudQuotaUnlimited": "NeoCloud-Speicher: {used} belegt",
   "cloudLastAudio": "Letzte Audiokopie: {when}",
   "cloudLastData": "Letzte Datensicherung: {when}",
   "cloudNever": "noch nie",
@@ -717,7 +722,6 @@
   "controllerWrongPassword": "Dieses Passwort ist nicht korrekt.",
   "controllerInvalidTwoFactor": "Dieser Authentifizierungscode ist ungültig. Codes laufen schnell ab – verwenden Sie den aktuellen.",
   "controllerTwoFactorRequired": "Für dieses Konto ist zur Bestätigung ein Authenticator-Code erforderlich.",
-  "controllerDeleteFailed": "Das Konto konnte nicht gelöscht werden: {error}",
   "controllerNoNewRecordings": "Auf {device} gibt es keine neuen Aufnahmen zum Synchronisieren.",
   "controllerSyncFailed": "Die Synchronisierung von {device} ist fehlgeschlagen: {message}",
   "controllerIncompleteUrl": "Geben Sie eine vollständige Server-Adresse einschließlich http:// oder https:// ein.",
@@ -866,9 +870,6 @@
   "installChannelRecommended": "Empfohlen",
   "installChannelBeta": "Beta",
   "installChannelBetaDescription": "Neue Funktionen zuerst – mit den Ecken und Kanten, die dazugehören.",
-  "installDirectoryLabel": "Installationsverzeichnis",
-  "installMissingRequirements": "Installieren Sie zuerst {items} auf diesem Computer und prüfen Sie dann erneut.",
-  "installCheckAgain": "Erneut prüfen",
   "installStart": "Kanal „{channel}“ installieren",
   "installPreparing": "NeoRecall wird vorbereitet …",
   "installModelsNote": "Bei der ersten Installation werden rund 165 MB an lokalen Modellen geladen; das kann einige Minuten dauern.",
@@ -877,7 +878,6 @@
   "installCreateAccount": "Konto erstellen",
   "installDone": "NeoRecall ist installiert und läuft{version}.",
   "installVersionSuffix": " ({version})",
-  "installCliNotLinked": "Der Terminalbefehl „neorecall“ wurde nicht verknüpft. NeoRecall läuft trotzdem; führen Sie „npm link“ in {directory} aus, wenn Sie den Befehl möchten.",
   "actionRetry": "Erneut versuchen",
   "installChangeOptions": "Optionen ändern",
   "installTitle": "NeoRecall auf diesem Computer einrichten",
@@ -1148,47 +1148,6 @@
   "providerTranscriptionEndpointLabel": "Basis-URL oder vollständiger Transkriptions-Endpunkt",
   "providerLanguageLabel": "Sprache (optional)",
   "providerLanguageHelp": "Ein Sprachcode, den der Dienst versteht, etwa de oder en.",
-  "providerLocalInstalled": "Installiert. Es läuft auf diesem Server, daher wird nichts an einen externen Dienst gesendet.",
-  "providerLocalNotInstalled": "Noch nicht heruntergeladen. Der Download startet beim Speichern automatisch, etwa {size}.",
-  "@providerLocalNotInstalled": {
-    "placeholders": {
-      "size": { "type": "String" }
-    }
-  },
-  "providerLocalDownloading": "Wird heruntergeladen… {percent} %",
-  "@providerLocalDownloading": {
-    "placeholders": {
-      "percent": { "type": "String" }
-    }
-  },
-  "providerLocalDownloadNow": "Jetzt herunterladen",
-  "providerLocalFailed": "Der Download ist fehlgeschlagen: {message}",
-  "@providerLocalFailed": {
-    "placeholders": {
-      "message": { "type": "String" }
-    }
-  },
-  "providerLocalRetry": "Erneut versuchen",
-  "providerLocalUnsupported": "Dieser Server kann es nicht ausführen: {reason}",
-  "@providerLocalUnsupported": {
-    "placeholders": {
-      "reason": { "type": "String" }
-    }
-  },
-  "providerLocalLicense": "Lizenz: {license}",
-  "@providerLocalLicense": {
-    "placeholders": {
-      "license": { "type": "String" }
-    }
-  },
-  "providerLocalLanguages": "Versteht {languages}. Lassen Sie die Sprache leer, damit sie erkannt wird.",
-  "@providerLocalLanguages": {
-    "placeholders": {
-      "languages": { "type": "String" }
-    }
-  },
-  "providerLocalSpeechNote": "Aufnahmen werden auf diesem Server transkribiert und verlassen ihn nie. Schnell und kostenlos im Betrieb, versteht aber weniger Sprachen als gehostete Dienste.",
-  "providerLocalLlmNote": "Ein kleines Modell: Erinnerungen und Antworten fallen einfacher aus als bei einem gehosteten Modell. Es gibt seinen Speicher frei, wenn es eine Weile nicht gebraucht wird, und lädt bei Bedarf neu.",
   "providerResponseFormatLabel": "Antwortformat",
   "providerSkipThinking": "Denkschritt des Modells überspringen",
   "providerSkipThinkingHelp": "Schneller, und die Antwort wird nicht abgeschnitten, bevor sie beginnt.",
@@ -1328,5 +1287,170 @@
   "adminUpdateReload": "Neu laden",
   "adminUpdateFailedTitle": "Das Update wurde nicht abgeschlossen",
   "adminSearchUpdates": "Updates",
-  "adminSearchUpdatesKeywords": "update aktualisieren version kanal beta stabil github release neu"
+  "adminSearchUpdatesKeywords": "update aktualisieren version kanal beta stabil github release neu",
+  "neoRouterTitle": "NeoRouter",
+  "neoRouterIntro": "Verbinden Sie NeoRecall einmal mit Ihrem NeoRouter, dann kann es alle Modelle nutzen, die der Router für Zusammenfassungen und Chat, Spracherkennung und Suche anbietet.",
+  "neoRouterConnect": "NeoRouter verbinden",
+  "neoRouterConnectBody": "NeoRouter öffnet sich in Ihrem Browser. Genehmigen Sie dort NeoRecall, danach erhält dieser Server seinen eigenen Schlüssel. Der Schlüssel wird in der App nie angezeigt.",
+  "neoRouterAddressLabel": "Adresse des NeoRouters",
+  "neoRouterContinue": "Weiter",
+  "neoRouterWaiting": "Warten auf Ihre Genehmigung in NeoRouter. Dort sollte der Code {code} stehen.",
+  "@neoRouterWaiting": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterOpenAgain": "NeoRouter erneut öffnen",
+  "neoRouterConnected": "NeoRouter ist verbunden.",
+  "neoRouterConnectedTo": "Verbunden mit {address}",
+  "@neoRouterConnectedTo": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterUnreachable": "NeoRouter unter {address} ist gerade nicht erreichbar. Die Suche antwortet weiter über Stichwörter; Zusammenfassungen und Transkription warten und versuchen es erneut.",
+  "@neoRouterUnreachable": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterRoleLlm": "Zusammenfassungen und Chat",
+  "neoRouterRoleTranscription": "Spracherkennung",
+  "neoRouterRoleEmbeddings": "Such-Embeddings",
+  "neoRouterModelCount": "{models, plural, =1{1 Modell} other{{models} Modelle}} und {auto, plural, =1{1 Auto-Modell} other{{auto} Auto-Modelle}} verfügbar",
+  "@neoRouterModelCount": {
+    "placeholders": {
+      "models": {
+        "type": "int"
+      },
+      "auto": {
+        "type": "int"
+      }
+    }
+  },
+  "neoRouterNotAllowed": "{count, plural, =1{1 weiteres Modell ist für diesen Schlüssel nicht erlaubt} other{{count} weitere Modelle sind für diesen Schlüssel nicht erlaubt}}",
+  "@neoRouterNotAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "neoRouterNoModels": "NeoRouter hat dafür noch keine Modelle.",
+  "neoRouterRoleFailed": "NeoRouter hat diese Art von Aufgabe abgelehnt: {reason}",
+  "@neoRouterRoleFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterEmbeddingsNote": "Eine Änderung baut den Suchindex im Hintergrund neu auf.",
+  "neoRouterDisconnect": "Trennen",
+  "neoRouterDisconnectTitle": "NeoRouter trennen?",
+  "neoRouterDisconnectBody": "NeoRecall vergisst den Schlüssel und nutzt wieder die Dienste aus der eigenen Konfiguration des Servers.",
+  "neoRouterSignInFailed": "Die Verbindung mit NeoRouter ist fehlgeschlagen: {reason}",
+  "@neoRouterSignInFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterSignInTimedOut": "NeoRouter wurde nicht rechtzeitig genehmigt. Bitte starten Sie erneut.",
+  "serviceEmailTitle": "E-Mail",
+  "serviceEmailIntro": "So werden Links zum Zurücksetzen des Passworts und E-Mail-Bestätigungen verschickt.",
+  "serviceEmailSendWith": "Service-E-Mails senden mit",
+  "serviceEmailServerSettings": "Servereinstellungen (SMTP aus der Umgebung)",
+  "serviceEmailUnavailableMailbox": "Ein Postfach, das NeoRouter nicht mehr erlaubt",
+  "serviceEmailNoMailbox": "Um ein NeoRouter-Postfach zu nutzen, erlauben Sie dieser App in NeoRouter unter API-Keys → E-Mail-Zugriff, daraus zu senden.",
+  "serviceEmailSaved": "Einstellung für Service-E-Mails gespeichert.",
+  "serviceEmailSendTest": "Test-E-Mail senden",
+  "serviceEmailTestSent": "Test-E-Mail an {address} gesendet.",
+  "@serviceEmailTestSent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "authForgotPassword": "Passwort vergessen?",
+  "authResetTitle": "Passwort zurücksetzen",
+  "authResetDescription": "Geben Sie Ihren Benutzernamen oder die E-Mail-Adresse Ihres Kontos ein. Der Link zum Zurücksetzen geht an die E-Mail-Adresse des Kontos.",
+  "authResetAccountLabel": "Benutzername oder E-Mail",
+  "authResetAccountMissing": "Geben Sie Ihren Benutzernamen oder Ihre E-Mail-Adresse ein.",
+  "authResetSubmit": "Link senden",
+  "authResetSent": "Falls das Konto eine E-Mail-Adresse hat, ist ein Link zum Zurücksetzen unterwegs.",
+  "qrSignInWaiting": "Bestätigen Sie die Anmeldung auf {device}.",
+  "qrSignInNewCode": "Neuer Code",
+  "qrSignInDeclined": "Die Anmeldung wurde auf dem Telefon abgelehnt.",
+  "qrSignInUnavailable": "Der Server hat keinen verwendbaren Anmeldecode geschickt.",
+  "qrApproveEyebrow": "QR-ANMELDUNG",
+  "qrApproveCardTitle": "Anderes Gerät anmelden",
+  "qrApproveCardDescription": "Scannen Sie den QR-Code auf dem Anmeldebildschirm eines Computers oder Browsers, um ihn bei Ihrem Konto anzumelden.",
+  "qrApproveScanAction": "QR-Code scannen",
+  "qrApproveDialogTitle": "Diese Anmeldung bestätigen?",
+  "qrApproveRequestedAt": "Angefragt um {time}",
+  "qrApproveWarning": "Dieses Gerät erhält vollen Zugriff auf Ihr Konto. Bestätigen Sie nur einen Code, den Sie selbst geöffnet haben.",
+  "qrApproveAction": "Bestätigen",
+  "qrApproveDecline": "Ablehnen",
+  "qrApproveDone": "Das andere Gerät wird angemeldet.",
+  "qrScanTitle": "QR-Code scannen",
+  "qrScanPrimeTitle": "Kamerazugriff",
+  "qrScanPrimeBody": "NeoRecall nutzt die Kamera nur, um den Anmeldecode zu lesen. Es wird nichts aufgezeichnet.",
+  "qrScanPrimeAllow": "Kamera öffnen",
+  "qrScanHint": "Richten Sie die Kamera auf den Code auf dem Anmeldebildschirm.",
+  "qrScanWrongCode": "Das ist kein NeoRecall-Anmeldecode.",
+  "qrScanDeniedTitle": "Kamerazugriff ist deaktiviert",
+  "qrScanDeniedBodyIos": "Erlauben Sie NeoRecall in den Einstellungen den Kamerazugriff.",
+  "qrScanDeniedBodyAndroid": "Erlauben Sie den Kamerazugriff in den Android-Einstellungen: Apps, NeoRecall, Berechtigungen.",
+  "qrScanOpenSettings": "Einstellungen öffnen",
+  "qrScanFailedTitle": "Die Kamera konnte nicht gestartet werden",
+  "qrScanFailedBody": "Schließen Sie andere Apps, die die Kamera verwenden, und versuchen Sie es erneut.",
+  "authSignInHeading": "Bei NeoRecall anmelden",
+  "authSignInWithPhoneSubtitle": "Scannen Sie mit Ihrem Handy oder verwenden Sie Ihr Passwort.",
+  "authOrUsePassword": "oder mit Passwort",
+  "authUsernameOrEmailLabel": "Benutzername oder E-Mail",
+  "authSigningInTo": "Anmeldung bei {host}",
+  "authChangeServer": "Server ändern",
+  "authForgotAskAdmin": "Passwort vergessen? Wenden Sie sich an die Serveradministration.",
+  "qrScanOnPhoneTitle": "Mit NeoRecall auf Ihrem Telefon scannen",
+  "qrScanOnPhoneInstructions": "Öffnen Sie auf einem angemeldeten Telefon Einstellungen › Sicherheit, tippen Sie auf QR-Code scannen und bestätigen Sie die Anmeldung.",
+  "qrRefreshesIn": "Aktualisiert sich in {seconds} s",
+  "qrWaitingForCode": "Code wird vorbereitet",
+  "qrShowCode": "QR-Code anzeigen",
+  "securityExportConfirmTitle": "Eine Kopie Ihrer Daten herunterladen",
+  "securitySessionsEyebrow": "ANGEMELDETE GERÄTE",
+  "securitySessionsDescription": "Alle Apps und Browser, die bei diesem Konto angemeldet sind.",
+  "securitySessionsCurrent": "Dieses Gerät",
+  "securitySessionsRevoke": "Abmelden",
+  "securitySessionsSignOutEverywhere": "Überall abmelden",
+  "securitySessionsEmpty": "Keine Geräte angemeldet.",
+  "securitySessionsUnknownDevice": "Unbekanntes Gerät",
+  "securitySessionsSince": "Angemeldet am {date}",
+  "securitySessionsConfirmTitle": "Überall abmelden?",
+  "securitySessionsConfirmBody": "Alle Geräte, auch dieses, werden abgemeldet und müssen sich neu anmelden.",
+  "securityEmailEyebrow": "E-MAIL",
+  "securityEmailNone": "Keine E-Mail-Adresse",
+  "securityEmailUnconfirmed": "Noch nicht bestätigt",
+  "securityEmailPending": "Wartet auf Bestätigung: {email}",
+  "securityEmailChange": "E-Mail ändern",
+  "securityEmailResend": "Link erneut senden",
+  "securityEmailNewTitle": "Neue E-Mail-Adresse",
+  "securityEmailNewMessage": "Ein Bestätigungslink geht an die neue Adresse. Die bisherige bleibt, bis dieser Link geöffnet wird.",
+  "securityEmailConfirmMessage": "Die E-Mail-Adresse des Kontos in {email} ändern.",
+  "securityEmailSent": "Bestätigungslink an {email} gesendet.",
+  "securityEmailChanged": "Die E-Mail-Adresse des Kontos ist jetzt {email}.",
+  "adminDelete": "Löschen",
+  "adminDeleteTitle": "{username} löschen?",
+  "adminDeleteBody": "Damit werden {username} und alle Aufnahmen, Transkripte, Erinnerungen, Dateien und angemeldeten Sitzungen endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+  "adminDeletedNotice": "{username} wurde gelöscht.",
+  "adminCannotDeleteSelf": "Das eigene Konto löschen Sie unter Einstellungen › Sicherheit.",
+  "adminCannotDeleteAdmin": "Entziehen Sie zuerst die Admin-Rechte mit „neorecall admin revoke <username>“."
 }

@@ -21,6 +21,48 @@ NeoRecall reads `~/.neorecall/.env` and process environment variables. See the c
 | `NEORECALL_REQUIRE_VECTOR` | Fail without the tested sqlite-vec extension | production: `true` |
 | `NEORECALL_PLAUD_CLIENT_ID` / `NEORECALL_PLAUD_CLIENT_SECRET` | Partner credentials so iOS and Android can bind Plaud Note Pro / NotePin S over BLE | unset (pairing hidden) |
 
+## Accounts and sign-in
+
+Passwords follow the NeoLabs policy: at least 8 characters and strong enough that
+common words, sequences and the account's own name are refused. Five wrong
+passwords or codes in 15 minutes slow further confirmations down; ten lock them
+until the window passes.
+
+The sign-in screen of the desktop and web apps shows a QR code. A phone that is
+already signed in scans it under **Settings › Security** and approves it. Security
+keys and passkeys can be added there too.
+
+**Forgot password** appears once account email and a public URL are configured:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `NEORECALL_EMAIL_SMTP_HOST` | SMTP server | |
+| `NEORECALL_EMAIL_FROM` | Sender address | |
+| `NEORECALL_EMAIL_SMTP_PORT` | SMTP port | `587` |
+| `NEORECALL_EMAIL_SMTP_USER` / `_SMTP_PASS` | SMTP sign-in | |
+| `NEORECALL_EMAIL_PUBLIC_URL` | Address used in the links | `NEORECALL_PUBLIC_URL` |
+
+Emailed links are built only from `NEORECALL_EMAIL_PUBLIC_URL` or
+`NEORECALL_PUBLIC_URL`, never from the address a request came in on, so set
+`NEORECALL_PUBLIC_URL` to the address people open (for example
+`https://recall.example.com`). Without it no reset email is sent, the app hides
+**Forgot password**, and the server logs a warning at startup.
+`neorecall reset-password <user>` works without email.
+
+A reset link works once, expires after `NEORECALL_EMAIL_TOKEN_TTL_HOURS` (24), and
+signs the account out everywhere. Opening it only shows the form; the password
+changes when the form is sent.
+
+**Settings › Security › Email** changes the account's address after the
+password (and a 2FA code when it is on). With email configured the new address
+takes effect only when the link mailed to it is opened, and the old address is
+told about the request; without email the address is set at once and stays
+unconfirmed. Addresses stored before this release count as confirmed, since
+reset links already went to them.
+
+**Settings › Security › Signed-in devices** lists the account's sessions, ends
+one, or signs out everywhere (this device included).
+
 ## External inference providers
 
 By default NeoRecall does not install or run a transcription or language model: both are external services, and provider settings can come from `.env` or from encrypted live overrides on the app's **Admin › Providers** page. Keys saved there are never returned to the app, and **Use the server’s own configuration** restores `.env` as the source of truth.
@@ -33,6 +75,10 @@ Each account can add custom vocabulary under **Settings → Recording → Transc
 
 For generation, choose `openai`, `anthropic`, `google`, `groq`, `mistral`, `xai`, `deepseek`, `openrouter`, `together`, or `openai_compatible`. Set `AI_API_MODEL` and either the provider-specific key from `.env.example` or `AI_API_KEY`. Custom OpenAI-compatible endpoints also require `AI_API_BASE_URL`.
 
+### Connect NeoRouter
+
+An admin can connect the server to a [NeoRouter](https://github.com/NeoLabs-Systems/NeoRouter) once, under **Admin › Providers › NeoRouter → Connect**: enter the router's address, approve NeoRecall in the NeoRouter page that opens, and the server receives its own key (stored encrypted, never shown). The sign-in is NeoRouter's device flow, so no callback to this server is needed and a router on the home network works like a public one. Summaries and chat, speech to text, and search embeddings then use the router's models (NeoRouter's `auto` models by default, or any model it lists, chosen on the Providers page). **Manage** switches each kind of work on or off; switching one off returns it to the provider configured in `.env`. Embeddings are always requested at the 384 dimensions the search index stores, and switching their source rebuilds the vectors in the background, because vectors from different models cannot be compared. If the router has tied NeoRecall to a model that never answers at that size, NeoRecall clears that tie once, as long as no stored vector came from it, so the router can pick a model that does. Installing and updating check only the search model that runs on this server, so a router problem never rolls an update back. While the router is unreachable, search answers from keywords and generation and transcription jobs fail and retry like any other provider outage; audio is released only after a transcript has been stored, as for every provider. `NEORECALL_NEOROUTER_REQUEST_TIMEOUT_MS`, `NEORECALL_NEOROUTER_SIGN_IN_TTL_MS`, `NEORECALL_NEOROUTER_OFFER_CACHE_MS` and `NEORECALL_REINDEX_BATCH_SIZE` tune the timeouts, the approval window, how long model counts are reused, and the re-embedding batch size.
+
 ## Backups
 
 The live database file is page-encrypted with the installation key (`data/secret.key`). A first start on an older plaintext file encrypts that file in place. NeoRecall takes a scheduled snapshot of its database using SQLite's online backup API, encrypts that snapshot again with the same key, and writes it to the configured destination. Backups are on by default, run every `NEORECALL_BACKUP_INTERVAL_HOURS` (default 24), and `NEORECALL_BACKUP_RETAIN` (default 3) artifacts are kept — older ones are pruned automatically. Files in the backup directory that NeoRecall did not write are never touched.
@@ -41,7 +87,7 @@ The live database file is page-encrypted with the installation key (`data/secret
 
 **Admin › Backups** in the app shows the schedule, the last run, retention, and every past run including failures, and offers a **Back up now** button.
 
-Each account can also copy *its own* data to a self-hosted Nextcloud instance under **Settings → Integrations**. That path is write-only (MKCOL and PUT): it is not a restore source and it is not the admin database backup. Audio copies wait until a recording ends, then upload one joined file rather than each ingest chunk. `NEORECALL_CLOUD_USER_BACKUP_INTERVAL_HOURS` (default 24) is how often an account with the data-backup toggle on is offered a dump. Pending audio copies older than `NEORECALL_CLOUD_PENDING_MAX_AGE_MS` are dropped.
+Each account can also copy *its own* data to a self-hosted NeoCloud or Nextcloud under **Settings → Integrations**. That path is write-only (NeoCloud: folder creation and checksummed uploads; Nextcloud: MKCOL and PUT): it is not a restore source and it is not the admin database backup. Audio copies wait until a recording ends, then upload one joined file rather than each ingest chunk. `NEORECALL_CLOUD_USER_BACKUP_INTERVAL_HOURS` (default 24) is how often an account with the data-backup toggle on is offered a dump. Pending audio copies older than `NEORECALL_CLOUD_PENDING_MAX_AGE_MS` are dropped.
 
 From the command line:
 
@@ -52,27 +98,6 @@ neorecall restore <key>   # decrypt one artifact beside the live database
 ```
 
 `restore` refuses to run while NeoRecall is up, and never writes over the live database. It decrypts the artifact next to the original, runs an integrity check, reports the account count and checksum, and prints the two `mv` commands to put it into service. Verify a restore periodically — a backup that has never been restored is an assumption, not a control.
-
-### Running a model on this server instead
-
-Each workload also offers one provider that runs on the server itself, for operators who do not want audio or transcripts to leave it. Choose it on **Admin › Providers**; there is no endpoint, key or model to enter. Saving starts the download, which continues without the app open and resumes after a restart or a dropped connection, and the provider is used only once everything has been verified and has run once. Until then the worker does not start transcription jobs, so audio simply stays on the client rather than being consumed by a model that cannot read it yet.
-
-| Provider | Does | Download | Notes |
-| --- | --- | --- | --- |
-| `whistle-local` (Whistle) | Speech to text | about 43 MB | English, German, French, Spanish, Italian, Dutch, Polish. 30 s per pass; longer chunks are cut at the quietest moment before the limit. Stays loaded. |
-| `gemma-local` (Gemma 2 2B, Q4) | Memory writing, summaries, Ask | about 1.7 GB, plus a 12–18 MB llama.cpp build | 8 192-token context, so budgets are capped to it. Unloads when idle. Gemma Terms of Use apply. |
-
-Both are pinned by SHA-256 in `models/local_runtimes.json`, so the files you run are exactly the ones that were reviewed. Linux x64, macOS arm64 and macOS x64 are supported; on any other platform the provider is shown as unavailable and cannot be selected. Whistle needs no Python on the host: NeoRecall downloads its own pinned interpreter.
-
-A few things to know before choosing them:
-
-- **Whistle reads one language per pass.** With the language left empty it detects one per window, and a recording that mixes languages inside a window is read in the dominant one. Set the language when a household speaks one.
-- **A 2B model writes simpler memories than a hosted one.** It is the right choice for privacy and zero running cost, not for the richest summaries. It also cannot hold a long conversation at once: while it is selected `LLM_CONTEXT_SIZE`, `AI_CONSOLIDATION_MAX_OUTPUT_TOKENS` and `AI_PREVIEW_MAX_OUTPUT_TOKENS` are lowered to what it can hold (never raised), and consolidation windows its input accordingly.
-- **Its answers are repaired, not rejected.** A 2B model rarely satisfies the whole consolidation contract in one go. While it is selected, each window's answer is checked piece by piece with the same strict schemas: a malformed action item, an invented segment id or a reference to an undefined entity is dropped, a number sent as text is read as a number, and what is valid is kept. Only an answer with nothing usable is refused. Each repair is logged with what was dropped. Windows are also shorter (4 000 characters) than the default.
-- **The language model unloads when idle** (`NEORECALL_LOCAL_LLM_IDLE_UNLOAD_SECONDS`, `0` keeps it loaded). Memory work comes in bursts, the model holds about two gigabytes, and waking it takes a few seconds. Whistle is not unloaded: it is 17 MB and an always-on recorder asks it something every chunk.
-- **The language model needs the worker process**, which owns its server. The default `neorecall` command starts one.
-
-The speech-model settings are `NEORECALL_LOCAL_ASR_*`; downloads and restarts of either model share `NEORECALL_LOCAL_DOWNLOAD_*`, `NEORECALL_LOCAL_INSTALL_RETRY_MS` and `NEORECALL_LOCAL_RESTART_*`. The language model listens on `127.0.0.1:NEORECALL_LOCAL_LLM_PORT` only, behind a key derived from the installation secret.
 
 **Admin › Providers** fetches each provider's current model catalog through its API instead of shipping a fixed model list. Providers without a model-list endpoint may route automatically, and custom compatible endpoints remain manually editable if they do not implement `GET /models`.
 
@@ -106,7 +131,7 @@ Consolidating a whole occasion at once handles the ordinary case, but it can onl
 
 `NEORECALL_MEMORY_DEDUPE_ENABLED` defaults to `true`. Each pass reads the cards written since the last pass, finds those close enough in time and alike enough in wording to be worth a question, and asks the model whether they describe the same occasion. Cards it says are the same are folded into one, keeping every highlight, topic, entity and transcript line; a card whose wording you edited yourself keeps your words and is not rewritten.
 
-`NEORECALL_MEMORY_DEDUPE_WINDOW_MS` defaults to six hours and is the guard that matters most: two lessons of one course or two calls about one project read almost identically, and only time separates them, so nothing outside this window is ever considered. `NEORECALL_MEMORY_DEDUPE_SIMILARITY_THRESHOLD` defaults to `0.88` and decides which pairs inside it are worth asking about — nothing is merged on this number alone. Multilingual-e5 similarities sit high even between unrelated text, so set it against your own recordings rather than by intuition: `node scripts/memory_dedupe_report.js` prints the pairs and where their scores fall without asking the model anything or changing a card. `NEORECALL_MEMORY_DEDUPE_MAX_PAIRS_PER_RUN` (default `20`) and `NEORECALL_MEMORY_DEDUPE_NEIGHBOURS` (default `5`) bound what one sweep can cost.
+`NEORECALL_MEMORY_DEDUPE_WINDOW_MS` defaults to six hours and is the guard that matters most: two lessons of one course or two calls about one project read almost identically, and only time separates them, so nothing outside this window is ever considered. `NEORECALL_MEMORY_DEDUPE_SIMILARITY_THRESHOLD` defaults to `0.88` and decides which pairs inside it are worth asking about — nothing is merged on this number alone. Multilingual-e5 similarities sit high even between unrelated text, so set it against your own recordings rather than by intuition. `NEORECALL_MEMORY_DEDUPE_MAX_PAIRS_PER_RUN` (default `20`) and `NEORECALL_MEMORY_DEDUPE_NEIGHBOURS` (default `5`) bound what one sweep can cost.
 
 `NEORECALL_MEMORY_MERGE_MAX_ITEMS` defaults to `100` and bounds a manual merge request. The server advertises the effective value to clients, combines the selected evidence immediately, and leaves the optional title and summary rewrite to a background job.
 
@@ -312,7 +337,7 @@ reasoning share when the endpoint provides it, so the cause is visible.
 Two remedies. Raise `AI_PREVIEW_MAX_OUTPUT_TOKENS` and
 `AI_CONSOLIDATION_MAX_OUTPUT_TOKENS` — headroom is free, since `max_tokens` is a
 ceiling rather than a target and a model that answers briefly still stops briefly.
-Or switch the thinking off, usually the better trade on a small local model where
+Or switch the thinking off, usually the better trade on a small model where
 deliberating costs minutes per request. That field is not standardised, so it goes
 through `AI_API_EXTRA_BODY`, a JSON object merged into every request:
 
@@ -482,8 +507,8 @@ withheld for any chunk that turned out to carry more than one voice: the stream
 still belongs to the person it names, so their label stands, but a second person
 audible behind an open microphone must not be learned as them.
 
-`npm run speakers:report` shows how many profiles were identified this way rather
-than by voice. A high share is the cheapest accuracy an installation can have.
+A high share of profiles identified this way rather
+than by voice is the cheapest accuracy an installation can have.
 
 ### Looking again once the conversation ends
 
@@ -548,12 +573,8 @@ a voice enrolled, deleted, merged, renamed or re-enabled, one of the thresholds
 above moved, a new version of the pass shipped, or more speech landing in the
 conversation itself.
 
-`npm run speakers:report` prints what this actually looks like on an
-installation — how many profiles are duplicates of each other, how much speech
-carries no durable identity, and where the similarity scores really fall.
 Thresholds here were chosen against a two-speaker measurement, which is a guess
-about anybody else's recordings; run the report before changing one and again
-afterwards.
+about anybody else's recordings; compare results before and after changing one.
 
 Consolidation then identifies people from the transcript — a self-introduction,
 or another speaker naming them — and names that speaker's voiceprint from the

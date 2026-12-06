@@ -36,6 +36,57 @@ class AdminClient {
     body: <String, dynamic>{'disabled': disabled},
   );
 
+  Future<Map<String, dynamic>> createUser({
+    required String username,
+    String email = '',
+    String displayName = '',
+    bool isAdmin = false,
+    String? password,
+  }) async => Map<String, dynamic>.from(
+    await api.request(
+          'POST',
+          '$_base/users',
+          body: <String, dynamic>{
+            'username': username,
+            if (email.isNotEmpty) 'email': email,
+            if (displayName.isNotEmpty) 'displayName': displayName,
+            'role': isAdmin ? 'admin' : 'user',
+            if (password != null && password.isNotEmpty) 'password': password,
+          },
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> resetUserPassword(
+    String userId, {
+    String? password,
+    bool? mustChangePassword,
+  }) async => Map<String, dynamic>.from(
+    await api.request(
+          'POST',
+          '$_base/users/${Uri.encodeComponent(userId)}/reset-password',
+          body: <String, dynamic>{
+            if (password != null && password.isNotEmpty) 'password': password,
+            'mustChangePassword': ?mustChangePassword,
+          },
+        )
+        as Map,
+  );
+
+  Future<Map<String, dynamic>> createLoginLink(String userId) async =>
+      Map<String, dynamic>.from(
+        await api.request(
+              'POST',
+              '$_base/users/${Uri.encodeComponent(userId)}/login-link',
+              body: const <String, dynamic>{},
+            )
+            as Map,
+      );
+
+  /// Deletes another, non-admin account with its data, files and sessions.
+  Future<void> deleteUser(String userId) =>
+      api.request('DELETE', '$_base/users/${Uri.encodeComponent(userId)}');
+
   Future<AdminUserLimits> userLimits(String userId) async =>
       AdminUserLimits.fromJson(await _get('/users/$userId/usage-limits'));
 

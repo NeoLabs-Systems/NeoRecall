@@ -1,0 +1,227 @@
+name: Reusable Release Asset Publisher
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Existing GitHub release tag to publish
+        required: true
+        type: string
+      release_sha:
+        description: Commit SHA the release tag must resolve to
+        required: true
+        type: string
+      prerelease:
+        description: Whether to publish the draft as a prerelease
+        required: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release-assets:
+    name: Complete GitHub release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release tooling
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+
+      - name: Set up Go
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+
+      - name: Verify draft release target
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,isPrerelease,tagName)"
+          # A re-run may finish a release an earlier attempt already published,
+          # e.g. to attach an app build that had no runner; the steps below only
+          # add what is missing.
+          if [[ "$(jq -r '.isDraft' <<<"$release_json")" != "true" && "$RUN_ATTEMPT" == "1" ]]; then
+            echo "::error::Release $RELEASE_TAG must remain a draft until assets are verified."
+            exit 1
+          fi
+          tag_sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_TAG}" --jq '.sha')"
+          if [[ "$tag_sha" != "$RELEASE_SHA" ]]; then
+            echo "::error::Release tag $RELEASE_TAG resolves to $tag_sha, expected $RELEASE_SHA."
+            exit 1
+          fi
+
+      - name: Download app artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: neorecall-*-app
+          merge-multiple: true
+        continue-on-error: true
+
+      - name: Download CLI and web bundle artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          name: neorecall-cli-bundle
+        continue-on-error: true
+
+      # Installed servers update from the signed manifest, so a release without
+      # every platform's runtime stays a draft. App builds may attach later.
+      - name: Require a complete signed runtime set
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          manifest="dist/neorecall-runtime-manifest-${version}.json"
+          for file in "$manifest" "$manifest.sig"; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Not publishing ${RELEASE_TAG}: ${file#dist/} was not built."
+              exit 1
+            fi
+          done
+          for target in linux-x64 linux-arm64 macos-x64 macos-arm64 windows-x64; do
+            name="neorecall-runtime-${target}-${version}.zip"
+            if [[ ! -s "dist/$name" ]]; then
+              echo "::error::Not publishing ${RELEASE_TAG}: $name was not built."
+              exit 1
+            fi
+            sum="$(sha256sum "dist/$name" | cut -d' ' -f1)"
+            if ! jq --exit-status --arg name "$name" --arg sum "$sum" \
+              '.artifacts | any(.assetName == $name and .sha256 == $sum)' "$manifest" >/dev/null; then
+              echo "::error::Not publishing ${RELEASE_TAG}: the manifest does not match $name."
+              exit 1
+            fi
+          done
+
+      - name: Verify and upload missing release assets
+        id: app_assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          expected_assets=(
+            "dist/NeoRecall-macOS-${version}.dmg"
+            "dist/NeoRecall-Windows-x64-${version}.zip"
+            "dist/NeoRecall-Android-${version}.apk"
+            "dist/NeoRecall-WearOS-${version}.apk"
+            "dist/neorecall-cli-linux-x64"
+            "dist/neorecall-cli-linux-arm64"
+            "dist/neorecall-cli-macos-x64"
+            "dist/neorecall-cli-macos-arm64"
+            "dist/neorecall-cli-windows-x64.exe"
+            "dist/neorecall-web-${version}.tar.gz"
+            "dist/neorecall-runtime-linux-x64-${version}.zip"
+            "dist/neorecall-runtime-linux-arm64-${version}.zip"
+            "dist/neorecall-runtime-macos-x64-${version}.zip"
+            "dist/neorecall-runtime-macos-arm64-${version}.zip"
+            "dist/neorecall-runtime-windows-x64-${version}.zip"
+            "dist/neorecall-runtime-manifest-${version}.json"
+            "dist/neorecall-runtime-manifest-${version}.json.sig"
+          )
+
+          available_assets=()
+          missing_assets=()
+          for asset in "${expected_assets[@]}"; do
+            if [[ -f "$asset" ]]; then
+              available_assets+=("$asset")
+            else
+              missing_assets+=("$asset")
+            fi
+          done
+
+          if [[ "${#available_assets[@]}" -eq 0 ]]; then
+            echo "::error::No release build produced an artifact."
+            exit 1
+          fi
+
+          # Upload only missing or size-mismatched artifacts cleanly using shared helper.
+          existing_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)"
+          to_upload=()
+          for asset in "${available_assets[@]}"; do
+            name="$(basename "$asset")"
+            size="$(wc -c < "$asset" | tr -d ' ')"
+            if ! jq --exit-status --arg name "$name" --argjson size "$size" \
+              '.assets | any(.name == $name and .size == $size)' <<<"$existing_json" >/dev/null; then
+              to_upload+=("$asset")
+            fi
+          done
+          if [[ "${#to_upload[@]}" -gt 0 ]]; then
+            uploaded=0
+            for attempt in 1 2 3 4 5; do
+              if gh release upload "$RELEASE_TAG" "${to_upload[@]}" --repo "$GITHUB_REPOSITORY" --clobber; then
+                uploaded=1
+                break
+              fi
+              echo "Upload attempt ${attempt} failed; retrying..."
+              sleep $((attempt * 5))
+            done
+            if [[ "$uploaded" -ne 1 ]]; then
+              echo "::error::Failed uploading missing assets to $RELEASE_TAG."
+              exit 1
+            fi
+          fi
+
+          uploaded_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)"
+          for asset in "${available_assets[@]}"; do
+            name="$(basename "$asset")"
+            if ! jq --exit-status --arg name "$name" '.assets | map(.name) | index($name) != null' <<<"$uploaded_assets" >/dev/null; then
+              echo "::error::Release asset was not attached: $name"
+              exit 1
+            fi
+          done
+
+          {
+            echo "missing_count=${#missing_assets[@]}"
+            echo "missing<<EOF"
+            printf '%s\n' "${missing_assets[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Refresh release download notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GOWORK: 'off'
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: go run ./cmd/neorecall-release release-download --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish completed GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          publish_args=(
+            "$RELEASE_TAG"
+            --repo "$GITHUB_REPOSITORY"
+            --draft=false
+          )
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            publish_args+=(--prerelease)
+          else
+            publish_args+=(--latest)
+          fi
+          gh release edit "${publish_args[@]}"
+
+          release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url)"
+          if [[ "$(jq -r '.isDraft' <<<"$release_json")" != "false" ]]; then
+            echo "::error::Release $RELEASE_TAG is still a draft after publishing."
+            exit 1
+          fi
+          echo "Published release: $(jq -r '.url' <<<"$release_json")"
+
+      - name: Warn about missing platform assets
+        if: steps.app_assets.outputs.missing_count != '0'
+        env:
+          MISSING_ASSETS: ${{ steps.app_assets.outputs.missing }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          echo "::warning::Release $RELEASE_TAG published with missing asset(s):"
+          printf '%s\n' "$MISSING_ASSETS"

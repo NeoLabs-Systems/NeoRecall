@@ -1,1 +1,3 @@
-export 'page_reload_stub.dart' if (dart.library.html) 'page_reload_web.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart';
+
+void reloadPage() => neoReloadPage();

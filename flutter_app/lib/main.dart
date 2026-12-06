@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoHomeBanner;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'main_auth.dart';
 import 'main_controller.dart';
 import 'main_floating.dart';
-import 'main_shared.dart';
 import 'main_shell.dart';
 import 'main_theme.dart';
 import 'l10n/gen/app_l10n.dart';
@@ -269,9 +269,14 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     locale: controller.language.locale,
     localizationsDelegates: AppL10n.localizationsDelegates,
     supportedLocales: AppL10n.supportedLocales,
-    themeMode: ThemeMode.system,
+    themeMode: controller.themeMode,
     theme: buildNeoRecallTheme(Brightness.light),
     darkTheme: buildNeoRecallTheme(Brightness.dark),
+    // Signed-in visitors of the landing page are sent here; offer the way back.
+    builder: (context, child) => NeoHomeBanner(
+      ready: controller.initialized && controller.authenticated,
+      child: child ?? const SizedBox.shrink(),
+    ),
     home: !controller.initialized
         ? const _NeoRecallSplashView()
         : controller.authenticated && !controller.requiresBackendUrlSetup
@@ -296,27 +301,10 @@ class _NeoRecallSplashView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackdrop(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              const BrandLockup(logoSize: 52),
-              const SizedBox(height: 18),
-              SizedBox(
-                width: 180,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: const LinearProgressIndicator(minHeight: 4),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(AppL10n.of(context).appLoading),
-            ],
-          ),
-        ),
+    return Scaffold(
+      body: NeoBootSplash(
+        product: 'NeoRecall',
+        semanticLabel: AppL10n.of(context).appLoading,
       ),
     );
   }

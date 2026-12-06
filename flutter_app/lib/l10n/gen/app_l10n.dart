@@ -2560,14 +2560,8 @@ abstract class AppL10n {
   /// No description provided for @securityDeleteCardDescription.
   ///
   /// In en, this message translates to:
-  /// **'Removes everything above and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.'**
+  /// **'Removes everything you have recorded and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.'**
   String get securityDeleteCardDescription;
-
-  /// No description provided for @securityDeleteCardAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete account…'**
-  String get securityDeleteCardAction;
 
   /// No description provided for @securityNameKeyTitle.
   ///
@@ -2665,12 +2659,6 @@ abstract class AppL10n {
   /// **'Your password'**
   String get destructiveYourPassword;
 
-  /// No description provided for @destructiveCodeHelper.
-  ///
-  /// In en, this message translates to:
-  /// **'A current code, or one of your recovery codes.'**
-  String get destructiveCodeHelper;
-
   /// No description provided for @destructiveTypeToConfirm.
   ///
   /// In en, this message translates to:
@@ -2767,29 +2755,47 @@ abstract class AppL10n {
   /// **'{name} will lose read-only access to this account until you connect it again.'**
   String integrationsRevokeBody(String name);
 
-  /// No description provided for @cloudNextcloudEyebrow.
+  /// No description provided for @cloudEyebrow.
   ///
   /// In en, this message translates to:
-  /// **'NEXTCLOUD'**
-  String get cloudNextcloudEyebrow;
+  /// **'CLOUD BACKUP'**
+  String get cloudEyebrow;
 
-  /// No description provided for @cloudNextcloudTitle.
+  /// No description provided for @cloudTitle.
   ///
   /// In en, this message translates to:
-  /// **'Back up to your Nextcloud'**
-  String get cloudNextcloudTitle;
+  /// **'Back up to your own cloud'**
+  String get cloudTitle;
 
-  /// No description provided for @cloudNextcloudDescription.
+  /// No description provided for @cloudDescription.
   ///
   /// In en, this message translates to:
-  /// **'Connect a self-hosted Nextcloud instance. NeoRecall can copy your recordings and a dump of this account there. Copies only go out — nothing is read back or restored from Nextcloud.'**
-  String get cloudNextcloudDescription;
+  /// **'Connect your NeoCloud or Nextcloud. NeoRecall can copy your recordings and a backup of this account there. Copies only go out — nothing is read back or restored.'**
+  String get cloudDescription;
+
+  /// No description provided for @cloudProviderNeoCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoCloud'**
+  String get cloudProviderNeoCloud;
+
+  /// No description provided for @cloudProviderNextcloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Nextcloud'**
+  String get cloudProviderNextcloud;
+
+  /// No description provided for @cloudNeoCloudBenefits.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve NeoRecall on your NeoCloud\'s own page — no password to copy. Every upload is checked for damage, and long recordings continue after a dropped connection.'**
+  String get cloudNeoCloudBenefits;
 
   /// No description provided for @cloudInstanceUrlLabel.
   ///
   /// In en, this message translates to:
-  /// **'Nextcloud URL'**
-  String get cloudInstanceUrlLabel;
+  /// **'{provider} URL'**
+  String cloudInstanceUrlLabel(String provider);
 
   /// No description provided for @cloudInstanceUrlHint.
   ///
@@ -2800,14 +2806,20 @@ abstract class AppL10n {
   /// No description provided for @cloudSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in with Nextcloud'**
-  String get cloudSignIn;
+  /// **'Sign in with {provider}'**
+  String cloudSignIn(String provider);
 
   /// No description provided for @cloudWaiting.
   ///
   /// In en, this message translates to:
   /// **'Finish signing in in the browser. This screen updates when Nextcloud issues an app password.'**
   String get cloudWaiting;
+
+  /// No description provided for @cloudNeoCloudWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve NeoRecall in NeoCloud. Check that NeoCloud shows this code:'**
+  String get cloudNeoCloudWaiting;
 
   /// No description provided for @cloudOpenLogin.
   ///
@@ -2824,8 +2836,8 @@ abstract class AppL10n {
   /// No description provided for @cloudAudioDescription.
   ///
   /// In en, this message translates to:
-  /// **'When a recording ends, upload one audio file to Nextcloud. NeoRecall still deletes its own copies.'**
-  String get cloudAudioDescription;
+  /// **'When a recording ends, upload one audio file to {provider}. NeoRecall still deletes its own copies.'**
+  String cloudAudioDescription(String provider);
 
   /// No description provided for @cloudDataTitle.
   ///
@@ -2860,14 +2872,32 @@ abstract class AppL10n {
   /// No description provided for @cloudDisconnectTitle.
   ///
   /// In en, this message translates to:
-  /// **'Disconnect Nextcloud?'**
-  String get cloudDisconnectTitle;
+  /// **'Disconnect {provider}?'**
+  String cloudDisconnectTitle(String provider);
 
   /// No description provided for @cloudDisconnectBody.
   ///
   /// In en, this message translates to:
-  /// **'NeoRecall will forget this instance and stop uploading. Files already copied to Nextcloud are left in place.'**
-  String get cloudDisconnectBody;
+  /// **'NeoRecall will forget this connection and stop uploading. Files already copied to {provider} are left in place.'**
+  String cloudDisconnectBody(String provider);
+
+  /// No description provided for @cloudNeoCloudRevokeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To also withdraw NeoRecall\'s access in NeoCloud, remove “NeoRecall” under Settings › Devices there.'**
+  String get cloudNeoCloudRevokeHint;
+
+  /// No description provided for @cloudQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoCloud storage: {used} of {limit} used'**
+  String cloudQuota(String used, String limit);
+
+  /// No description provided for @cloudQuotaUnlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoCloud storage: {used} used'**
+  String cloudQuotaUnlimited(String used);
 
   /// No description provided for @cloudLastAudio.
   ///
@@ -4189,12 +4219,6 @@ abstract class AppL10n {
   /// **'This account needs an authenticator code to confirm.'**
   String get controllerTwoFactorRequired;
 
-  /// No description provided for @controllerDeleteFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The account could not be deleted: {error}'**
-  String controllerDeleteFailed(String error);
-
   /// No description provided for @controllerNoNewRecordings.
   ///
   /// In en, this message translates to:
@@ -5041,24 +5065,6 @@ abstract class AppL10n {
   /// **'New features first, with the rough edges that come with them.'**
   String get installChannelBetaDescription;
 
-  /// No description provided for @installDirectoryLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Install directory'**
-  String get installDirectoryLabel;
-
-  /// No description provided for @installMissingRequirements.
-  ///
-  /// In en, this message translates to:
-  /// **'Install {items} on this computer first, then check again.'**
-  String installMissingRequirements(String items);
-
-  /// No description provided for @installCheckAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Check again'**
-  String get installCheckAgain;
-
   /// No description provided for @installStart.
   ///
   /// In en, this message translates to:
@@ -5106,12 +5112,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **' ({version})'**
   String installVersionSuffix(String version);
-
-  /// No description provided for @installCliNotLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'The neorecall terminal command was not linked. NeoRecall runs anyway; run \"npm link\" in {directory} if you want the command.'**
-  String installCliNotLinked(String directory);
 
   /// No description provided for @actionRetry.
   ///
@@ -6696,72 +6696,6 @@ abstract class AppL10n {
   /// **'A language code the service understands, such as de or en.'**
   String get providerLanguageHelp;
 
-  /// No description provided for @providerLocalInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'Installed. It runs on this server, so nothing is sent to an outside service.'**
-  String get providerLocalInstalled;
-
-  /// No description provided for @providerLocalNotInstalled.
-  ///
-  /// In en, this message translates to:
-  /// **'Not downloaded yet. It downloads automatically when you save, about {size}.'**
-  String providerLocalNotInstalled(String size);
-
-  /// No description provided for @providerLocalDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading… {percent}%'**
-  String providerLocalDownloading(String percent);
-
-  /// No description provided for @providerLocalDownloadNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Download now'**
-  String get providerLocalDownloadNow;
-
-  /// No description provided for @providerLocalFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The download failed: {message}'**
-  String providerLocalFailed(String message);
-
-  /// No description provided for @providerLocalRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get providerLocalRetry;
-
-  /// No description provided for @providerLocalUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'This server cannot run it: {reason}'**
-  String providerLocalUnsupported(String reason);
-
-  /// No description provided for @providerLocalLicense.
-  ///
-  /// In en, this message translates to:
-  /// **'License: {license}'**
-  String providerLocalLicense(String license);
-
-  /// No description provided for @providerLocalLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Reads {languages}. Leave the language empty to detect it.'**
-  String providerLocalLanguages(String languages);
-
-  /// No description provided for @providerLocalSpeechNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Recordings are transcribed on this server and never leave it. Fast and free to run, but it reads fewer languages than hosted services.'**
-  String get providerLocalSpeechNote;
-
-  /// No description provided for @providerLocalLlmNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A small model: memories and answers will be simpler than with a hosted model. It frees its memory when it has been idle for a while and loads again when needed.'**
-  String get providerLocalLlmNote;
-
   /// No description provided for @providerResponseFormatLabel.
   ///
   /// In en, this message translates to:
@@ -7601,6 +7535,642 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'update upgrade version channel beta stable github release new aktualisieren'**
   String get adminSearchUpdatesKeywords;
+
+  /// No description provided for @neoRouterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter'**
+  String get neoRouterTitle;
+
+  /// No description provided for @neoRouterIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect NeoRecall to your NeoRouter once, and it can use every model the router offers for summaries and chat, speech to text and search.'**
+  String get neoRouterIntro;
+
+  /// No description provided for @neoRouterConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect NeoRouter'**
+  String get neoRouterConnect;
+
+  /// No description provided for @neoRouterConnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter opens in your browser. Approve NeoRecall there and this server receives its own key. The key is never shown in the app.'**
+  String get neoRouterConnectBody;
+
+  /// No description provided for @neoRouterAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter address'**
+  String get neoRouterAddressLabel;
+
+  /// No description provided for @neoRouterContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get neoRouterContinue;
+
+  /// No description provided for @neoRouterWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your approval in NeoRouter. It should show the code {code}.'**
+  String neoRouterWaiting(String code);
+
+  /// No description provided for @neoRouterOpenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Open NeoRouter again'**
+  String get neoRouterOpenAgain;
+
+  /// No description provided for @neoRouterConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter is connected.'**
+  String get neoRouterConnected;
+
+  /// No description provided for @neoRouterConnectedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {address}'**
+  String neoRouterConnectedTo(String address);
+
+  /// No description provided for @neoRouterUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter at {address} cannot be reached right now. Search keeps answering from keywords; summaries and transcription wait and try again.'**
+  String neoRouterUnreachable(String address);
+
+  /// No description provided for @neoRouterRoleLlm.
+  ///
+  /// In en, this message translates to:
+  /// **'Summaries and chat'**
+  String get neoRouterRoleLlm;
+
+  /// No description provided for @neoRouterRoleTranscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech to text'**
+  String get neoRouterRoleTranscription;
+
+  /// No description provided for @neoRouterRoleEmbeddings.
+  ///
+  /// In en, this message translates to:
+  /// **'Search embeddings'**
+  String get neoRouterRoleEmbeddings;
+
+  /// No description provided for @neoRouterModelCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{models, plural, =1{1 model} other{{models} models}} and {auto, plural, =1{1 auto model} other{{auto} auto models}} available'**
+  String neoRouterModelCount(int models, int auto);
+
+  /// No description provided for @neoRouterNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more model is not allowed for this key} other{{count} more models are not allowed for this key}}'**
+  String neoRouterNotAllowed(int count);
+
+  /// No description provided for @neoRouterNoModels.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter has no models for this yet.'**
+  String get neoRouterNoModels;
+
+  /// No description provided for @neoRouterRoleFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter refused this kind of work: {reason}'**
+  String neoRouterRoleFailed(String reason);
+
+  /// No description provided for @neoRouterEmbeddingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing this rebuilds the search index in the background.'**
+  String get neoRouterEmbeddingsNote;
+
+  /// No description provided for @neoRouterDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get neoRouterDisconnect;
+
+  /// No description provided for @neoRouterDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect NeoRouter?'**
+  String get neoRouterDisconnectTitle;
+
+  /// No description provided for @neoRouterDisconnectBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRecall forgets the key and goes back to the services in the server\'s own configuration.'**
+  String get neoRouterDisconnectBody;
+
+  /// No description provided for @neoRouterSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to NeoRouter failed: {reason}'**
+  String neoRouterSignInFailed(String reason);
+
+  /// No description provided for @neoRouterSignInTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRouter was not approved in time. Start again.'**
+  String get neoRouterSignInTimedOut;
+
+  /// No description provided for @serviceEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get serviceEmailTitle;
+
+  /// No description provided for @serviceEmailIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Password resets and email confirmations are sent this way.'**
+  String get serviceEmailIntro;
+
+  /// No description provided for @serviceEmailSendWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Send service email with'**
+  String get serviceEmailSendWith;
+
+  /// No description provided for @serviceEmailServerSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Server settings (SMTP from the environment)'**
+  String get serviceEmailServerSettings;
+
+  /// No description provided for @serviceEmailUnavailableMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'A mailbox NeoRouter no longer allows'**
+  String get serviceEmailUnavailableMailbox;
+
+  /// No description provided for @serviceEmailNoMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.'**
+  String get serviceEmailNoMailbox;
+
+  /// No description provided for @serviceEmailSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Service email setting saved.'**
+  String get serviceEmailSaved;
+
+  /// No description provided for @serviceEmailSendTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test email'**
+  String get serviceEmailSendTest;
+
+  /// No description provided for @serviceEmailTestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test email sent to {address}.'**
+  String serviceEmailTestSent(String address);
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authResetTitle;
+
+  /// No description provided for @authResetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username or account email. A reset link is sent to the email on the account.'**
+  String get authResetDescription;
+
+  /// No description provided for @authResetAccountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or email'**
+  String get authResetAccountLabel;
+
+  /// No description provided for @authResetAccountMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username or email.'**
+  String get authResetAccountMissing;
+
+  /// No description provided for @authResetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get authResetSubmit;
+
+  /// No description provided for @authResetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If that account has an email address, a reset link is on its way.'**
+  String get authResetSent;
+
+  /// No description provided for @qrSignInWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the sign-in on {device}.'**
+  String qrSignInWaiting(String device);
+
+  /// No description provided for @qrSignInNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get qrSignInNewCode;
+
+  /// No description provided for @qrSignInDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in was declined on the phone.'**
+  String get qrSignInDeclined;
+
+  /// No description provided for @qrSignInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server sent no usable sign-in code.'**
+  String get qrSignInUnavailable;
+
+  /// No description provided for @qrApproveEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'QR SIGN-IN'**
+  String get qrApproveEyebrow;
+
+  /// No description provided for @qrApproveCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in another device'**
+  String get qrApproveCardTitle;
+
+  /// No description provided for @qrApproveCardDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code on the sign-in screen of a computer or browser to sign it in to your account.'**
+  String get qrApproveCardDescription;
+
+  /// No description provided for @qrApproveScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get qrApproveScanAction;
+
+  /// No description provided for @qrApproveDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this sign-in?'**
+  String get qrApproveDialogTitle;
+
+  /// No description provided for @qrApproveRequestedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested at {time}'**
+  String qrApproveRequestedAt(String time);
+
+  /// No description provided for @qrApproveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This device gets full access to your account. Approve only a code you opened yourself.'**
+  String get qrApproveWarning;
+
+  /// No description provided for @qrApproveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get qrApproveAction;
+
+  /// No description provided for @qrApproveDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get qrApproveDecline;
+
+  /// No description provided for @qrApproveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device is signing in.'**
+  String get qrApproveDone;
+
+  /// No description provided for @qrScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get qrScanTitle;
+
+  /// No description provided for @qrScanPrimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access'**
+  String get qrScanPrimeTitle;
+
+  /// No description provided for @qrScanPrimeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRecall uses the camera only to read the sign-in code. Nothing is recorded.'**
+  String get qrScanPrimeBody;
+
+  /// No description provided for @qrScanPrimeAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Open camera'**
+  String get qrScanPrimeAllow;
+
+  /// No description provided for @qrScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code on the sign-in screen.'**
+  String get qrScanHint;
+
+  /// No description provided for @qrScanWrongCode.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a NeoRecall sign-in code.'**
+  String get qrScanWrongCode;
+
+  /// No description provided for @qrScanDeniedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off'**
+  String get qrScanDeniedTitle;
+
+  /// No description provided for @qrScanDeniedBodyIos.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access for NeoRecall in Settings.'**
+  String get qrScanDeniedBodyIos;
+
+  /// No description provided for @qrScanDeniedBodyAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access in Android settings: Apps, NeoRecall, Permissions.'**
+  String get qrScanDeniedBodyAndroid;
+
+  /// No description provided for @qrScanOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get qrScanOpenSettings;
+
+  /// No description provided for @qrScanFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start'**
+  String get qrScanFailedTitle;
+
+  /// No description provided for @qrScanFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close other apps that use the camera and try again.'**
+  String get qrScanFailedBody;
+
+  /// No description provided for @authSignInHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to NeoRecall'**
+  String get authSignInHeading;
+
+  /// No description provided for @authSignInWithPhoneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with your phone or use your password.'**
+  String get authSignInWithPhoneSubtitle;
+
+  /// No description provided for @authOrUsePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your password'**
+  String get authOrUsePassword;
+
+  /// No description provided for @authUsernameOrEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or email'**
+  String get authUsernameOrEmailLabel;
+
+  /// No description provided for @authSigningInTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in to {host}'**
+  String authSigningInTo(String host);
+
+  /// No description provided for @authChangeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Change server'**
+  String get authChangeServer;
+
+  /// No description provided for @authForgotAskAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password? Ask your server administrator.'**
+  String get authForgotAskAdmin;
+
+  /// No description provided for @qrScanOnPhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan with NeoRecall on your phone'**
+  String get qrScanOnPhoneTitle;
+
+  /// No description provided for @qrScanOnPhoneInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'On a signed-in phone, open Settings › Security, tap Scan QR code and approve the sign-in.'**
+  String get qrScanOnPhoneInstructions;
+
+  /// No description provided for @qrRefreshesIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshes in {seconds} s'**
+  String qrRefreshesIn(int seconds);
+
+  /// No description provided for @qrWaitingForCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a code'**
+  String get qrWaitingForCode;
+
+  /// No description provided for @qrShowCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get qrShowCode;
+
+  /// No description provided for @securityExportConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a copy of your data'**
+  String get securityExportConfirmTitle;
+
+  /// No description provided for @securitySessionsEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'SIGNED-IN DEVICES'**
+  String get securitySessionsEyebrow;
+
+  /// No description provided for @securitySessionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Every app and browser signed in to this account.'**
+  String get securitySessionsDescription;
+
+  /// No description provided for @securitySessionsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get securitySessionsCurrent;
+
+  /// No description provided for @securitySessionsRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get securitySessionsRevoke;
+
+  /// No description provided for @securitySessionsSignOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere'**
+  String get securitySessionsSignOutEverywhere;
+
+  /// No description provided for @securitySessionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices are signed in.'**
+  String get securitySessionsEmpty;
+
+  /// No description provided for @securitySessionsUnknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get securitySessionsUnknownDevice;
+
+  /// No description provided for @securitySessionsSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in {date}'**
+  String securitySessionsSince(String date);
+
+  /// No description provided for @securitySessionsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere?'**
+  String get securitySessionsConfirmTitle;
+
+  /// No description provided for @securitySessionsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every device, this one included, is signed out and has to sign in again.'**
+  String get securitySessionsConfirmBody;
+
+  /// No description provided for @securityEmailEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'EMAIL'**
+  String get securityEmailEyebrow;
+
+  /// No description provided for @securityEmailNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No email address'**
+  String get securityEmailNone;
+
+  /// No description provided for @securityEmailUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get securityEmailUnconfirmed;
+
+  /// No description provided for @securityEmailPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation: {email}'**
+  String securityEmailPending(String email);
+
+  /// No description provided for @securityEmailChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change email'**
+  String get securityEmailChange;
+
+  /// No description provided for @securityEmailResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link again'**
+  String get securityEmailResend;
+
+  /// No description provided for @securityEmailNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New email address'**
+  String get securityEmailNewTitle;
+
+  /// No description provided for @securityEmailNewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A confirmation link goes to the new address. The current one stays until that link is opened.'**
+  String get securityEmailNewMessage;
+
+  /// No description provided for @securityEmailConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the account email to {email}.'**
+  String securityEmailConfirmMessage(String email);
+
+  /// No description provided for @securityEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation link sent to {email}.'**
+  String securityEmailSent(String email);
+
+  /// No description provided for @securityEmailChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The account email is now {email}.'**
+  String securityEmailChanged(String email);
+
+  /// No description provided for @adminDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get adminDelete;
+
+  /// No description provided for @adminDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {username}?'**
+  String adminDeleteTitle(String username);
+
+  /// No description provided for @adminDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes {username} with every recording, transcript, memory, file and signed-in session. It cannot be undone.'**
+  String adminDeleteBody(String username);
+
+  /// No description provided for @adminDeletedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{username} was deleted.'**
+  String adminDeletedNotice(String username);
+
+  /// No description provided for @adminCannotDeleteSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your own account from Settings › Security.'**
+  String get adminCannotDeleteSelf;
+
+  /// No description provided for @adminCannotDeleteAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke admin first with “neorecall admin revoke <username>”.'**
+  String get adminCannotDeleteAdmin;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

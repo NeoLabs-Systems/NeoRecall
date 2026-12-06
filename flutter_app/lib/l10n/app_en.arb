@@ -846,8 +846,7 @@
   "securityDangerZone": "DANGER ZONE",
   "securityEraseCardDescription": "Empties your library — recordings, transcripts, memories, highlights and voice profiles — and keeps your account, settings and paired devices. This cannot be undone.",
   "securityEraseCardAction": "Erase my data…",
-  "securityDeleteCardDescription": "Removes everything above and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.",
-  "securityDeleteCardAction": "Delete account…",
+  "securityDeleteCardDescription": "Removes everything you have recorded and closes the account itself, including your sign-in, security keys and connected devices. Nothing identifying you is kept. This cannot be undone.",
   "securityNameKeyTitle": "Name this key",
   "securityNameKeyMessage": "Give the key a name you will recognise, for example \"YubiKey\".",
   "securityKeyDefaultName": "Security key {number}",
@@ -878,7 +877,6 @@
   "securityRecoveryCodesTitle": "Recovery Codes",
   "securityRecoveryCodesBody": "Save these codes in a secure place. They are shown only once.",
   "destructiveYourPassword": "Your password",
-  "destructiveCodeHelper": "A current code, or one of your recovery codes.",
   "destructiveTypeToConfirm": "Type {username} to confirm",
   "@destructiveTypeToConfirm": {
     "placeholders": {
@@ -909,23 +907,82 @@
       }
     }
   },
-  "cloudNextcloudEyebrow": "NEXTCLOUD",
-  "cloudNextcloudTitle": "Back up to your Nextcloud",
-  "cloudNextcloudDescription": "Connect a self-hosted Nextcloud instance. NeoRecall can copy your recordings and a dump of this account there. Copies only go out — nothing is read back or restored from Nextcloud.",
-  "cloudInstanceUrlLabel": "Nextcloud URL",
+  "cloudEyebrow": "CLOUD BACKUP",
+  "cloudTitle": "Back up to your own cloud",
+  "cloudDescription": "Connect your NeoCloud or Nextcloud. NeoRecall can copy your recordings and a backup of this account there. Copies only go out — nothing is read back or restored.",
+  "cloudProviderNeoCloud": "NeoCloud",
+  "cloudProviderNextcloud": "Nextcloud",
+  "cloudNeoCloudBenefits": "Approve NeoRecall on your NeoCloud's own page — no password to copy. Every upload is checked for damage, and long recordings continue after a dropped connection.",
+  "cloudInstanceUrlLabel": "{provider} URL",
+  "@cloudInstanceUrlLabel": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "cloudInstanceUrlHint": "https://cloud.example.com",
-  "cloudSignIn": "Sign in with Nextcloud",
+  "cloudSignIn": "Sign in with {provider}",
+  "@cloudSignIn": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "cloudWaiting": "Finish signing in in the browser. This screen updates when Nextcloud issues an app password.",
+  "cloudNeoCloudWaiting": "Approve NeoRecall in NeoCloud. Check that NeoCloud shows this code:",
   "cloudOpenLogin": "Open login page",
   "cloudAudioTitle": "Copy recordings",
-  "cloudAudioDescription": "When a recording ends, upload one audio file to Nextcloud. NeoRecall still deletes its own copies.",
+  "cloudAudioDescription": "When a recording ends, upload one audio file to {provider}. NeoRecall still deletes its own copies.",
+  "@cloudAudioDescription": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "cloudDataTitle": "Back up this account",
   "cloudDataDescription": "Periodically upload transcripts, memories, summaries and settings for this account only.",
   "cloudBackupNow": "Back up now",
   "cloudBackupQueued": "Backup queued",
   "cloudDisconnect": "Disconnect",
-  "cloudDisconnectTitle": "Disconnect Nextcloud?",
-  "cloudDisconnectBody": "NeoRecall will forget this instance and stop uploading. Files already copied to Nextcloud are left in place.",
+  "cloudDisconnectTitle": "Disconnect {provider}?",
+  "@cloudDisconnectTitle": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudDisconnectBody": "NeoRecall will forget this connection and stop uploading. Files already copied to {provider} are left in place.",
+  "@cloudDisconnectBody": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudNeoCloudRevokeHint": "To also withdraw NeoRecall's access in NeoCloud, remove “NeoRecall” under Settings › Devices there.",
+  "cloudQuota": "NeoCloud storage: {used} of {limit} used",
+  "@cloudQuota": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudQuotaUnlimited": "NeoCloud storage: {used} used",
+  "@cloudQuotaUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
   "cloudLastAudio": "Last audio copy: {when}",
   "@cloudLastAudio": {
     "placeholders": {
@@ -1462,14 +1519,6 @@
   "controllerWrongPassword": "That password is not correct.",
   "controllerInvalidTwoFactor": "That authentication code is not valid. Codes expire quickly — try the current one.",
   "controllerTwoFactorRequired": "This account needs an authenticator code to confirm.",
-  "controllerDeleteFailed": "The account could not be deleted: {error}",
-  "@controllerDeleteFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
   "controllerNoNewRecordings": "No new recordings on {device} to sync.",
   "@controllerNoNewRecordings": {
     "placeholders": {
@@ -1750,16 +1799,6 @@
   "installChannelRecommended": "Recommended",
   "installChannelBeta": "Beta",
   "installChannelBetaDescription": "New features first, with the rough edges that come with them.",
-  "installDirectoryLabel": "Install directory",
-  "installMissingRequirements": "Install {items} on this computer first, then check again.",
-  "@installMissingRequirements": {
-    "placeholders": {
-      "items": {
-        "type": "String"
-      }
-    }
-  },
-  "installCheckAgain": "Check again",
   "installStart": "Install the {channel} channel",
   "@installStart": {
     "placeholders": {
@@ -1792,14 +1831,6 @@
   "@installVersionSuffix": {
     "placeholders": {
       "version": {
-        "type": "String"
-      }
-    }
-  },
-  "installCliNotLinked": "The neorecall terminal command was not linked. NeoRecall runs anyway; run \"npm link\" in {directory} if you want the command.",
-  "@installCliNotLinked": {
-    "placeholders": {
-      "directory": {
         "type": "String"
       }
     }
@@ -2461,47 +2492,6 @@
   "providerTranscriptionEndpointLabel": "Base URL or full transcription endpoint",
   "providerLanguageLabel": "Language (optional)",
   "providerLanguageHelp": "A language code the service understands, such as de or en.",
-  "providerLocalInstalled": "Installed. It runs on this server, so nothing is sent to an outside service.",
-  "providerLocalNotInstalled": "Not downloaded yet. It downloads automatically when you save, about {size}.",
-  "@providerLocalNotInstalled": {
-    "placeholders": {
-      "size": { "type": "String" }
-    }
-  },
-  "providerLocalDownloading": "Downloading… {percent}%",
-  "@providerLocalDownloading": {
-    "placeholders": {
-      "percent": { "type": "String" }
-    }
-  },
-  "providerLocalDownloadNow": "Download now",
-  "providerLocalFailed": "The download failed: {message}",
-  "@providerLocalFailed": {
-    "placeholders": {
-      "message": { "type": "String" }
-    }
-  },
-  "providerLocalRetry": "Try again",
-  "providerLocalUnsupported": "This server cannot run it: {reason}",
-  "@providerLocalUnsupported": {
-    "placeholders": {
-      "reason": { "type": "String" }
-    }
-  },
-  "providerLocalLicense": "License: {license}",
-  "@providerLocalLicense": {
-    "placeholders": {
-      "license": { "type": "String" }
-    }
-  },
-  "providerLocalLanguages": "Reads {languages}. Leave the language empty to detect it.",
-  "@providerLocalLanguages": {
-    "placeholders": {
-      "languages": { "type": "String" }
-    }
-  },
-  "providerLocalSpeechNote": "Recordings are transcribed on this server and never leave it. Fast and free to run, but it reads fewer languages than hosted services.",
-  "providerLocalLlmNote": "A small model: memories and answers will be simpler than with a hosted model. It frees its memory when it has been idle for a while and loads again when needed.",
   "providerResponseFormatLabel": "Response format",
   "providerSkipThinking": "Skip the model’s thinking step",
   "providerSkipThinkingHelp": "Faster, and avoids a reply cut off before it starts.",
@@ -2714,5 +2704,182 @@
   "adminUpdateReload": "Reload",
   "adminUpdateFailedTitle": "The update did not finish",
   "adminSearchUpdates": "Updates",
-  "adminSearchUpdatesKeywords": "update upgrade version channel beta stable github release new aktualisieren"
+  "adminSearchUpdatesKeywords": "update upgrade version channel beta stable github release new aktualisieren",
+  "neoRouterTitle": "NeoRouter",
+  "neoRouterIntro": "Connect NeoRecall to your NeoRouter once, and it can use every model the router offers for summaries and chat, speech to text and search.",
+  "neoRouterConnect": "Connect NeoRouter",
+  "neoRouterConnectBody": "NeoRouter opens in your browser. Approve NeoRecall there and this server receives its own key. The key is never shown in the app.",
+  "neoRouterAddressLabel": "NeoRouter address",
+  "neoRouterContinue": "Continue",
+  "neoRouterWaiting": "Waiting for your approval in NeoRouter. It should show the code {code}.",
+  "@neoRouterWaiting": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterOpenAgain": "Open NeoRouter again",
+  "neoRouterConnected": "NeoRouter is connected.",
+  "neoRouterConnectedTo": "Connected to {address}",
+  "@neoRouterConnectedTo": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterUnreachable": "NeoRouter at {address} cannot be reached right now. Search keeps answering from keywords; summaries and transcription wait and try again.",
+  "@neoRouterUnreachable": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterRoleLlm": "Summaries and chat",
+  "neoRouterRoleTranscription": "Speech to text",
+  "neoRouterRoleEmbeddings": "Search embeddings",
+  "neoRouterModelCount": "{models, plural, =1{1 model} other{{models} models}} and {auto, plural, =1{1 auto model} other{{auto} auto models}} available",
+  "@neoRouterModelCount": {
+    "placeholders": {
+      "models": {
+        "type": "int"
+      },
+      "auto": {
+        "type": "int"
+      }
+    }
+  },
+  "neoRouterNotAllowed": "{count, plural, =1{1 more model is not allowed for this key} other{{count} more models are not allowed for this key}}",
+  "@neoRouterNotAllowed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "neoRouterNoModels": "NeoRouter has no models for this yet.",
+  "neoRouterRoleFailed": "NeoRouter refused this kind of work: {reason}",
+  "@neoRouterRoleFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterEmbeddingsNote": "Changing this rebuilds the search index in the background.",
+  "neoRouterDisconnect": "Disconnect",
+  "neoRouterDisconnectTitle": "Disconnect NeoRouter?",
+  "neoRouterDisconnectBody": "NeoRecall forgets the key and goes back to the services in the server's own configuration.",
+  "neoRouterSignInFailed": "Connecting to NeoRouter failed: {reason}",
+  "@neoRouterSignInFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "neoRouterSignInTimedOut": "NeoRouter was not approved in time. Start again.",
+  "serviceEmailTitle": "Email",
+  "serviceEmailIntro": "Password resets and email confirmations are sent this way.",
+  "serviceEmailSendWith": "Send service email with",
+  "serviceEmailServerSettings": "Server settings (SMTP from the environment)",
+  "serviceEmailUnavailableMailbox": "A mailbox NeoRouter no longer allows",
+  "serviceEmailNoMailbox": "To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.",
+  "serviceEmailSaved": "Service email setting saved.",
+  "serviceEmailSendTest": "Send test email",
+  "serviceEmailTestSent": "Test email sent to {address}.",
+  "@serviceEmailTestSent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "authForgotPassword": "Forgot password?",
+  "authResetTitle": "Reset password",
+  "authResetDescription": "Enter your username or account email. A reset link is sent to the email on the account.",
+  "authResetAccountLabel": "Username or email",
+  "authResetAccountMissing": "Enter your username or email.",
+  "authResetSubmit": "Send link",
+  "authResetSent": "If that account has an email address, a reset link is on its way.",
+  "qrSignInWaiting": "Approve the sign-in on {device}.",
+  "@qrSignInWaiting": {"placeholders": {"device": {"type": "String"}}},
+  "qrSignInNewCode": "New code",
+  "qrSignInDeclined": "The sign-in was declined on the phone.",
+  "qrSignInUnavailable": "The server sent no usable sign-in code.",
+  "qrApproveEyebrow": "QR SIGN-IN",
+  "qrApproveCardTitle": "Sign in another device",
+  "qrApproveCardDescription": "Scan the QR code on the sign-in screen of a computer or browser to sign it in to your account.",
+  "qrApproveScanAction": "Scan QR code",
+  "qrApproveDialogTitle": "Approve this sign-in?",
+  "qrApproveRequestedAt": "Requested at {time}",
+  "@qrApproveRequestedAt": {"placeholders": {"time": {"type": "String"}}},
+  "qrApproveWarning": "This device gets full access to your account. Approve only a code you opened yourself.",
+  "qrApproveAction": "Approve",
+  "qrApproveDecline": "Decline",
+  "qrApproveDone": "The other device is signing in.",
+  "qrScanTitle": "Scan QR code",
+  "qrScanPrimeTitle": "Camera access",
+  "qrScanPrimeBody": "NeoRecall uses the camera only to read the sign-in code. Nothing is recorded.",
+  "qrScanPrimeAllow": "Open camera",
+  "qrScanHint": "Point the camera at the code on the sign-in screen.",
+  "qrScanWrongCode": "That is not a NeoRecall sign-in code.",
+  "qrScanDeniedTitle": "Camera access is off",
+  "qrScanDeniedBodyIos": "Allow camera access for NeoRecall in Settings.",
+  "qrScanDeniedBodyAndroid": "Allow camera access in Android settings: Apps, NeoRecall, Permissions.",
+  "qrScanOpenSettings": "Open Settings",
+  "qrScanFailedTitle": "The camera could not start",
+  "qrScanFailedBody": "Close other apps that use the camera and try again.",
+  "authSignInHeading": "Sign in to NeoRecall",
+  "authSignInWithPhoneSubtitle": "Scan with your phone or use your password.",
+  "authOrUsePassword": "or use your password",
+  "authUsernameOrEmailLabel": "Username or email",
+  "authSigningInTo": "Signing in to {host}",
+  "@authSigningInTo": {"placeholders": {"host": {"type": "String"}}},
+  "authChangeServer": "Change server",
+  "authForgotAskAdmin": "Forgot your password? Ask your server administrator.",
+  "qrScanOnPhoneTitle": "Scan with NeoRecall on your phone",
+  "qrScanOnPhoneInstructions": "On a signed-in phone, open Settings › Security, tap Scan QR code and approve the sign-in.",
+  "qrRefreshesIn": "Refreshes in {seconds} s",
+  "@qrRefreshesIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "qrWaitingForCode": "Waiting for a code",
+  "qrShowCode": "Show QR code",
+  "securityExportConfirmTitle": "Download a copy of your data",
+  "securitySessionsEyebrow": "SIGNED-IN DEVICES",
+  "securitySessionsDescription": "Every app and browser signed in to this account.",
+  "securitySessionsCurrent": "This device",
+  "securitySessionsRevoke": "Sign out",
+  "securitySessionsSignOutEverywhere": "Sign out everywhere",
+  "securitySessionsEmpty": "No devices are signed in.",
+  "securitySessionsUnknownDevice": "Unknown device",
+  "securitySessionsSince": "Signed in {date}",
+  "@securitySessionsSince": {"placeholders": {"date": {"type": "String"}}},
+  "securitySessionsConfirmTitle": "Sign out everywhere?",
+  "securitySessionsConfirmBody": "Every device, this one included, is signed out and has to sign in again.",
+  "securityEmailEyebrow": "EMAIL",
+  "securityEmailNone": "No email address",
+  "securityEmailUnconfirmed": "Not confirmed yet",
+  "securityEmailPending": "Waiting for confirmation: {email}",
+  "@securityEmailPending": {"placeholders": {"email": {"type": "String"}}},
+  "securityEmailChange": "Change email",
+  "securityEmailResend": "Send the link again",
+  "securityEmailNewTitle": "New email address",
+  "securityEmailNewMessage": "A confirmation link goes to the new address. The current one stays until that link is opened.",
+  "securityEmailConfirmMessage": "Change the account email to {email}.",
+  "@securityEmailConfirmMessage": {"placeholders": {"email": {"type": "String"}}},
+  "securityEmailSent": "Confirmation link sent to {email}.",
+  "@securityEmailSent": {"placeholders": {"email": {"type": "String"}}},
+  "securityEmailChanged": "The account email is now {email}.",
+  "@securityEmailChanged": {"placeholders": {"email": {"type": "String"}}},
+  "adminDelete": "Delete",
+  "adminDeleteTitle": "Delete {username}?",
+  "@adminDeleteTitle": {"placeholders": {"username": {"type": "String"}}},
+  "adminDeleteBody": "This permanently deletes {username} with every recording, transcript, memory, file and signed-in session. It cannot be undone.",
+  "@adminDeleteBody": {"placeholders": {"username": {"type": "String"}}},
+  "adminDeletedNotice": "{username} was deleted.",
+  "@adminDeletedNotice": {"placeholders": {"username": {"type": "String"}}},
+  "adminCannotDeleteSelf": "Delete your own account from Settings › Security.",
+  "adminCannotDeleteAdmin": "Revoke admin first with “neorecall admin revoke <username>”."
 }

@@ -4,13 +4,25 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show
+        NeoAccountApi,
+        NeoAuthClient,
+        NeoQrPolling,
+        QrChallengeAction,
+        encodeNeoThemeMode,
+        parseNeoThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import 'l10n/gen/app_l10n.dart';
 import 'src/api_client.dart';
+import 'src/settings/account_transport.dart';
+import 'src/auth/auth_transport.dart';
+import 'src/auth/qr_login.dart';
 import 'src/auth/webauthn_client.dart';
 import 'src/background/background_capture_service.dart';
 import 'src/capture/capture_defaults.dart';
@@ -50,7 +62,6 @@ import 'src/sync/pending_audio_preview.dart';
 import 'src/background/home_widget_publisher.dart';
 import 'src/sync/processing_status.dart';
 import 'src/sync/storage_capacity_error.dart';
-import 'src/settings/account_export_save.dart';
 import 'src/settings/usage_section.dart';
 import 'src/sync/retained_audio_store.dart';
 import 'src/sync/sync_coordinator.dart';
@@ -60,6 +71,7 @@ import 'src/watch/watch_digest.dart';
 import 'src/watch/watch_digest_publisher.dart';
 
 part 'src/controller/auth_controller.dart';
+part 'src/controller/sign_in_controller.dart';
 part 'src/controller/ask_controller.dart';
 part 'src/controller/diagnostics_controller.dart';
 part 'src/controller/device_sync_controller.dart';
@@ -115,6 +127,7 @@ bool canRestoreSessionForBackend({
 class NeoRecallController extends ChangeNotifier
     with
         AuthController,
+        SignInController,
         AskController,
         DeviceSyncController,
         DiagnosticsController,
@@ -1022,13 +1035,27 @@ class NeoRecallController extends ChangeNotifier
   @override
   AppL10n get strings => lookupAppL10n(language.locale);
 
-  /// Reads the stored language, or picks one from the device on first launch.
+  ThemeMode themeMode = ThemeMode.system;
+
+  static const String _themeModeKey = 'appThemeMode';
+
+  /// Switches the interface theme (system / light / dark) and persists it.
+  Future<void> setThemeMode(ThemeMode value) async {
+    if (themeMode == value) return;
+    themeMode = value;
+    notifyListeners();
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString(_themeModeKey, encodeNeoThemeMode(value));
+  }
+
+  /// Reads the stored language and theme mode, or picks defaults on first launch.
   ///
   /// Detection happens exactly once and is then written down, so that a person
   /// who chose English on a German phone still gets English after an update
   /// changes what the platform reports.
   Future<void> _loadLanguage() async {
     _preferences ??= await SharedPreferences.getInstance();
+    themeMode = parseNeoThemeMode(_preferences!.getString(_themeModeKey));
     final stored = AppLanguage.fromCode(_preferences!.getString(_languageKey));
     if (stored != null) {
       language = stored;
@@ -1173,6 +1200,7 @@ class NeoRecallController extends ChangeNotifier
           final payload = await api.request('GET', '/api/v1/auth/me') as Map;
           final user = payload['user'] as Map;
           accountId = user['id'] as String;
+          _rememberBrowserSession();
           username = user['username'] as String;
           isAdmin = user['role'] == 'admin';
           await _preferences!.setBool('isAdmin', isAdmin);
@@ -1560,6 +1588,10 @@ class NeoRecallController extends ChangeNotifier
       }
       _preferences ??= await SharedPreferences.getInstance();
       await _preferences!.setString('backendUrl', normalized);
+      // A code and the sign-in options belong to the server that issued them.
+      _resetQrLogin();
+      passwordResetAvailable = false;
+      registrationOpen = true;
       return true;
     } on ApiException catch (exception) {
       api.baseUrl = previous;
@@ -1579,10 +1611,12 @@ class NeoRecallController extends ChangeNotifier
   Future<void> _acceptSession(Map payload) async {
     final session = payload['session'] as Map;
     final user = payload['user'] as Map;
+    _resetQrLogin();
     api.token = session['token'] as String;
     accountId = user['id'] as String;
     username = user['username'] as String;
     adoptSignedInRole(user['role']);
+    _rememberBrowserSession();
     await api.discoverServerCapabilities();
     await _loadCachedSettings(accountId);
     sync.pump.accountId = accountId;
@@ -1609,6 +1643,18 @@ class NeoRecallController extends ChangeNotifier
     }
   }
 
+  /// The web client this server serves itself, on the same origin.
+  bool get _servesThisBrowser => kIsWeb && api.baseUrl.isEmpty;
+
+  /// Signed-in visitors of the landing page go straight to the app; the server
+  /// learns this browser's session through a cookie only the landing page reads.
+  void _rememberBrowserSession() {
+    if (!_servesThisBrowser) return;
+    unawaited(
+      api.request('PUT', '/api/v1/auth/browser-session').catchError((_) {}),
+    );
+  }
+
   Future<void> logout() async {
     final signingOutAccountId = accountId;
     _cancelMobileCaptureRecovery();
@@ -1625,6 +1671,11 @@ class NeoRecallController extends ChangeNotifier
     try {
       await api.request('POST', '/api/v1/auth/logout');
     } catch (_) {}
+    if (_servesThisBrowser) {
+      unawaited(
+        api.request('DELETE', '/api/v1/auth/browser-session').catchError((_) {}),
+      );
+    }
     _stopForegroundRefresh();
     sync.pump.accountId = null;
     api.token = null;
@@ -1648,35 +1699,27 @@ class NeoRecallController extends ChangeNotifier
     notifyListeners();
   }
 
-  /// Deletes the account on the server, then erases everything this device
-  /// still holds for it.
+  /// The shared account routes (export, deletion, email, sessions) over this
+  /// client's session.
+  NeoAccountApi get accountApi => NeoAccountApi(
+    RecallAccountTransport(api),
+    routes: recallAccountRoutes,
+    fields: recallAccountFields,
+  );
+
+  /// Erases everything this device still holds for an account the server
+  /// has just deleted, then signs out.
   ///
-  /// Order matters. The server call goes first because it is the one that can
-  /// fail — on a wrong password, a missing code, or no network — and a local
-  /// wipe before a failed request would destroy recordings that still exist and
-  /// still belong to a live account. Once the server has cascaded, the local
-  /// spool is the only remaining copy of anything, so it is cleared
-  /// unconditionally: a failure to erase one file must not leave the user
-  /// signed in to an account that no longer exists.
-  ///
-  /// Returns null on success, or a message to show inside the confirmation
-  /// dialog. This one does not use [_run]: its errors belong in the dialog the
-  /// user is looking at, not in a snackbar behind it.
-  Future<String?> deleteAccount({
-    required String password,
-    String? twoFactorCode,
-  }) async {
+  /// The server call came first because it is the one that can fail — on a
+  /// wrong password, a missing code, or no network — and a local wipe before a
+  /// failed request would destroy recordings that still belong to a live
+  /// account. Once the server has cascaded, the local spool is the only
+  /// remaining copy of anything, so it is cleared unconditionally: a failure to
+  /// erase one file must not leave the user signed in to an account that no
+  /// longer exists.
+  Future<void> forgetDeletedAccount() async {
     try {
       if (isRecording) await stopRecording();
-      await api.request(
-        'DELETE',
-        '/api/v1/auth/account',
-        body: {'password': password, 'twoFactorCode': ?twoFactorCode},
-      );
-    } catch (e) {
-      return _readableError(e);
-    }
-    try {
       await store.purgeAll();
       if (accountId != null) await retainedAudio.purgeAccount(accountId!);
     } catch (_) {
@@ -1685,47 +1728,13 @@ class NeoRecallController extends ChangeNotifier
     }
     await ClientDiagnosticLog.instance.clear();
     await logout();
-    return null;
-  }
-
-  /// Downloads a zip of this account's readable data and offers a save location.
-  ///
-  /// Returns the chosen path or file name, or null when the person cancelled
-  /// or the request failed. Failures set [error] the usual way.
-  Future<String?> downloadAccountExport() async {
-    loading = true;
-    error = null;
-    notifyListeners();
-    try {
-      final bytes = await api.downloadAccountExport();
-      final stamp = DateTime.now().toUtc().toIso8601String().substring(0, 10);
-      final safeName = (username ?? 'account').replaceAll(
-        RegExp(r'[^A-Za-z0-9._-]'),
-        '_',
-      );
-      final saved = await saveAccountExport(
-        bytes,
-        'neorecall-$safeName-$stamp.zip',
-      );
-      return saved;
-    } on ApiException catch (exception) {
-      error = exception.message;
-      return null;
-    } catch (exception) {
-      error = exception.toString();
-      return null;
-    } finally {
-      loading = false;
-      notifyListeners();
-    }
   }
 
   /// Erases everything this account has recorded, keeping the account itself.
   ///
-  /// Same shape as [deleteAccount] — errors are returned for the dialog rather
-  /// than raised into a snackbar behind it — but the session survives, so the
-  /// local spool and the in-memory library are cleared and reloaded instead of
-  /// being thrown away with the sign-in.
+  /// Errors are returned for the confirmation dialog rather than raised into a
+  /// snackbar behind it. The session survives, so the local spool and the
+  /// in-memory library are cleared and reloaded.
   Future<String?> eraseContent({
     required String password,
     String? twoFactorCode,
@@ -1738,7 +1747,7 @@ class NeoRecallController extends ChangeNotifier
         body: {'password': password, 'twoFactorCode': ?twoFactorCode},
       );
     } catch (e) {
-      return _readableError(e);
+      return describeAccountError(e);
     }
     try {
       await store.purgeAll();
@@ -3897,6 +3906,7 @@ class NeoRecallController extends ChangeNotifier
     sync.close();
     disposeRecordingContext();
     disposeCloud();
+    disposeSignIn();
     recorder.dispose();
     if (recorder is! MobileRecallRecorder) {
       unawaited(_disposeExternalDeviceRuntime());

@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoUpdateBanner, NeoUpdateController;
 
 import 'main_controller.dart';
 import 'main_provider_setup.dart';
@@ -8,9 +11,13 @@ import 'main_theme.dart';
 import 'l10n/gen/app_l10n.dart';
 import 'src/admin/admin_activity_sections.dart';
 import 'src/admin/admin_backups_section.dart';
+import 'src/admin/admin_neorouter_card.dart';
+import 'src/admin/admin_neorouter_client.dart';
+import 'src/admin/admin_service_email_card.dart';
 import 'src/admin/admin_client.dart';
 import 'src/admin/admin_overview_section.dart';
 import 'src/admin/admin_update.dart';
+import 'src/admin/page_reload.dart';
 import 'src/admin/admin_processing_section.dart';
 import 'src/admin/admin_provider_client.dart';
 import 'src/admin/admin_users_section.dart';
@@ -223,6 +230,9 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen> {
+  /// Bumped when the NeoRouter connection changes what the providers use.
+  int _providersRevision = 0;
+
   final TextEditingController _search = TextEditingController();
 
   /// Card to bring into view after opening a search result.
@@ -234,7 +244,9 @@ class _AdminScreenState extends State<AdminScreen> {
 
   NeoRecallController get controller => widget.controller;
 
-  late final UpdateWatcher _updates = UpdateWatcher(controller.api);
+  late final NeoUpdateController _updates = adminUpdateController(
+    controller.api,
+  );
 
   @override
   void initState() {
@@ -294,7 +306,15 @@ class _AdminScreenState extends State<AdminScreen> {
                   title: strings.adminTitle,
                   description: strings.adminDescription,
                 ),
-                UpdateBanner(watcher: _updates),
+                NeoUpdateBanner(
+                  palette: neoRecallPaletteOf(context),
+                  controller: _updates,
+                  strings: adminUpdateStrings(
+                    strings,
+                    (time) => adminDate(context, time),
+                  ),
+                  onReload: kIsWeb ? reloadPage : null,
+                ),
                 _searchField(strings),
                 const SizedBox(height: 14),
                 if (searching)
@@ -421,13 +441,36 @@ class _AdminScreenState extends State<AdminScreen> {
         client: client,
         onChanged: _refreshAttention,
       ),
-      AdminArea.providers => AdminCard(
-        id: 'providers',
-        eyebrow: strings.adminServices,
-        child: ProviderSetupPanel(
-          client: AdminProviderClient(controller.api),
-          onAccessRevoked: controller.adminAccessRevoked,
-        ),
+      AdminArea.providers => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AdminCard(
+            id: 'neorouter',
+            eyebrow: strings.neoRouterTitle,
+            child: AdminNeoRouterCard(
+              controller: controller,
+              client: AdminNeoRouterClient(controller.api),
+              // What the providers below are pointed at just changed.
+              onChanged: () => setState(() => _providersRevision++),
+            ),
+          ),
+          // Appears only while NeoRouter is connected; brings its own spacing.
+          AdminServiceEmailCard(
+            key: ValueKey<int>(_providersRevision),
+            controller: controller,
+            client: AdminNeoRouterClient(controller.api),
+          ),
+          const SizedBox(height: 14),
+          AdminCard(
+            id: 'providers',
+            eyebrow: strings.adminServices,
+            child: ProviderSetupPanel(
+              key: ValueKey<int>(_providersRevision),
+              client: AdminProviderClient(controller.api),
+              onAccessRevoked: controller.adminAccessRevoked,
+            ),
+          ),
+        ],
       ),
       AdminArea.processing => AdminProcessingSection(
         controller: controller,

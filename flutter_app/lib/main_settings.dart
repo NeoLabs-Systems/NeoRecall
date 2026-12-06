@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSettingsLayout;
 
 import 'main_controller.dart';
 import 'main_devices.dart';
@@ -359,85 +360,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final query = _search.text.trim();
     final section = _section;
 
-    if (compact && (section == null || query.isNotEmpty)) {
-      return Padding(
-        padding: padding,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            ScreenHeader(title: strings.settingsTitle),
-            Expanded(
-              child: SettingsNavigation(
-                selected: null,
-                compact: true,
-                onSelected: _select,
-                searchController: _search,
-                onSearchChanged: () => setState(() {}),
-                watchSupported: watchSupported,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (compact) {
-      // On a phone a page sits on top of the list: back returns to it.
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _showList();
-        },
-        child: Padding(
-          padding: padding.copyWith(top: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _showList,
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
-                  label: Text(strings.settingsTitle),
-                ),
-              ),
-              _pageHeader(section!, compact: true),
-              Expanded(child: _content(section)),
-            ],
+    final shown = section ?? SettingsSection.general;
+    final navigation = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ScreenHeader(title: strings.settingsTitle),
+        Expanded(
+          child: SettingsNavigation(
+            selected: !compact && query.isEmpty ? shown : null,
+            compact: compact,
+            onSelected: _select,
+            searchController: _search,
+            onSearchChanged: () => setState(() {}),
+            watchSupported: watchSupported,
           ),
         ),
-      );
-    }
+      ],
+    );
 
-    final shown = section ?? SettingsSection.general;
-    return Padding(
-      padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(
-            width: 240,
+    final Widget detailContent = compact
+        ? PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) _showList();
+            },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                ScreenHeader(title: strings.settingsTitle),
-                Expanded(
-                  child: SettingsNavigation(
-                    selected: query.isEmpty ? shown : null,
-                    compact: false,
-                    onSelected: _select,
-                    searchController: _search,
-                    onSearchChanged: () => setState(() {}),
-                    watchSupported: watchSupported,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _showList,
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
+                    label: Text(strings.settingsTitle),
                   ),
                 ),
+                _pageHeader(shown, compact: true),
+                Expanded(child: _content(shown)),
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.xl),
-          // Capped, not stretched: a settings row spanning a 2000px window is
-          // unreadable.
-          Expanded(
+          )
+        : Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.xl),
             child: Align(
               alignment: Alignment.topLeft,
               child: ConstrainedBox(
@@ -461,8 +425,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
               ),
             ),
-          ),
-        ],
+          );
+
+    return Padding(
+      padding: compact && !(section == null || query.isNotEmpty)
+          ? padding.copyWith(top: 8)
+          : padding,
+      child: NeoSettingsLayout(
+        breakpoint: AppBreakpoints.rail,
+        railWidth: 240,
+        railColor: Colors.transparent,
+        borderColor: Colors.transparent,
+        showNavigationOnCompact: section == null || query.isNotEmpty,
+        navigation: navigation,
+        content: detailContent,
       ),
     );
   }
@@ -582,7 +558,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final palette = neoRecallPaletteOf(context);
     final strings = AppL10n.of(context);
     return _sectionList(<Widget>[
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionGeneral,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,6 +617,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
               onChanged: _changingLanguage ? null : _setLanguage,
             ),
+            const SizedBox(height: 22),
+            Text(
+              'Appearance',
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<ThemeMode>(
+              segments: const <ButtonSegment<ThemeMode>>[
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.system,
+                  label: Text('System'),
+                  icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.light,
+                  label: Text('Light'),
+                  icon: Icon(Icons.light_mode_outlined, size: 16),
+                ),
+                ButtonSegment<ThemeMode>(
+                  value: ThemeMode.dark,
+                  label: Text('Dark'),
+                  icon: Icon(Icons.dark_mode_outlined, size: 16),
+                ),
+              ],
+              selected: <ThemeMode>{widget.controller.themeMode},
+              onSelectionChanged: (Set<ThemeMode> selection) {
+                if (selection.isNotEmpty) {
+                  unawaited(widget.controller.setThemeMode(selection.first));
+                }
+              },
+            ),
           ],
         ),
       ),
@@ -678,7 +689,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final minimum = (current['chunkMinMs'] as int) / 1000;
     final maximum = (current['chunkMaxMs'] as int) / 1000;
     return _sectionList(<Widget>[
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionAlwaysOn,
         child: Column(
           children: <Widget>[
@@ -752,7 +763,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionRecording,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -804,7 +815,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionTranscription,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -869,7 +880,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionRecordingContext,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -994,7 +1005,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final chosenHours = (chosen / hour).round().clamp(floorHours, 24);
 
     return _sectionList(<Widget>[
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionMemory,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1112,7 +1123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icons.auto_awesome_outlined,
         message: strings.settingsInstructionsIntro,
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionEverywhere,
         child: _instructionField(
           key: 'instructionsGlobal',
@@ -1122,7 +1133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           helper: strings.settingsInstructionsGlobalHelper,
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionMemories,
         child: _instructionField(
           key: 'instructionsMemories',
@@ -1132,7 +1143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           helper: strings.settingsInstructionsMemoriesHelper,
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionSummaries,
         child: _instructionField(
           key: 'instructionsSummaries',
@@ -1142,7 +1153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           helper: strings.settingsInstructionsSummariesHelper,
         ),
       ),
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionAsk,
         child: _instructionField(
           key: 'instructionsAsk',
@@ -1167,7 +1178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // when unavailable these switches are shown off instead of left to flip.
     final available = current['speakerIdentityAvailable'] as bool? ?? true;
     return _sectionList(<Widget>[
-      SectionCard(
+      SettingsCard(
         eyebrow: strings.settingsSectionSpeakers,
         child: Column(
           children: <Widget>[

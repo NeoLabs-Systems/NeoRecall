@@ -7,6 +7,10 @@ environment:
   sdk: '>=3.9.0 <4.0.0'
 
 dependencies:
+  neolabs_flutter:
+    git:
+      url: https://github.com/NeoLabs-Systems/neolabs-flutter.git
+      ref: 6d2043ed944c2ec3eb833f3d8c584ea2118dcef1
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -38,6 +42,7 @@ dependencies:
   uuid: ^4.5.1
   window_manager: ^0.5.1
   launch_at_startup: ^0.5.1
+  mobile_scanner: 7.2.0
   opus_codec: ^3.0.5
   opus_codec_dart: ^3.0.5
   permission_handler: ^12.0.0+1
@@ -65,6 +70,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # opus_codec_macos ships a CocoaPods vendored xcframework whose SPM target
+  # fails Xcode binary-artifact resolution under Flutter 3.47+ defaults.
+  config:
+    enable-swift-package-manager: false
   # Generates AppL10n from lib/l10n/*.arb (see l10n.yaml) on pub get and build.
   generate: true
   assets:

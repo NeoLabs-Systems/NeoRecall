@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSettingsGroup;
 
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -58,7 +59,9 @@ class AppPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: bordered ? Border.all(color: palette.border) : null,
       ),
-      child: child,
+      // List tiles and ink inside paint on the nearest Material, which this
+      // box's color would otherwise hide.
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }
@@ -631,6 +634,30 @@ class MetaPill extends StatelessWidget {
   }
 }
 
+/// A block of Settings or Admin: the shared heading over a card.
+class SettingsCard extends StatelessWidget {
+  const SettingsCard({
+    super.key,
+    required this.eyebrow,
+    required this.child,
+    this.trailing,
+  });
+  final String eyebrow;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => NeoSettingsGroup(
+    palette: neoRecallPaletteOf(context),
+    title: eyebrow,
+    trailing: trailing,
+    gap: AppSpacing.sm,
+    children: <Widget>[
+      Padding(padding: const EdgeInsets.all(AppSpacing.md + 2), child: child),
+    ],
+  );
+}
+
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -657,7 +684,7 @@ class SectionCard extends StatelessWidget {
                   style: sectionEyebrowStyle(palette),
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 14),

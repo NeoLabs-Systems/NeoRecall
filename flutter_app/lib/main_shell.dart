@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSidebarButton;
 
 import 'main_admin.dart';
 import 'main_controller.dart';
@@ -157,21 +159,79 @@ class _TabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = neoRecallPaletteOf(context);
-    return DecoratedBox(
+    final l10n = AppL10n.of(context);
+    final destinations = neoRecallTabDestinationsFor(controller);
+    final selectedIndex = neoRecallTabIndex(controller);
+    return Container(
       decoration: BoxDecoration(
+        color: palette.bgPrimary,
         border: Border(top: BorderSide(color: palette.border)),
       ),
-      child: NavigationBar(
-        selectedIndex: neoRecallTabIndex(controller),
-        onDestinationSelected: (index) =>
-            neoRecallTabDestinationsFor(controller)[index].select(controller),
-        destinations: <Widget>[
-          for (final destination in neoRecallTabDestinationsFor(controller))
-            NavigationDestination(
-              icon: Icon(destination.icon),
-              label: destination.label(AppL10n.of(context)),
-            ),
-        ],
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+          child: Row(
+            children: <Widget>[
+              for (var i = 0; i < destinations.length; i++)
+                Expanded(
+                  child: _Tab(
+                    icon: destinations[i].icon,
+                    label: destinations[i].label(l10n),
+                    active: i == selectedIndex,
+                    onTap: () => destinations[i].select(controller),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = neoRecallPaletteOf(context);
+    final color = active ? palette.accent : palette.textMuted;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 21, color: color),
+              const SizedBox(height: 5),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.geist(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -384,7 +444,7 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-class _SidebarButton extends StatefulWidget {
+class _SidebarButton extends StatelessWidget {
   const _SidebarButton({
     required this.selected,
     required this.icon,
@@ -402,72 +462,17 @@ class _SidebarButton extends StatefulWidget {
   final bool compact;
 
   @override
-  State<_SidebarButton> createState() => _SidebarButtonState();
-}
-
-class _SidebarButtonState extends State<_SidebarButton> {
-  bool hovering = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRecallPaletteOf(context);
-    final radius = BorderRadius.circular(AppRadius.tag);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: MouseRegion(
-        onEnter: (_) => setState(() => hovering = true),
-        onExit: (_) => setState(() => hovering = false),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: widget.onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: widget.compact ? 7 : 9,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                color: widget.selected
-                    ? palette.accentMuted
-                    : hovering
-                    ? palette.bgTertiary
-                    : Colors.transparent,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    widget.icon,
-                    size: widget.compact ? 16 : 19,
-                    color: widget.selected ? palette.accent : palette.textMuted,
-                  ),
-                  SizedBox(width: widget.compact ? 9 : 11),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: widget.selected
-                            ? palette.textPrimary
-                            : palette.textSecondary,
-                        fontSize: widget.compact ? 13 : 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (widget.trailing != null) widget.trailing!,
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NeoSidebarButton(
+    palette: neoRecallPaletteOf(context),
+    label: label,
+    icon: icon,
+    active: selected,
+    iconSize: compact ? 16 : 19,
+    fontSize: compact ? 13 : 13.5,
+    compact: compact,
+    trailing: trailing,
+    onTap: onTap,
+  );
 }
 
 /// Persistent, cross-screen status strip: offline, background-capture risk,
