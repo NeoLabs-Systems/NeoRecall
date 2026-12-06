@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSensitiveBlur;
 
 import '../../main_controller.dart';
 import '../../main_shared.dart';
@@ -207,12 +208,21 @@ class _CloudBackupSectionCardState extends State<CloudBackupSectionCard> {
     final error = status['lastError'] as String?;
     final name = _providerName(l10n, ctrl.cloudProvider);
     final quota = _quotaLine(l10n, status['quota']);
+    final baseUrl = '${status['baseUrl'] ?? ''}'.trim();
+    final headerStyle = TextStyle(color: palette.textPrimary, height: 1.4);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          '$name · ${status['username'] ?? ''} · ${status['baseUrl'] ?? ''}',
-          style: TextStyle(color: palette.textPrimary, height: 1.4),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(
+              '$name · ${status['username'] ?? ''}${baseUrl.isNotEmpty ? ' · ' : ''}',
+              style: headerStyle,
+            ),
+            if (baseUrl.isNotEmpty)
+              NeoSensitiveBlur(child: Text(baseUrl, style: headerStyle)),
+          ],
         ),
         const SizedBox(height: 6),
         if (quota != null)

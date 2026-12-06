@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoConfirmIdentityDialog;
+    show NeoConfirmIdentityDialog, NeoSensitiveBlur;
 
 import '../../l10n/gen/app_l10n.dart';
 import '../../main_controller.dart';
@@ -147,17 +147,23 @@ class _AccountEmailCardState extends State<AccountEmailCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          email ?? strings.securityEmailNone,
-          style: TextStyle(
-            color: palette.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
+        NeoSensitiveBlur(
+          enabled: email != null && email.isNotEmpty,
+          child: Text(
+            email ?? strings.securityEmailNone,
+            style: TextStyle(
+              color: palette.textPrimary,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         if (status != null) ...<Widget>[
           const SizedBox(height: 6),
-          Text(status, style: TextStyle(color: palette.textSecondary)),
+          NeoSensitiveBlur(
+            enabled: pending != null && pending.isNotEmpty,
+            child: Text(status, style: TextStyle(color: palette.textSecondary)),
+          ),
         ],
         if (error != null) ...<Widget>[
           const SizedBox(height: 6),

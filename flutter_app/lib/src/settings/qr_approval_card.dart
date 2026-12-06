@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSensitiveBlur;
 
 import '../../l10n/gen/app_l10n.dart';
 import '../../main_controller.dart';
@@ -99,9 +100,11 @@ class _QrApprovalDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppL10n.of(context);
     final requestedAt = preview.requestedAt;
+    final ipAddress = preview.ipAddress;
+    final hasIp = ipAddress != null && ipAddress.isNotEmpty;
     final location = <String>[
       preview.locationLabel,
-      preview.ipAddress ?? '',
+      ipAddress ?? '',
     ].where((part) => part.isNotEmpty).join(' · ');
     return AlertDialog(
       title: Text(strings.qrApproveDialogTitle),
@@ -113,7 +116,8 @@ class _QrApprovalDialog extends StatelessWidget {
             preview.deviceLabel,
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          if (location.isNotEmpty) Text(location),
+          if (location.isNotEmpty)
+            NeoSensitiveBlur(enabled: hasIp, child: Text(location)),
           if (requestedAt != null)
             Text(
               strings.qrApproveRequestedAt(
