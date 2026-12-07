@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -75,6 +76,76 @@ func (e *Engine) userSettings(ctx context.Context, userID string) UserSettingsSn
 	return out
 }
 
+// normalizeSectionsByStream aligns merged conversation sections with each
+// recording stream's chronological (StartedAt, EndedAt, ID) segment order so
+// overlapping provisional conversations or cross-window merges always produce
+// contiguous, chronological, gap-free sections.
+func normalizeSectionsByStream(sections []ConversationSection, conversations []InputConversation) []ConversationSection {
+	if len(sections) == 0 || len(conversations) == 0 {
+		return sections
+	}
+	streams := make(map[string][]InputSegment)
+	var streamOrder []string
+	for _, conv := range conversations {
+		sid := conv.ID
+		if conv.SessionID != nil && *conv.SessionID != "" {
+			sid = *conv.SessionID
+		}
+		if _, ok := streams[sid]; !ok {
+			streamOrder = append(streamOrder, sid)
+		}
+		streams[sid] = append(streams[sid], conv.Segments...)
+	}
+	for _, sid := range streamOrder {
+		segs := streams[sid]
+		sort.Slice(segs, func(i, j int) bool {
+			if segs[i].StartedAt != segs[j].StartedAt {
+				return segs[i].StartedAt < segs[j].StartedAt
+			}
+			if segs[i].EndedAt != segs[j].EndedAt {
+				return segs[i].EndedAt < segs[j].EndedAt
+			}
+			return segs[i].ID < segs[j].ID
+		})
+	}
+
+	var out []ConversationSection
+	for _, sid := range streamOrder {
+		segs := streams[sid]
+		if len(segs) == 0 {
+			continue
+		}
+		inStream := make(map[string]bool, len(segs))
+		segIDs := make([]string, len(segs))
+		for i, s := range segs {
+			inStream[s.ID] = true
+			segIDs[i] = s.ID
+		}
+		var streamSecs []ConversationSection
+		for _, sec := range sections {
+			var kept []string
+			for _, id := range sec.SourceSegmentIDs {
+				if inStream[id] {
+					kept = append(kept, id)
+				}
+			}
+			if len(kept) > 0 {
+				cp := sec
+				cp.SourceSegmentIDs = kept
+				streamSecs = append(streamSecs, cp)
+			}
+		}
+		if len(streamSecs) == 0 {
+			cp := sections[0]
+			cp.SourceSegmentIDs = segIDs
+			out = append(out, cp)
+			continue
+		}
+		out = append(out, completeCoverage(streamSecs, segIDs)...)
+	}
+	return out
+}
+
 func (e *Engine) ownerInstructions(ctx context.Context, userID, area string, msgs []Message) []Message {
 	st := e.userSettings(ctx, userID)
 	return WithInstructions(WithOutputLanguage(msgs, st.Language), st, area)
@@ -128,7 +199,7 @@ func completeCoverage(sections []ConversationSection, segIDs []string) []Convers
 	firstOwner := 0
 	foundFirst := false
 	for i, id := range segIDs {
-		if idx, ok := owner[id]; ok {
+		if idx, ok := owner[id]; ok && idx >= running {
 			running = idx
 			if !foundFirst {
 				firstOwner = idx
@@ -362,6 +433,7 @@ func (e *Engine) Consolidate(ctx context.Context, userID string, in Consolidatio
 			merged.ConversationSections[i].SourceSegmentIDs[j] = resolveSeg(id)
 		}
 	}
+	merged.ConversationSections = normalizeSectionsByStream(merged.ConversationSections, in.Conversations)
 	for i := range merged.Memories {
 		for j, id := range merged.Memories[i].ContinuesMemoryIDs {
 			merged.Memories[i].ContinuesMemoryIDs[j] = resolveMem(id)

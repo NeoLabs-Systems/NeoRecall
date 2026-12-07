@@ -203,6 +203,7 @@ func (c *ProviderClient) ChatJSON(ctx context.Context, req ChatRequest) (ChatRes
 			eb[k] = v
 		}
 		eb["chat_template_kwargs"] = map[string]any{"enable_thinking": false}
+		eb["reasoning_effort"] = "minimal"
 		resp2, err2 := c.sendOpenAI(ctx, rt, req, eb)
 		if err2 == nil {
 			return resp2, nil
