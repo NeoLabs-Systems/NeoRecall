@@ -61,6 +61,19 @@ class ShareableLine {
   final String? speaker;
 }
 
+/// What a link is made from: one moment, or one memory that may span several.
+class ShareTarget {
+  const ShareTarget.moment(String id) : conversationId = id, memoryId = null;
+  const ShareTarget.memory(String id) : memoryId = id, conversationId = null;
+
+  final String? conversationId;
+  final String? memoryId;
+
+  String get _base => memoryId != null
+      ? '/api/v1/memories/${Uri.encodeComponent(memoryId!)}'
+      : '/api/v1/conversations/${Uri.encodeComponent(conversationId!)}';
+}
+
 /// The sharing endpoints.
 class MomentShareApi {
   MomentShareApi(this.client);
@@ -69,11 +82,29 @@ class MomentShareApi {
 
   String get baseUrl => client.baseUrl;
 
-  Future<List<ShareableLine>> lines(String conversationId) async {
-    final payload = await client.request(
-      'GET',
-      '/api/v1/conversations/${Uri.encodeComponent(conversationId)}/segments',
-    );
+  Future<List<ShareableLine>> lines(ShareTarget target) async {
+    if (target.memoryId != null) {
+      final payload = await client.request(
+        'GET',
+        '${target._base}/shares/lines',
+      );
+      final items = payload is Map ? payload['items'] : null;
+      if (items is! List) return const <ShareableLine>[];
+      return <ShareableLine>[
+        for (final item in items)
+          if (item is Map && item['id'] is String)
+            ShareableLine(
+              id: item['id'] as String,
+              text: '${item['text'] ?? ''}',
+              speaker:
+                  item['speaker'] is String &&
+                      (item['speaker'] as String).isNotEmpty
+                  ? item['speaker'] as String
+                  : null,
+            ),
+      ];
+    }
+    final payload = await client.request('GET', '${target._base}/segments');
     final rows = payload is Map ? payload['segments'] : null;
     if (rows is! List) return const <ShareableLine>[];
     final out = <ShareableLine>[];
@@ -95,11 +126,8 @@ class MomentShareApi {
     return out;
   }
 
-  Future<List<MomentShareLink>> list(String conversationId) async {
-    final payload = await client.request(
-      'GET',
-      '/api/v1/conversations/${Uri.encodeComponent(conversationId)}/shares',
-    );
+  Future<List<MomentShareLink>> list(ShareTarget target) async {
+    final payload = await client.request('GET', '${target._base}/shares');
     final items = payload is Map ? payload['items'] : null;
     if (items is! List) return const <MomentShareLink>[];
     return <MomentShareLink>[
@@ -110,7 +138,7 @@ class MomentShareApi {
   }
 
   Future<MomentShareLink> create(
-    String conversationId, {
+    ShareTarget target, {
     required bool includeSummary,
     required bool includeTasks,
     required List<String> segmentIds,
@@ -120,7 +148,7 @@ class MomentShareApi {
   }) async {
     final payload = await client.request(
       'POST',
-      '/api/v1/conversations/${Uri.encodeComponent(conversationId)}/shares',
+      '${target._base}/shares',
       body: <String, Object?>{
         'includeSummary': includeSummary,
         'includeTasks': includeTasks,

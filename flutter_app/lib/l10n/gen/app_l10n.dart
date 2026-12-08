@@ -3139,12 +3139,6 @@ abstract class AppL10n {
   /// **'Share'**
   String get memoryShare;
 
-  /// No description provided for @memoryShareUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This memory isn’t linked to a conversation that can be shared.'**
-  String get memoryShareUnavailable;
-
   /// No description provided for @memoryMore.
   ///
   /// In en, this message translates to:

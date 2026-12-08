@@ -10,9 +10,7 @@ import 'package:neorecall/src/sharing/moment_share.dart';
 import 'package:neorecall/src/sharing/share_moment_dialog.dart';
 
 void main() {
-  testWidgets('picks lines, creates a coded link and shows it', (
-    tester,
-  ) async {
+  testWidgets('picks lines, creates a coded link and shows it', (tester) async {
     Map<String, dynamic>? sent;
     final client = MockClient((request) async {
       final path = request.url.path;
@@ -69,7 +67,7 @@ void main() {
         home: Scaffold(
           body: ShareMomentDialog(
             api: api,
-            conversationId: 'conv-1',
+            target: const ShareTarget.moment('conv-1'),
             title: 'Beta sync',
           ),
         ),
@@ -112,7 +110,10 @@ void main() {
         localizationsDelegates: AppL10n.localizationsDelegates,
         supportedLocales: AppL10n.supportedLocales,
         home: Scaffold(
-          body: ShareMomentDialog(api: api, conversationId: 'conv-1'),
+          body: ShareMomentDialog(
+            api: api,
+            target: const ShareTarget.moment('conv-1'),
+          ),
         ),
       ),
     );
@@ -123,6 +124,56 @@ void main() {
       find.byKey(const ValueKey<String>('share-create')),
     );
     expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a memory share uses the memory endpoints', (tester) async {
+    final paths = <String>[];
+    final client = MockClient((request) async {
+      paths.add('${request.method} ${request.url.path}');
+      if (request.url.path.endsWith('/shares/lines')) {
+        return http.Response(
+          '{"items":[{"id":"seg-9","text":"From the second moment.","speaker":"Alex"}]}',
+          200,
+        );
+      }
+      if (request.method == 'POST') {
+        return http.Response(
+          '{"id":"l","memoryId":"mem-1","title":"Showcase","path":"/s/t","active":true}',
+          201,
+        );
+      }
+      return http.Response('{"items":[]}', 200);
+    });
+    final api = MomentShareApi(
+      NeoRecallApiClient(
+        baseUrl: 'https://r.example.org',
+        token: 't',
+        client: client,
+      ),
+    );
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        supportedLocales: AppL10n.supportedLocales,
+        home: Scaffold(
+          body: ShareMomentDialog(
+            api: api,
+            target: const ShareTarget.memory('mem-1'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('share-choose-lines')));
+    await tester.pumpAndSettle();
+    expect(find.text('From the second moment.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('share-create')));
+    await tester.pumpAndSettle();
+    expect(paths, contains('GET /api/v1/memories/mem-1/shares/lines'));
+    expect(paths, contains('POST /api/v1/memories/mem-1/shares'));
+    expect(find.text('https://r.example.org/s/t'), findsOneWidget);
   });
 
   test('flags addresses people elsewhere cannot reach', () {

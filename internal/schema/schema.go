@@ -153,6 +153,37 @@ CREATE INDEX IF NOT EXISTS idx_moment_shares_conversation ON moment_shares(conve
 `)
 		return err
 	})
+	// Step 45: a link can share a whole memory, which may span many moments,
+	// instead of only one moment. Nothing references moment_shares, so the
+	// table is rebuilt to make conversation_id optional.
+	steps = append(steps, func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `
+CREATE TABLE moment_shares_v2 (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
+  memory_id INTEGER REFERENCES memories(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  access_code TEXT,
+  snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)),
+  expires_at TEXT,
+  revoked_at TEXT,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  view_count INTEGER NOT NULL DEFAULT 0,
+  last_viewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  CHECK ((conversation_id IS NULL) <> (memory_id IS NULL))
+);
+INSERT INTO moment_shares_v2 (id, user_id, conversation_id, token, access_code, snapshot_json, expires_at, revoked_at, failed_attempts, view_count, last_viewed_at, created_at)
+  SELECT id, user_id, conversation_id, token, access_code, snapshot_json, expires_at, revoked_at, failed_attempts, view_count, last_viewed_at, created_at FROM moment_shares;
+DROP TABLE moment_shares;
+ALTER TABLE moment_shares_v2 RENAME TO moment_shares;
+CREATE INDEX IF NOT EXISTS idx_moment_shares_user ON moment_shares(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moment_shares_conversation ON moment_shares(conversation_id);
+CREATE INDEX IF NOT EXISTS idx_moment_shares_memory ON moment_shares(memory_id);
+`)
+		return err
+	})
 	return steps
 }
 

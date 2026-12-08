@@ -1078,7 +1078,6 @@
   },
   "memoryPinned": "Pinned",
   "memoryShare": "Share",
-  "memoryShareUnavailable": "This memory isn’t linked to a conversation that can be shared.",
   "memoryMore": "More",
   "memoryMoreActions": "More actions",
   "memoryPrevious": "Previous memory",

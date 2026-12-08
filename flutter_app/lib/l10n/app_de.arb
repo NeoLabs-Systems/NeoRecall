@@ -548,7 +548,6 @@
   "memoryTypeLabel": "{type, select, meeting{Besprechung} lesson{Lektion} conversation{Gespräch} project_discussion{Projekt} introduction{Vorstellung} decision{Entscheidung} experience{Erlebnis} other{Moment}}",
   "memoryPinned": "Angeheftet",
   "memoryShare": "Teilen",
-  "memoryShareUnavailable": "Diese Erinnerung ist mit keinem Gespräch verknüpft, das Sie teilen können.",
   "memoryMore": "Mehr",
   "memoryMoreActions": "Weitere Aktionen",
   "memoryPrevious": "Vorherige Erinnerung",

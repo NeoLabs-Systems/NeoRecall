@@ -7,19 +7,25 @@ import '../../main_controller.dart';
 import '../../main_theme.dart';
 import 'moment_share.dart';
 
-/// Opens the dialog that turns picked parts of one moment into a link other
-/// people can open without an account.
+/// Opens the dialog that turns picked parts of one moment, or of one memory
+/// ([memoryId], which may span several moments), into a link other people can
+/// open without an account. Give exactly one of [conversationId] and
+/// [memoryId].
 Future<void> showShareMomentDialog(
   BuildContext context, {
   required NeoRecallController controller,
-  required String conversationId,
+  String? conversationId,
+  String? memoryId,
   String? title,
 }) {
+  assert((conversationId == null) != (memoryId == null));
   return showDialog<void>(
     context: context,
     builder: (context) => ShareMomentDialog(
       api: MomentShareApi(controller.api),
-      conversationId: conversationId,
+      target: memoryId != null
+          ? ShareTarget.memory(memoryId)
+          : ShareTarget.moment(conversationId!),
       title: title,
     ),
   );
@@ -40,12 +46,12 @@ class ShareMomentDialog extends StatefulWidget {
   const ShareMomentDialog({
     super.key,
     required this.api,
-    required this.conversationId,
+    required this.target,
     this.title,
   });
 
   final MomentShareApi api;
-  final String conversationId;
+  final ShareTarget target;
   final String? title;
 
   @override
@@ -83,7 +89,7 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
       _lines = null;
     });
     try {
-      final lines = await widget.api.lines(widget.conversationId);
+      final lines = await widget.api.lines(widget.target);
       if (mounted) setState(() => _lines = lines);
     } catch (error) {
       if (mounted) setState(() => _linesError = error);
@@ -92,7 +98,7 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
 
   Future<void> _loadLinks() async {
     try {
-      final links = await widget.api.list(widget.conversationId);
+      final links = await widget.api.list(widget.target);
       if (mounted) setState(() => _links = links);
     } catch (_) {
       // The list is a convenience; creating a link still works without it.
@@ -117,7 +123,7 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
     });
     try {
       final link = await widget.api.create(
-        widget.conversationId,
+        widget.target,
         includeSummary: _summary,
         includeTasks: _tasks,
         segmentIds: _lines == null
@@ -264,9 +270,7 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
                     const SizedBox(height: 4),
                     SwitchListTile.adaptive(
                       key: const ValueKey<String>('share-hide-names'),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                       value: _hideNames,
                       onChanged: (v) => _changed(() => _hideNames = v),
                       title: Text(
@@ -294,8 +298,7 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
                           ChoiceChip(
                             label: Text(_expiryLabel(strings, option)),
                             selected: _expiry == option,
-                            onSelected: (_) =>
-                                _changed(() => _expiry = option),
+                            onSelected: (_) => _changed(() => _expiry = option),
                           ),
                       ],
                     ),
@@ -335,8 +338,12 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
                       _readyPanel(_created!, strings, palette),
                     if (_links.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 22),
-                      _eyebrow(strings.shareMomentLinks(_links.length), palette),
-                      for (final link in _links) _linkRow(link, strings, palette),
+                      _eyebrow(
+                        strings.shareMomentLinks(_links.length),
+                        palette,
+                      ),
+                      for (final link in _links)
+                        _linkRow(link, strings, palette),
                     ],
                   ],
                 ),
@@ -368,7 +375,10 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
     } else if (lines == null) {
       detail = strings.shareMomentLinesLoading;
     } else {
-      detail = strings.shareMomentLinesPicked(_pickedLines.length, lines.length);
+      detail = strings.shareMomentLinesPicked(
+        _pickedLines.length,
+        lines.length,
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -495,7 +505,11 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.check_circle_rounded, size: 18, color: palette.accentAlt),
+              Icon(
+                Icons.check_circle_rounded,
+                size: 18,
+                color: palette.accentAlt,
+              ),
               const SizedBox(width: 8),
               Text(
                 strings.shareMomentReady,
@@ -627,7 +641,9 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
           ),
           if (link.active) ...<Widget>[
             IconButton(
-              tooltip: copied ? strings.shareMomentCopied : strings.shareMomentCopy,
+              tooltip: copied
+                  ? strings.shareMomentCopied
+                  : strings.shareMomentCopy,
               onPressed: () => _copy(link),
               icon: Icon(
                 copied ? Icons.check_rounded : Icons.copy_rounded,

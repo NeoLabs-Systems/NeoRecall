@@ -1964,10 +1964,6 @@ class AppL10nDe extends AppL10n {
   String get memoryShare => 'Teilen';
 
   @override
-  String get memoryShareUnavailable =>
-      'Diese Erinnerung ist mit keinem Gespräch verknüpft, das Sie teilen können.';
-
-  @override
   String get memoryMore => 'Mehr';
 
   @override

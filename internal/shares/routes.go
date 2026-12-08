@@ -40,8 +40,11 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 		return "share:" + httperr.ClientIP(r, trust)
 	})
 
-	mux.Handle("POST /api/v1/conversations/{id}/shares", write(rt.handleCreate))
-	mux.Handle("GET /api/v1/conversations/{id}/shares", read(rt.handleListForConversation))
+	mux.Handle("POST /api/v1/conversations/{id}/shares", write(rt.create(conversationTarget)))
+	mux.Handle("GET /api/v1/conversations/{id}/shares", read(rt.listFor(conversationTarget)))
+	mux.Handle("POST /api/v1/memories/{id}/shares", write(rt.create(memoryTarget)))
+	mux.Handle("GET /api/v1/memories/{id}/shares", read(rt.listFor(memoryTarget)))
+	mux.Handle("GET /api/v1/memories/{id}/shares/lines", read(rt.lines(memoryTarget)))
 	mux.Handle("GET /api/v1/shares", read(rt.handleList))
 	mux.Handle("DELETE /api/v1/shares/{id}", write(rt.handleRevoke))
 
@@ -49,34 +52,53 @@ func (rt *Routes) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("POST /s/{token}", rt.handlePublic)
 }
 
-func (rt *Routes) handleCreate(w http.ResponseWriter, r *http.Request) {
-	a := auth.FromContext(r.Context())
-	var in CreateInput
-	if err := httperr.DecodeJSON(r, &in); err != nil {
-		httperr.WriteError(w, r, rt.Log, err)
-		return
+func conversationTarget(r *http.Request) Target { return Target{ConversationID: r.PathValue("id")} }
+func memoryTarget(r *http.Request) Target       { return Target{MemoryID: r.PathValue("id")} }
+
+func (rt *Routes) create(target func(*http.Request) Target) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		a := auth.FromContext(r.Context())
+		var in CreateInput
+		if err := httperr.DecodeJSON(r, &in); err != nil {
+			httperr.WriteError(w, r, rt.Log, err)
+			return
+		}
+		link, err := rt.Svc.Create(r.Context(), a.UserID, target(r), in)
+		if err != nil {
+			httperr.WriteError(w, r, rt.Log, err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusCreated, link)
 	}
-	link, err := rt.Svc.Create(r.Context(), a.UserID, r.PathValue("id"), in)
-	if err != nil {
-		httperr.WriteError(w, r, rt.Log, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusCreated, link)
 }
 
-func (rt *Routes) handleListForConversation(w http.ResponseWriter, r *http.Request) {
-	a := auth.FromContext(r.Context())
-	items, err := rt.Svc.List(r.Context(), a.UserID, r.PathValue("id"))
-	if err != nil {
-		httperr.WriteError(w, r, rt.Log, err)
-		return
+func (rt *Routes) listFor(target func(*http.Request) Target) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		a := auth.FromContext(r.Context())
+		items, err := rt.Svc.List(r.Context(), a.UserID, target(r))
+		if err != nil {
+			httperr.WriteError(w, r, rt.Log, err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (rt *Routes) lines(target func(*http.Request) Target) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		a := auth.FromContext(r.Context())
+		items, err := rt.Svc.ShareableLines(r.Context(), a.UserID, target(r), 2000)
+		if err != nil {
+			httperr.WriteError(w, r, rt.Log, err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": items})
+	}
 }
 
 func (rt *Routes) handleList(w http.ResponseWriter, r *http.Request) {
 	a := auth.FromContext(r.Context())
-	items, err := rt.Svc.List(r.Context(), a.UserID, r.URL.Query().Get("conversationId"))
+	items, err := rt.Svc.List(r.Context(), a.UserID, Target{ConversationID: r.URL.Query().Get("conversationId"), MemoryID: r.URL.Query().Get("memoryId")})
 	if err != nil {
 		httperr.WriteError(w, r, rt.Log, err)
 		return

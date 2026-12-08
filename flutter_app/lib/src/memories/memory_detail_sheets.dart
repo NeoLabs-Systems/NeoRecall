@@ -208,15 +208,6 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
     }
   }
 
-  /// The conversation this memory was distilled from: what Share shares.
-  String? get _conversationId {
-    for (final source in listField('sources')) {
-      final id = source['conversation_id'];
-      if (id is String && id.isNotEmpty) return id;
-    }
-    return null;
-  }
-
   List<MiniMemory> get _minis {
     final parsed = <MiniMemory>[];
     for (final row in miniMemories) {
@@ -275,13 +266,12 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
     }
   }
 
+  /// Shares the whole memory, which may span several moments.
   Future<void> _share() async {
-    final id = _conversationId;
-    if (id == null) return;
     await showShareMomentDialog(
       context,
       controller: widget.controller,
-      conversationId: id,
+      memoryId: widget.memory.id,
       title: widget.memory.title,
     );
   }
@@ -675,13 +665,6 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
   IconData get _pinIcon =>
       _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined;
 
-  /// Share needs the conversation the memory came from. Until the detail has
-  /// loaded it is simply not ready; once loaded without one, it says why.
-  String? _shareUnavailableReason(AppL10n strings) =>
-      loading || _conversationId != null
-      ? null
-      : strings.memoryShareUnavailable;
-
   Widget _pinPill(BuildContext context) {
     final strings = AppL10n.of(context);
     return _PillButton(
@@ -696,14 +679,12 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
 
   Widget _sharePill(BuildContext context) {
     final strings = AppL10n.of(context);
-    final ready = _conversationId != null;
     return _PillButton(
       key: const ValueKey<String>('memory-action-share'),
       icon: Icons.ios_share_rounded,
       label: strings.memoryShare,
-      tooltip: _shareUnavailableReason(strings),
       primary: true,
-      onPressed: ready ? _share : null,
+      onPressed: _share,
     );
   }
 
@@ -749,9 +730,8 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
       key: const ValueKey<String>('memory-action-share'),
       icon: Icons.ios_share_rounded,
       label: strings.memoryShare,
-      tooltip: _shareUnavailableReason(strings),
       primary: true,
-      onPressed: _conversationId != null ? _share : null,
+      onPressed: _share,
     );
   }
 

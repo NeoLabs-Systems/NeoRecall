@@ -1949,10 +1949,6 @@ class AppL10nEn extends AppL10n {
   String get memoryShare => 'Share';
 
   @override
-  String get memoryShareUnavailable =>
-      'This memory isn’t linked to a conversation that can be shared.';
-
-  @override
   String get memoryMore => 'More';
 
   @override

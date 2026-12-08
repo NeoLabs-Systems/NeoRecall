@@ -215,7 +215,7 @@ func TestHideNamesAndOwnership(t *testing.T) {
 		t.Fatalf("expected 400 for an empty share, got %d", rec.Code)
 	}
 	// Another account cannot share or stop this moment's links.
-	if _, err := f.svc.Create(f.ctx, other, convID, shares.CreateInput{IncludeSummary: true}); err == nil {
+	if _, err := f.svc.Create(f.ctx, other, shares.Target{ConversationID: convID}, shares.CreateInput{IncludeSummary: true}); err == nil {
 		t.Fatal("another account shared someone else's moment")
 	}
 	if err := f.svc.Revoke(f.ctx, other, l.ID); err == nil {
@@ -286,5 +286,60 @@ func TestCodeProtectedLinkLocksAfterWrongCodes(t *testing.T) {
 	got, err := f.svc.Get(f.ctx, uid, l.ID)
 	if err != nil || !got.Locked || got.Active {
 		t.Fatalf("expected locked, inactive link: %+v err=%v", got, err)
+	}
+}
+
+func TestMemorySpanningMomentsSharesTheMemory(t *testing.T) {
+	f := setup(t)
+	conv2 := "00000000-0000-0000-0000-0000000000c1"
+	seg4 := "00000000-0000-0000-0000-0000000000c2"
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := f.db.W.ExecContext(f.ctx, q, args...); err != nil {
+			t.Fatalf("exec %q: %v", q, err)
+		}
+	}
+	exec(`INSERT INTO conversations (id, user_id, started_at, ended_at, state, boundary_method, boundary_version, title_en, summary_en)
+		VALUES (?, ?, '2026-04-01T11:00:00.000Z', '2026-04-01T11:05:00.000Z', 'consolidated', 'time-gap', '1', 'Other moment', 'Other summary')`, conv2, uid)
+	exec(`INSERT INTO transcript_segments (public_id, user_id, chunk_id, conversation_id, source_component, started_at, ended_at, chunk_start_ms, chunk_end_ms, text)
+		VALUES (?, ?, '00000000-0000-0000-0000-0000000000a7', ?, 'stt', '2026-04-01T11:01:00.000Z', '2026-04-01T11:01:30.000Z', 5000, 5900, 'Second moment line.')`, seg4, uid, conv2)
+	exec(`UPDATE memories SET title_en='Whole showcase', summary_en='The memory summary.' WHERE public_id='mem-1'`)
+	exec(`INSERT INTO memory_sources (memory_id, conversation_id) SELECT id, ? FROM memories WHERE public_id='mem-1'`, convID)
+	exec(`INSERT INTO memory_sources (memory_id, conversation_id) SELECT id, ? FROM memories WHERE public_id='mem-1'`, conv2)
+
+	lines := f.api(http.MethodGet, "/api/v1/memories/mem-1/shares/lines", "")
+	var listed struct{ Items []shares.ShareableLine }
+	_ = json.Unmarshal(lines.Body.Bytes(), &listed)
+	if lines.Code != http.StatusOK || len(listed.Items) != 4 {
+		t.Fatalf("expected lines from both moments, status=%d body=%s", lines.Code, lines.Body.String())
+	}
+
+	rec := f.api(http.MethodPost, "/api/v1/memories/mem-1/shares", `{"includeSummary":true,"includeTasks":true,"segmentIds":["`+seg1+`","`+seg4+`"]}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var l shares.Link
+	_ = json.Unmarshal(rec.Body.Bytes(), &l)
+	if l.MemoryID != "mem-1" || l.ConversationID != "" || l.Title != "Whole showcase" {
+		t.Fatalf("unexpected link %+v", l)
+	}
+	page := f.visit(l.Path, "").Body.String()
+	for _, want := range []string{"Whole showcase", "The memory summary.", "We ship on Friday.", "Second moment line.", "Write release notes"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page is missing %q", want)
+		}
+	}
+	if strings.Contains(page, "Beta &lt;sync&gt;") || strings.Contains(page, "Other moment") {
+		t.Error("memory link shows a single moment's title")
+	}
+	mine := f.api(http.MethodGet, "/api/v1/memories/mem-1/shares", "")
+	var mineList struct{ Items []shares.Link }
+	_ = json.Unmarshal(mine.Body.Bytes(), &mineList)
+	if len(mineList.Items) != 1 {
+		t.Fatalf("expected the memory's one link, got %d", len(mineList.Items))
+	}
+	// Lines outside the memory are refused.
+	if rec := f.api(http.MethodPost, "/api/v1/memories/mem-1/shares", `{"segmentIds":["nope"]}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", rec.Code)
 	}
 }
