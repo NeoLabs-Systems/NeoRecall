@@ -161,7 +161,7 @@ func (e *Engine) withRetries(fn func() error) error {
 		}
 		lastErr = err
 		var ae *AIError
-		if attempt == retries || !errors.As(err, &ae) || !TransientAICodes[ae.Code] {
+		if attempt == retries || !errors.As(err, &ae) || (!TransientAICodes[ae.Code] && ae.Code != "AI_SCHEMA_INVALID") {
 			return err
 		}
 	}
