@@ -331,12 +331,13 @@ func (c *ProviderClient) sendOpenAI(ctx context.Context, rt providers.ResolvedWo
 		if strings.TrimSpace(sr.content) == "" {
 			return fail(res.StatusCode, "AI_EMPTY_RESPONSE", "The AI endpoint returned no message content.")
 		}
+		content := extractJSONText(sr.content)
 		var parsedCheck any
-		if err := json.Unmarshal([]byte(sr.content), &parsedCheck); err != nil {
+		if err := json.Unmarshal([]byte(content), &parsedCheck); err != nil {
 			return fail(res.StatusCode, "AI_SCHEMA_INVALID", "The AI endpoint returned invalid JSON.")
 		}
 		c.recordSuccess(ctx, id, res.StatusCode, sr.provReqID, sr.promptTok, sr.compTok)
-		return ChatResponse{Raw: json.RawMessage(sr.content), RequestID: id}, nil
+		return ChatResponse{Raw: json.RawMessage(content), RequestID: id}, nil
 	}
 
 	raw, err := transport.ReadBody(res.Body, 16<<20, "AI")
@@ -411,6 +412,7 @@ func (c *ProviderClient) sendOpenAI(ctx context.Context, rt providers.ResolvedWo
 		return fail(res.StatusCode, "AI_EMPTY_RESPONSE", "The AI endpoint returned no message content.")
 	}
 
+	contentText = extractJSONText(contentText)
 	var parsedCheck any
 	if err := json.Unmarshal([]byte(contentText), &parsedCheck); err != nil {
 		return fail(res.StatusCode, "AI_SCHEMA_INVALID", "The AI endpoint returned invalid JSON.")
@@ -437,6 +439,35 @@ type sseResult struct {
 	provReqID    string
 	promptTok    *int
 	compTok      *int
+}
+
+// extractJSONText strips markdown code fences (```json ... ```) and any
+// surrounding prose if the raw completion is not already valid JSON.
+func extractJSONText(raw string) string {
+	s := strings.TrimSpace(raw)
+	if json.Valid([]byte(s)) {
+		return s
+	}
+	if strings.HasPrefix(s, "```") {
+		if nl := strings.IndexByte(s, '\n'); nl >= 0 {
+			s = s[nl+1:]
+		}
+		if end := strings.LastIndex(s, "```"); end >= 0 {
+			s = strings.TrimSpace(s[:end])
+		}
+		if json.Valid([]byte(s)) {
+			return s
+		}
+	}
+	if start := strings.IndexByte(s, '{'); start >= 0 {
+		if end := strings.LastIndexByte(s, '}'); end > start {
+			cand := strings.TrimSpace(s[start : end+1])
+			if json.Valid([]byte(cand)) {
+				return cand
+			}
+		}
+	}
+	return strings.TrimSpace(raw)
 }
 
 func readOpenAISSE(r io.Reader) (sseResult, error) {
