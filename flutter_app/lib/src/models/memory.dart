@@ -1,3 +1,5 @@
+import 'topics.dart';
+
 class RecallMemory {
   const RecallMemory({
     required this.id,
@@ -58,9 +60,7 @@ class RecallMemory {
           : null,
       pinned: json['pinned'] == true || json['pinned'] == 1,
       archived: json['archived'] == true || json['archived'] == 1,
-      topics: topicsRaw is List
-          ? topicsRaw.map((value) => value.toString()).toList()
-          : const <String>[],
+      topics: topicsRaw is List ? uniqueTopics(topicsRaw) : const <String>[],
       miniCount: (json['mini_count'] as num?)?.toInt() ?? 0,
     );
   }

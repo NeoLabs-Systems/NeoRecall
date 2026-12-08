@@ -1,6 +1,40 @@
 package ai
 
-import "github.com/NeoLabs-Systems/neorecall/internal/timeutil"
+import (
+	"strings"
+	"unicode"
+
+	"github.com/NeoLabs-Systems/neorecall/internal/timeutil"
+)
+
+// topicKey is what makes two topics the same tag: their letters and digits,
+// case-folded, so "Neo Cloud", "NeoCloud" and "neo-cloud" are one tag.
+func topicKey(topic string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(topic) {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// UniqueTopics trims topics and drops empty ones and repeats of an earlier tag,
+// keeping the first spelling and the order.
+func UniqueTopics(topics []string) []string {
+	out := make([]string, 0, len(topics))
+	seen := make(map[string]bool, len(topics))
+	for _, t := range topics {
+		t = strings.TrimSpace(t)
+		key := topicKey(t)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, t)
+	}
+	return out
+}
 
 var (
 	MemoryTypes              = []string{"meeting", "lesson", "conversation", "project_discussion", "introduction", "decision", "experience", "other"}

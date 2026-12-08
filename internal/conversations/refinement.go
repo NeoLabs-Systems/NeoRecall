@@ -177,18 +177,7 @@ func ValidateConversationSections(sections []ai.ConversationSection, conversatio
 }
 
 func normalizedTopics(topics []string) []string {
-	seen := make(map[string]bool)
-	out := []string{}
-	for _, t := range topics {
-		tr := strings.TrimSpace(t)
-		key := strings.ToLower(tr)
-		if tr == "" || seen[key] {
-			continue
-		}
-		seen[key] = true
-		out = append(out, tr)
-	}
-	return out
+	return ai.UniqueTopics(topics)
 }
 
 func ApplyConversationSectionsTx(ctx context.Context, tx speakers.SQLExecQueryer, userID, runID string, sections []ai.ConversationSection, conversations []ai.InputConversation) (RefinementPlanResult, error) {

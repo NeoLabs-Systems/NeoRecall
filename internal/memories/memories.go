@@ -231,6 +231,9 @@ func (s *Service) List(ctx context.Context, userID string, f ListFilter) ([]Memo
 			}
 			trows.Close()
 		}
+		for i := range out {
+			out[i].Topics = ai.UniqueTopics(out[i].Topics)
+		}
 	}
 	return out, nil
 }
@@ -251,6 +254,7 @@ func (s *Service) Get(ctx context.Context, userID, publicID string) (MemoryDetai
 			}
 		}
 		trows.Close()
+		m.Topics = ai.UniqueTopics(m.Topics)
 	}
 
 	entities := []LinkedEntity{}

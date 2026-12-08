@@ -279,6 +279,7 @@ func ValidateAndNormalizeConsolidation(out *ConsolidationOutput) error {
 		}
 		sec.TitleEn = BoundedText(sec.TitleEn, TitleMaxLength)
 		sec.SummaryEn = BoundedText(sec.SummaryEn, SummaryMaxLength)
+		sec.Topics = UniqueTopics(sec.Topics)
 		if len(sec.Topics) > TopicMaxCount {
 			sec.Topics = sec.Topics[:TopicMaxCount]
 		}
@@ -313,6 +314,7 @@ func ValidateAndNormalizeConsolidation(out *ConsolidationOutput) error {
 		if len([]rune(mem.Emoji)) > EmojiMaxLength {
 			mem.Emoji = string([]rune(mem.Emoji)[:EmojiMaxLength])
 		}
+		mem.Topics = UniqueTopics(mem.Topics)
 		if len(mem.Topics) > TopicMaxCount {
 			mem.Topics = mem.Topics[:TopicMaxCount]
 		}

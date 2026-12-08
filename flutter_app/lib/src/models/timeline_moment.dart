@@ -1,3 +1,4 @@
+import 'topics.dart';
 import 'transcript.dart';
 
 /// One entry of the timeline: a conversation with everything that was said in
@@ -71,10 +72,7 @@ class TimelineMoment {
     insightState: json['insightState']?.toString(),
     titleEn: json['titleEn']?.toString(),
     summaryEn: json['summaryEn']?.toString(),
-    topics: ((json['topics'] as List?) ?? const <dynamic>[])
-        .map((topic) => topic.toString())
-        .where((topic) => topic.trim().isNotEmpty)
-        .toList(),
+    topics: uniqueTopics((json['topics'] as List?) ?? const <dynamic>[]),
     memoryWorthy: json['memoryWorthy'] as bool?,
     refinedAt: json['refinedAt'] == null
         ? null

@@ -80,6 +80,7 @@ func scanConversation(s interface{ Scan(...any) error }, withSession bool) (Conv
 	}
 	if topicsJSON.Valid && topicsJSON.String != "" {
 		_ = json.Unmarshal([]byte(topicsJSON.String), &c.Topics)
+		c.Topics = ai.UniqueTopics(c.Topics)
 	}
 	if c.Topics == nil {
 		c.Topics = []string{}

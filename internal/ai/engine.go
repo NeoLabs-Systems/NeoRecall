@@ -502,6 +502,7 @@ func (e *Engine) PreviewConversation(ctx context.Context, userID string, conv In
 	}
 	out.TitleEn = BoundedText(out.TitleEn, TitleMaxLength)
 	out.SummaryEn = BoundedText(out.SummaryEn, SummaryMaxLength)
+	out.Topics = UniqueTopics(out.Topics)
 	if len(out.Topics) > TopicMaxCount {
 		out.Topics = out.Topics[:TopicMaxCount]
 	}
