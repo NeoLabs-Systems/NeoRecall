@@ -130,6 +130,29 @@ UPDATE users SET email_verified_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE 
 		_, err := tx.ExecContext(ctx, account.LoginTokensSchema)
 		return err
 	})
+	// Step 44: shared moment links. Each link keeps a copy of what was picked
+	// when it was made, so later edits or reprocessing never widen it.
+	steps = append(steps, func(ctx context.Context, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `
+CREATE TABLE IF NOT EXISTS moment_shares (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  access_code TEXT,
+  snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)),
+  expires_at TEXT,
+  revoked_at TEXT,
+  failed_attempts INTEGER NOT NULL DEFAULT 0,
+  view_count INTEGER NOT NULL DEFAULT 0,
+  last_viewed_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_moment_shares_user ON moment_shares(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moment_shares_conversation ON moment_shares(conversation_id);
+`)
+		return err
+	})
 	return steps
 }
 

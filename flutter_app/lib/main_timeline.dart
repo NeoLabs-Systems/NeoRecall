@@ -8,6 +8,7 @@ import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/models/timeline_moment.dart';
 import 'src/models/transcript.dart';
+import 'src/sharing/share_moment_dialog.dart';
 import 'src/widgets/selection_mixin.dart';
 import 'l10n/gen/app_l10n.dart';
 
@@ -157,6 +158,14 @@ class _TimelineScreenState extends State<TimelineScreen>
           : () => showMomentAudioSheet(context, controller, moment),
       onReprocess: moment.canReprocess
           ? () => controller.reprocessMoment(moment.id!)
+          : null,
+      onShare: moment.canReprocess
+          ? () => showShareMomentDialog(
+              context,
+              controller: controller,
+              conversationId: moment.id!,
+              title: moment.titleEn,
+            )
           : null,
       loadedSegments: controller.momentTranscripts[moment.id],
       loadingSegments: controller.loadingMomentTranscripts.contains(moment.id),
@@ -374,6 +383,7 @@ class _TimelineEntry extends StatelessWidget {
     this.loadedSegments,
     this.loadingSegments = false,
     this.onReprocess,
+    this.onShare,
     this.hasAudio = false,
     this.onPlay,
     this.selecting = false,
@@ -390,6 +400,7 @@ class _TimelineEntry extends StatelessWidget {
   final List<TranscriptSegment>? loadedSegments;
   final bool loadingSegments;
   final VoidCallback? onReprocess;
+  final VoidCallback? onShare;
   final bool hasAudio;
   final VoidCallback? onPlay;
   final bool selecting;
@@ -748,6 +759,26 @@ class _TimelineEntry extends StatelessWidget {
                                             ).momentsMoreLines(hidden),
                                     ),
                                   ),
+                                  if (expanded && onShare != null && !selecting)
+                                    TextButton.icon(
+                                      key: const ValueKey<String>(
+                                        'moment-share',
+                                      ),
+                                      onPressed: onShare,
+                                      style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.ios_share_rounded,
+                                        size: 15,
+                                      ),
+                                      label: Text(
+                                        AppL10n.of(context).shareMomentAction,
+                                      ),
+                                    ),
                                   // Offered only once a moment is open: it acts on what
                                   // the reader is looking at, and it is not something to
                                   // trip over while scanning the day.

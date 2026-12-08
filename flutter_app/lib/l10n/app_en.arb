@@ -240,14 +240,20 @@
   "usageUsedOfLimit": "{used} of {limit}",
   "@usageUsedOfLimit": {
     "placeholders": {
-      "used": {"type": "String"},
-      "limit": {"type": "String"}
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
     }
   },
   "usageNextDrop": "Next drop {when}",
   "@usageNextDrop": {
     "placeholders": {
-      "when": {"type": "String"}
+      "when": {
+        "type": "String"
+      }
     }
   },
   "usageUnavailable": "Usage could not be loaded just now.",
@@ -1062,6 +1068,50 @@
   "memoryContextRetry": "Retry analysis",
   "memoryContextRemove": "Remove context",
   "memoryFromConversation": "From the conversation",
+  "memoryTypeLabel": "{type, select, meeting{Meeting} lesson{Lesson} conversation{Conversation} project_discussion{Project} introduction{Introduction} decision{Decision} experience{Experience} other{Moment}}",
+  "@memoryTypeLabel": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryPinned": "Pinned",
+  "memoryShare": "Share",
+  "memoryShareUnavailable": "This memory isn’t linked to a conversation that can be shared.",
+  "memoryMore": "More",
+  "memoryMoreActions": "More actions",
+  "memoryPrevious": "Previous memory",
+  "memoryNext": "Next memory",
+  "memoryTasksHeading": "Tasks & promises",
+  "memoryTasksOpen": "{count} open",
+  "@memoryTasksOpen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryTaskKind": "{kind, select, promise{Promise} other{Task}}",
+  "@memoryTaskKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryPeopleAndTopics": "People & topics",
+  "memoryNotesAndFiles": "Notes & files",
+  "memoryAddContextPrompt": "Add a note or file so this memory has more context",
+  "memorySectionEmpty": "none yet",
+  "memoryLineCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@memoryLineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "miniLoadFailed": "Could not load highlight.\n{error}",
   "@miniLoadFailed": {
     "placeholders": {
@@ -2646,28 +2696,28 @@
   "adminUpdateChecked": "Checked {time}",
   "@adminUpdateChecked": {
     "placeholders": {
-        "time": {
-          "type": "String"
-        }
+      "time": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateReadyTitle": "Version {version} is ready",
   "@adminUpdateReadyTitle": {
     "placeholders": {
-        "version": {
-          "type": "String"
-        }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateReadySubtitle": "You have {current} · {channel} channel",
   "@adminUpdateReadySubtitle": {
     "placeholders": {
-        "current": {
-          "type": "String"
-        },
-        "channel": {
-          "type": "String"
-        }
+      "current": {
+        "type": "String"
+      },
+      "channel": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateNow": "Update now",
@@ -2675,9 +2725,9 @@
   "adminUpdateConfirmTitle": "Update to {version}?",
   "@adminUpdateConfirmTitle": {
     "placeholders": {
-        "version": {
-          "type": "String"
-        }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateConfirmMessage": "NeoRecall saves a backup, installs the new version and restarts. This takes a few minutes, and recording uploads wait until it is back. If anything fails, it goes back to the current version.",
@@ -2685,9 +2735,9 @@
   "adminUpdatingToTitle": "Updating to {version}",
   "@adminUpdatingToTitle": {
     "placeholders": {
-        "version": {
-          "type": "String"
-        }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateReconnecting": "Restarting NeoRecall…",
@@ -2695,9 +2745,9 @@
   "adminUpdateDoneTitle": "Updated to {version}",
   "@adminUpdateDoneTitle": {
     "placeholders": {
-        "version": {
-          "type": "String"
-        }
+      "version": {
+        "type": "String"
+      }
     }
   },
   "adminUpdateDoneReloading": "Reloading the app to load the new version…",
@@ -2805,7 +2855,13 @@
   "authResetSubmit": "Send link",
   "authResetSent": "If that account has an email address, a reset link is on its way.",
   "qrSignInWaiting": "Approve the sign-in on {device}.",
-  "@qrSignInWaiting": {"placeholders": {"device": {"type": "String"}}},
+  "@qrSignInWaiting": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "qrSignInNewCode": "New code",
   "qrSignInDeclined": "The sign-in was declined on the phone.",
   "qrSignInUnavailable": "The server sent no usable sign-in code.",
@@ -2815,7 +2871,13 @@
   "qrApproveScanAction": "Scan QR code",
   "qrApproveDialogTitle": "Approve this sign-in?",
   "qrApproveRequestedAt": "Requested at {time}",
-  "@qrApproveRequestedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@qrApproveRequestedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "qrApproveWarning": "This device gets full access to your account. Approve only a code you opened yourself.",
   "qrApproveAction": "Approve",
   "qrApproveDecline": "Decline",
@@ -2837,13 +2899,25 @@
   "authOrUsePassword": "or use your password",
   "authUsernameOrEmailLabel": "Username or email",
   "authSigningInTo": "Signing in to {host}",
-  "@authSigningInTo": {"placeholders": {"host": {"type": "String"}}},
+  "@authSigningInTo": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "authChangeServer": "Change server",
   "authForgotAskAdmin": "Forgot your password? Ask your server administrator.",
   "qrScanOnPhoneTitle": "Scan with NeoRecall on your phone",
   "qrScanOnPhoneInstructions": "On a signed-in phone, open Settings › Security, tap Scan QR code and approve the sign-in.",
   "qrRefreshesIn": "Refreshes in {seconds} s",
-  "@qrRefreshesIn": {"placeholders": {"seconds": {"type": "int"}}},
+  "@qrRefreshesIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "qrWaitingForCode": "Waiting for a code",
   "qrShowCode": "Show QR code",
   "securityExportConfirmTitle": "Download a copy of your data",
@@ -2855,31 +2929,156 @@
   "securitySessionsEmpty": "No devices are signed in.",
   "securitySessionsUnknownDevice": "Unknown device",
   "securitySessionsSince": "Signed in {date}",
-  "@securitySessionsSince": {"placeholders": {"date": {"type": "String"}}},
+  "@securitySessionsSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "securitySessionsConfirmTitle": "Sign out everywhere?",
   "securitySessionsConfirmBody": "Every device, this one included, is signed out and has to sign in again.",
   "securityEmailEyebrow": "EMAIL",
   "securityEmailNone": "No email address",
   "securityEmailUnconfirmed": "Not confirmed yet",
   "securityEmailPending": "Waiting for confirmation: {email}",
-  "@securityEmailPending": {"placeholders": {"email": {"type": "String"}}},
+  "@securityEmailPending": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "securityEmailChange": "Change email",
   "securityEmailResend": "Send the link again",
   "securityEmailNewTitle": "New email address",
   "securityEmailNewMessage": "A confirmation link goes to the new address. The current one stays until that link is opened.",
   "securityEmailConfirmMessage": "Change the account email to {email}.",
-  "@securityEmailConfirmMessage": {"placeholders": {"email": {"type": "String"}}},
+  "@securityEmailConfirmMessage": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "securityEmailSent": "Confirmation link sent to {email}.",
-  "@securityEmailSent": {"placeholders": {"email": {"type": "String"}}},
+  "@securityEmailSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "securityEmailChanged": "The account email is now {email}.",
-  "@securityEmailChanged": {"placeholders": {"email": {"type": "String"}}},
+  "@securityEmailChanged": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "adminDelete": "Delete",
   "adminDeleteTitle": "Delete {username}?",
-  "@adminDeleteTitle": {"placeholders": {"username": {"type": "String"}}},
+  "@adminDeleteTitle": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
   "adminDeleteBody": "This permanently deletes {username} with every recording, transcript, memory, file and signed-in session. It cannot be undone.",
-  "@adminDeleteBody": {"placeholders": {"username": {"type": "String"}}},
+  "@adminDeleteBody": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
   "adminDeletedNotice": "{username} was deleted.",
-  "@adminDeletedNotice": {"placeholders": {"username": {"type": "String"}}},
+  "@adminDeletedNotice": {
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
   "adminCannotDeleteSelf": "Delete your own account from Settings › Security.",
-  "adminCannotDeleteAdmin": "Revoke admin first with “neorecall admin revoke <username>”."
+  "adminCannotDeleteAdmin": "Revoke admin first with “neorecall admin revoke <username>”.",
+  "shareMomentAction": "Share",
+  "shareMomentTitle": "Share a moment",
+  "shareMomentWhat": "What they will see",
+  "shareMomentPartSummary": "Title and summary",
+  "shareMomentPartSummaryDetail": "What the moment was about, with its topics",
+  "shareMomentPartTasks": "Tasks and promises",
+  "shareMomentPartTasksDetail": "Ones you finished show as done",
+  "shareMomentPartLines": "Transcript lines",
+  "shareMomentLinesPicked": "{picked} of {total} lines picked",
+  "@shareMomentLinesPicked": {
+    "placeholders": {
+      "picked": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMomentLinesLoading": "Loading lines…",
+  "shareMomentChooseLines": "Choose lines",
+  "shareMomentHideNames": "Hide names",
+  "shareMomentHideNamesDetail": "Speakers show as Speaker 1, Speaker 2, and your name isn’t shown",
+  "shareMomentExpiry": "Link works for",
+  "shareMomentExpiry1d": "1 day",
+  "shareMomentExpiry7d": "7 days",
+  "shareMomentExpiry30d": "30 days",
+  "shareMomentExpiryNever": "Until I stop it",
+  "shareMomentAccess": "Who can open it",
+  "shareMomentAccessAnyone": "Anyone with the link",
+  "shareMomentAccessCode": "Needs a code",
+  "shareMomentCreate": "Create link",
+  "shareMomentNothingPicked": "Pick at least one part to share.",
+  "shareMomentReady": "Link ready",
+  "shareMomentCopy": "Copy",
+  "shareMomentCopied": "Copied",
+  "shareMomentCode": "Code: {code}. Send it separately from the link.",
+  "@shareMomentCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "shareMomentSnapshotNote": "Only what you picked is in the link. Later changes to the moment don’t change it.",
+  "shareMomentLocalOnly": "This address may only work on your own network. To share with people elsewhere, give NeoRecall a public address.",
+  "shareMomentLinks": "Your links for this moment ({count})",
+  "@shareMomentLinks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMomentStop": "Stop sharing",
+  "shareMomentStopConfirm": "Anyone who opens this link will see that it no longer works.",
+  "shareMomentStatusUntil": "Works until {date}",
+  "@shareMomentStatusUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareMomentStatusNoExpiry": "Works until you stop it",
+  "shareMomentStatusStopped": "Stopped",
+  "shareMomentStatusExpired": "Expired",
+  "shareMomentStatusLocked": "Locked after too many wrong codes",
+  "shareMomentViews": "{count, plural, =0{Not opened yet} =1{Opened once} other{Opened {count} times}}",
+  "@shareMomentViews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareMomentLoadFailed": "Couldn’t load this moment’s lines."
 }

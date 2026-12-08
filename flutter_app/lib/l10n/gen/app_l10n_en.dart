@@ -1928,6 +1928,84 @@ class AppL10nEn extends AppL10n {
   String get memoryFromConversation => 'From the conversation';
 
   @override
+  String memoryTypeLabel(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'meeting': 'Meeting',
+      'lesson': 'Lesson',
+      'conversation': 'Conversation',
+      'project_discussion': 'Project',
+      'introduction': 'Introduction',
+      'decision': 'Decision',
+      'experience': 'Experience',
+      'other': 'Moment',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryPinned => 'Pinned';
+
+  @override
+  String get memoryShare => 'Share';
+
+  @override
+  String get memoryShareUnavailable =>
+      'This memory isn’t linked to a conversation that can be shared.';
+
+  @override
+  String get memoryMore => 'More';
+
+  @override
+  String get memoryMoreActions => 'More actions';
+
+  @override
+  String get memoryPrevious => 'Previous memory';
+
+  @override
+  String get memoryNext => 'Next memory';
+
+  @override
+  String get memoryTasksHeading => 'Tasks & promises';
+
+  @override
+  String memoryTasksOpen(int count) {
+    return '$count open';
+  }
+
+  @override
+  String memoryTaskKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'promise': 'Promise',
+      'other': 'Task',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryPeopleAndTopics => 'People & topics';
+
+  @override
+  String get memoryNotesAndFiles => 'Notes & files';
+
+  @override
+  String get memoryAddContextPrompt =>
+      'Add a note or file so this memory has more context';
+
+  @override
+  String get memorySectionEmpty => 'none yet';
+
+  @override
+  String memoryLineCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String miniLoadFailed(String error) {
     return 'Could not load highlight.\n$error';
   }
@@ -5086,4 +5164,143 @@ class AppL10nEn extends AppL10n {
   @override
   String get adminCannotDeleteAdmin =>
       'Revoke admin first with “neorecall admin revoke <username>”.';
+
+  @override
+  String get shareMomentAction => 'Share';
+
+  @override
+  String get shareMomentTitle => 'Share a moment';
+
+  @override
+  String get shareMomentWhat => 'What they will see';
+
+  @override
+  String get shareMomentPartSummary => 'Title and summary';
+
+  @override
+  String get shareMomentPartSummaryDetail =>
+      'What the moment was about, with its topics';
+
+  @override
+  String get shareMomentPartTasks => 'Tasks and promises';
+
+  @override
+  String get shareMomentPartTasksDetail => 'Ones you finished show as done';
+
+  @override
+  String get shareMomentPartLines => 'Transcript lines';
+
+  @override
+  String shareMomentLinesPicked(int picked, int total) {
+    return '$picked of $total lines picked';
+  }
+
+  @override
+  String get shareMomentLinesLoading => 'Loading lines…';
+
+  @override
+  String get shareMomentChooseLines => 'Choose lines';
+
+  @override
+  String get shareMomentHideNames => 'Hide names';
+
+  @override
+  String get shareMomentHideNamesDetail =>
+      'Speakers show as Speaker 1, Speaker 2, and your name isn’t shown';
+
+  @override
+  String get shareMomentExpiry => 'Link works for';
+
+  @override
+  String get shareMomentExpiry1d => '1 day';
+
+  @override
+  String get shareMomentExpiry7d => '7 days';
+
+  @override
+  String get shareMomentExpiry30d => '30 days';
+
+  @override
+  String get shareMomentExpiryNever => 'Until I stop it';
+
+  @override
+  String get shareMomentAccess => 'Who can open it';
+
+  @override
+  String get shareMomentAccessAnyone => 'Anyone with the link';
+
+  @override
+  String get shareMomentAccessCode => 'Needs a code';
+
+  @override
+  String get shareMomentCreate => 'Create link';
+
+  @override
+  String get shareMomentNothingPicked => 'Pick at least one part to share.';
+
+  @override
+  String get shareMomentReady => 'Link ready';
+
+  @override
+  String get shareMomentCopy => 'Copy';
+
+  @override
+  String get shareMomentCopied => 'Copied';
+
+  @override
+  String shareMomentCode(String code) {
+    return 'Code: $code. Send it separately from the link.';
+  }
+
+  @override
+  String get shareMomentSnapshotNote =>
+      'Only what you picked is in the link. Later changes to the moment don’t change it.';
+
+  @override
+  String get shareMomentLocalOnly =>
+      'This address may only work on your own network. To share with people elsewhere, give NeoRecall a public address.';
+
+  @override
+  String shareMomentLinks(int count) {
+    return 'Your links for this moment ($count)';
+  }
+
+  @override
+  String get shareMomentStop => 'Stop sharing';
+
+  @override
+  String get shareMomentStopConfirm =>
+      'Anyone who opens this link will see that it no longer works.';
+
+  @override
+  String shareMomentStatusUntil(String date) {
+    return 'Works until $date';
+  }
+
+  @override
+  String get shareMomentStatusNoExpiry => 'Works until you stop it';
+
+  @override
+  String get shareMomentStatusStopped => 'Stopped';
+
+  @override
+  String get shareMomentStatusExpired => 'Expired';
+
+  @override
+  String get shareMomentStatusLocked => 'Locked after too many wrong codes';
+
+  @override
+  String shareMomentViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Opened $count times',
+      one: 'Opened once',
+      zero: 'Not opened yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareMomentLoadFailed => 'Couldn’t load this moment’s lines.';
 }

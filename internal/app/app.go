@@ -41,6 +41,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/schema"
 	"github.com/NeoLabs-Systems/neorecall/internal/search"
 	"github.com/NeoLabs-Systems/neorecall/internal/settings"
+	"github.com/NeoLabs-Systems/neorecall/internal/shares"
 	"github.com/NeoLabs-Systems/neorecall/internal/sources"
 	"github.com/NeoLabs-Systems/neorecall/internal/speakers"
 	"github.com/NeoLabs-Systems/neorecall/internal/status"
@@ -94,6 +95,7 @@ type App struct {
 	Recordings    *recordings.Service
 	Insights      *conversations.InsightService
 	Conversations *conversations.Service
+	Shares        *shares.Service
 	Memories      *memories.Service
 	Consolidation *memories.ConsolidationService
 	Search        *search.Service
@@ -387,6 +389,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 		AIReadyFn:              a.AI.Ready,
 		OnRequestConsolidation: a.Consolidation.Request,
 	}
+	a.Shares = &shares.Service{DB: db, Cfg: cfgFn, Log: log}
 
 	a.Search = &search.Service{DB: db, Cfg: cfgFn, Embeddings: a.Embeddings, Log: log}
 	a.Ask = &search.AskService{Search: a.Search, Usage: a.Usage, AI: a.AI}
@@ -494,6 +497,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 			&recordings.Routes{Svc: a.Recordings, Auth: a.Authenticator, Log: log},
 			&transcripts.Routes{Svc: a.Transcripts, Auth: a.Authenticator, Log: log},
 			&conversations.Routes{Svc: a.Conversations, Auth: a.Authenticator, Log: log},
+			&shares.Routes{Svc: a.Shares, Auth: a.Authenticator, Log: log},
 			&speakers.Routes{Svc: a.Speakers, Auth: a.Authenticator, Log: log},
 			&memories.Routes{Svc: a.Memories, Consolidations: a.Consolidation, Auth: a.Authenticator, Log: log},
 			&search.Routes{Search: a.Search, Ask: a.Ask, Auth: a.Authenticator, Telemetry: tel, Log: log},

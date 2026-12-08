@@ -1943,6 +1943,84 @@ class AppL10nDe extends AppL10n {
   String get memoryFromConversation => 'Aus dem Gespräch';
 
   @override
+  String memoryTypeLabel(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'meeting': 'Besprechung',
+      'lesson': 'Lektion',
+      'conversation': 'Gespräch',
+      'project_discussion': 'Projekt',
+      'introduction': 'Vorstellung',
+      'decision': 'Entscheidung',
+      'experience': 'Erlebnis',
+      'other': 'Moment',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryPinned => 'Angeheftet';
+
+  @override
+  String get memoryShare => 'Teilen';
+
+  @override
+  String get memoryShareUnavailable =>
+      'Diese Erinnerung ist mit keinem Gespräch verknüpft, das Sie teilen können.';
+
+  @override
+  String get memoryMore => 'Mehr';
+
+  @override
+  String get memoryMoreActions => 'Weitere Aktionen';
+
+  @override
+  String get memoryPrevious => 'Vorherige Erinnerung';
+
+  @override
+  String get memoryNext => 'Nächste Erinnerung';
+
+  @override
+  String get memoryTasksHeading => 'Aufgaben & Zusagen';
+
+  @override
+  String memoryTasksOpen(int count) {
+    return '$count offen';
+  }
+
+  @override
+  String memoryTaskKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'promise': 'Zusage',
+      'other': 'Aufgabe',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryPeopleAndTopics => 'Personen & Themen';
+
+  @override
+  String get memoryNotesAndFiles => 'Notizen & Dateien';
+
+  @override
+  String get memoryAddContextPrompt =>
+      'Fügen Sie eine Notiz oder Datei hinzu, damit diese Erinnerung mehr Kontext hat';
+
+  @override
+  String get memorySectionEmpty => 'noch keine';
+
+  @override
+  String memoryLineCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zeilen',
+      one: '1 Zeile',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String miniLoadFailed(String error) {
     return 'Markierung konnte nicht geladen werden.\n$error';
   }
@@ -5136,4 +5214,146 @@ class AppL10nDe extends AppL10n {
   @override
   String get adminCannotDeleteAdmin =>
       'Entziehen Sie zuerst die Admin-Rechte mit „neorecall admin revoke <username>“.';
+
+  @override
+  String get shareMomentAction => 'Teilen';
+
+  @override
+  String get shareMomentTitle => 'Moment teilen';
+
+  @override
+  String get shareMomentWhat => 'Was andere sehen';
+
+  @override
+  String get shareMomentPartSummary => 'Titel und Zusammenfassung';
+
+  @override
+  String get shareMomentPartSummaryDetail => 'Worum es ging, mit den Themen';
+
+  @override
+  String get shareMomentPartTasks => 'Aufgaben und Zusagen';
+
+  @override
+  String get shareMomentPartTasksDetail =>
+      'Erledigte werden als erledigt angezeigt';
+
+  @override
+  String get shareMomentPartLines => 'Zeilen aus dem Transkript';
+
+  @override
+  String shareMomentLinesPicked(int picked, int total) {
+    return '$picked von $total Zeilen ausgewählt';
+  }
+
+  @override
+  String get shareMomentLinesLoading => 'Zeilen werden geladen…';
+
+  @override
+  String get shareMomentChooseLines => 'Zeilen auswählen';
+
+  @override
+  String get shareMomentHideNames => 'Namen ausblenden';
+
+  @override
+  String get shareMomentHideNamesDetail =>
+      'Sprecher erscheinen als Sprecher 1, Sprecher 2, und Ihr Name wird nicht angezeigt';
+
+  @override
+  String get shareMomentExpiry => 'Link gilt';
+
+  @override
+  String get shareMomentExpiry1d => '1 Tag';
+
+  @override
+  String get shareMomentExpiry7d => '7 Tage';
+
+  @override
+  String get shareMomentExpiry30d => '30 Tage';
+
+  @override
+  String get shareMomentExpiryNever => 'Bis ich ihn beende';
+
+  @override
+  String get shareMomentAccess => 'Wer ihn öffnen kann';
+
+  @override
+  String get shareMomentAccessAnyone => 'Alle mit dem Link';
+
+  @override
+  String get shareMomentAccessCode => 'Nur mit Code';
+
+  @override
+  String get shareMomentCreate => 'Link erstellen';
+
+  @override
+  String get shareMomentNothingPicked =>
+      'Wählen Sie mindestens einen Teil zum Teilen aus.';
+
+  @override
+  String get shareMomentReady => 'Link bereit';
+
+  @override
+  String get shareMomentCopy => 'Kopieren';
+
+  @override
+  String get shareMomentCopied => 'Kopiert';
+
+  @override
+  String shareMomentCode(String code) {
+    return 'Code: $code. Senden Sie ihn getrennt vom Link.';
+  }
+
+  @override
+  String get shareMomentSnapshotNote =>
+      'Der Link enthält nur, was Sie ausgewählt haben. Spätere Änderungen am Moment ändern ihn nicht.';
+
+  @override
+  String get shareMomentLocalOnly =>
+      'Diese Adresse funktioniert eventuell nur in Ihrem eigenen Netzwerk. Um mit Personen außerhalb zu teilen, geben Sie NeoRecall eine öffentliche Adresse.';
+
+  @override
+  String shareMomentLinks(int count) {
+    return 'Ihre Links zu diesem Moment ($count)';
+  }
+
+  @override
+  String get shareMomentStop => 'Teilen beenden';
+
+  @override
+  String get shareMomentStopConfirm =>
+      'Wer diesen Link öffnet, sieht dann, dass er nicht mehr funktioniert.';
+
+  @override
+  String shareMomentStatusUntil(String date) {
+    return 'Gültig bis $date';
+  }
+
+  @override
+  String get shareMomentStatusNoExpiry => 'Gültig, bis Sie ihn beenden';
+
+  @override
+  String get shareMomentStatusStopped => 'Beendet';
+
+  @override
+  String get shareMomentStatusExpired => 'Abgelaufen';
+
+  @override
+  String get shareMomentStatusLocked =>
+      'Nach zu vielen falschen Codes gesperrt';
+
+  @override
+  String shareMomentViews(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-mal geöffnet',
+      one: 'Einmal geöffnet',
+      zero: 'Noch nicht geöffnet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get shareMomentLoadFailed =>
+      'Die Zeilen dieses Moments konnten nicht geladen werden.';
 }

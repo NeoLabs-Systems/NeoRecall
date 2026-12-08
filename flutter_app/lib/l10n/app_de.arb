@@ -108,14 +108,20 @@
   "usageUsedOfLimit": "{used} von {limit}",
   "@usageUsedOfLimit": {
     "placeholders": {
-      "used": {"type": "String"},
-      "limit": {"type": "String"}
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
     }
   },
   "usageNextDrop": "Nächster Rückgang {when}",
   "@usageNextDrop": {
     "placeholders": {
-      "when": {"type": "String"}
+      "when": {
+        "type": "String"
+      }
     }
   },
   "usageUnavailable": "Die Nutzung konnte gerade nicht geladen werden.",
@@ -539,6 +545,22 @@
   "memoryContextRetry": "Analyse erneut versuchen",
   "memoryContextRemove": "Kontext entfernen",
   "memoryFromConversation": "Aus dem Gespräch",
+  "memoryTypeLabel": "{type, select, meeting{Besprechung} lesson{Lektion} conversation{Gespräch} project_discussion{Projekt} introduction{Vorstellung} decision{Entscheidung} experience{Erlebnis} other{Moment}}",
+  "memoryPinned": "Angeheftet",
+  "memoryShare": "Teilen",
+  "memoryShareUnavailable": "Diese Erinnerung ist mit keinem Gespräch verknüpft, das Sie teilen können.",
+  "memoryMore": "Mehr",
+  "memoryMoreActions": "Weitere Aktionen",
+  "memoryPrevious": "Vorherige Erinnerung",
+  "memoryNext": "Nächste Erinnerung",
+  "memoryTasksHeading": "Aufgaben & Zusagen",
+  "memoryTasksOpen": "{count} offen",
+  "memoryTaskKind": "{kind, select, promise{Zusage} other{Aufgabe}}",
+  "memoryPeopleAndTopics": "Personen & Themen",
+  "memoryNotesAndFiles": "Notizen & Dateien",
+  "memoryAddContextPrompt": "Fügen Sie eine Notiz oder Datei hinzu, damit diese Erinnerung mehr Kontext hat",
+  "memorySectionEmpty": "noch keine",
+  "memoryLineCount": "{count, plural, =1{1 Zeile} other{{count} Zeilen}}",
   "miniLoadFailed": "Markierung konnte nicht geladen werden.\n{error}",
   "miniFromMemory": "Aus {emoji} {title}",
   "miniEvidence": "Belege",
@@ -1452,5 +1474,44 @@
   "adminDeleteBody": "Damit werden {username} und alle Aufnahmen, Transkripte, Erinnerungen, Dateien und angemeldeten Sitzungen endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
   "adminDeletedNotice": "{username} wurde gelöscht.",
   "adminCannotDeleteSelf": "Das eigene Konto löschen Sie unter Einstellungen › Sicherheit.",
-  "adminCannotDeleteAdmin": "Entziehen Sie zuerst die Admin-Rechte mit „neorecall admin revoke <username>“."
+  "adminCannotDeleteAdmin": "Entziehen Sie zuerst die Admin-Rechte mit „neorecall admin revoke <username>“.",
+  "shareMomentAction": "Teilen",
+  "shareMomentTitle": "Moment teilen",
+  "shareMomentWhat": "Was andere sehen",
+  "shareMomentPartSummary": "Titel und Zusammenfassung",
+  "shareMomentPartSummaryDetail": "Worum es ging, mit den Themen",
+  "shareMomentPartTasks": "Aufgaben und Zusagen",
+  "shareMomentPartTasksDetail": "Erledigte werden als erledigt angezeigt",
+  "shareMomentPartLines": "Zeilen aus dem Transkript",
+  "shareMomentLinesPicked": "{picked} von {total} Zeilen ausgewählt",
+  "shareMomentLinesLoading": "Zeilen werden geladen…",
+  "shareMomentChooseLines": "Zeilen auswählen",
+  "shareMomentHideNames": "Namen ausblenden",
+  "shareMomentHideNamesDetail": "Sprecher erscheinen als Sprecher 1, Sprecher 2, und Ihr Name wird nicht angezeigt",
+  "shareMomentExpiry": "Link gilt",
+  "shareMomentExpiry1d": "1 Tag",
+  "shareMomentExpiry7d": "7 Tage",
+  "shareMomentExpiry30d": "30 Tage",
+  "shareMomentExpiryNever": "Bis ich ihn beende",
+  "shareMomentAccess": "Wer ihn öffnen kann",
+  "shareMomentAccessAnyone": "Alle mit dem Link",
+  "shareMomentAccessCode": "Nur mit Code",
+  "shareMomentCreate": "Link erstellen",
+  "shareMomentNothingPicked": "Wählen Sie mindestens einen Teil zum Teilen aus.",
+  "shareMomentReady": "Link bereit",
+  "shareMomentCopy": "Kopieren",
+  "shareMomentCopied": "Kopiert",
+  "shareMomentCode": "Code: {code}. Senden Sie ihn getrennt vom Link.",
+  "shareMomentSnapshotNote": "Der Link enthält nur, was Sie ausgewählt haben. Spätere Änderungen am Moment ändern ihn nicht.",
+  "shareMomentLocalOnly": "Diese Adresse funktioniert eventuell nur in Ihrem eigenen Netzwerk. Um mit Personen außerhalb zu teilen, geben Sie NeoRecall eine öffentliche Adresse.",
+  "shareMomentLinks": "Ihre Links zu diesem Moment ({count})",
+  "shareMomentStop": "Teilen beenden",
+  "shareMomentStopConfirm": "Wer diesen Link öffnet, sieht dann, dass er nicht mehr funktioniert.",
+  "shareMomentStatusUntil": "Gültig bis {date}",
+  "shareMomentStatusNoExpiry": "Gültig, bis Sie ihn beenden",
+  "shareMomentStatusStopped": "Beendet",
+  "shareMomentStatusExpired": "Abgelaufen",
+  "shareMomentStatusLocked": "Nach zu vielen falschen Codes gesperrt",
+  "shareMomentViews": "{count, plural, =0{Noch nicht geöffnet} =1{Einmal geöffnet} other{{count}-mal geöffnet}}",
+  "shareMomentLoadFailed": "Die Zeilen dieses Moments konnten nicht geladen werden."
 }

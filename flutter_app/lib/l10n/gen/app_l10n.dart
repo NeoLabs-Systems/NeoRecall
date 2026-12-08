@@ -3121,6 +3121,102 @@ abstract class AppL10n {
   /// **'From the conversation'**
   String get memoryFromConversation;
 
+  /// No description provided for @memoryTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, meeting{Meeting} lesson{Lesson} conversation{Conversation} project_discussion{Project} introduction{Introduction} decision{Decision} experience{Experience} other{Moment}}'**
+  String memoryTypeLabel(String type);
+
+  /// No description provided for @memoryPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get memoryPinned;
+
+  /// No description provided for @memoryShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get memoryShare;
+
+  /// No description provided for @memoryShareUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This memory isn’t linked to a conversation that can be shared.'**
+  String get memoryShareUnavailable;
+
+  /// No description provided for @memoryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get memoryMore;
+
+  /// No description provided for @memoryMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get memoryMoreActions;
+
+  /// No description provided for @memoryPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous memory'**
+  String get memoryPrevious;
+
+  /// No description provided for @memoryNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next memory'**
+  String get memoryNext;
+
+  /// No description provided for @memoryTasksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & promises'**
+  String get memoryTasksHeading;
+
+  /// No description provided for @memoryTasksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} open'**
+  String memoryTasksOpen(int count);
+
+  /// No description provided for @memoryTaskKind.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, promise{Promise} other{Task}}'**
+  String memoryTaskKind(String kind);
+
+  /// No description provided for @memoryPeopleAndTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'People & topics'**
+  String get memoryPeopleAndTopics;
+
+  /// No description provided for @memoryNotesAndFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes & files'**
+  String get memoryNotesAndFiles;
+
+  /// No description provided for @memoryAddContextPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note or file so this memory has more context'**
+  String get memoryAddContextPrompt;
+
+  /// No description provided for @memorySectionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'none yet'**
+  String get memorySectionEmpty;
+
+  /// No description provided for @memoryLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String memoryLineCount(int count);
+
   /// No description provided for @miniLoadFailed.
   ///
   /// In en, this message translates to:
@@ -8171,6 +8267,240 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Revoke admin first with “neorecall admin revoke <username>”.'**
   String get adminCannotDeleteAdmin;
+
+  /// No description provided for @shareMomentAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareMomentAction;
+
+  /// No description provided for @shareMomentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a moment'**
+  String get shareMomentTitle;
+
+  /// No description provided for @shareMomentWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What they will see'**
+  String get shareMomentWhat;
+
+  /// No description provided for @shareMomentPartSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Title and summary'**
+  String get shareMomentPartSummary;
+
+  /// No description provided for @shareMomentPartSummaryDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'What the moment was about, with its topics'**
+  String get shareMomentPartSummaryDetail;
+
+  /// No description provided for @shareMomentPartTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks and promises'**
+  String get shareMomentPartTasks;
+
+  /// No description provided for @shareMomentPartTasksDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Ones you finished show as done'**
+  String get shareMomentPartTasksDetail;
+
+  /// No description provided for @shareMomentPartLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript lines'**
+  String get shareMomentPartLines;
+
+  /// No description provided for @shareMomentLinesPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{picked} of {total} lines picked'**
+  String shareMomentLinesPicked(int picked, int total);
+
+  /// No description provided for @shareMomentLinesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading lines…'**
+  String get shareMomentLinesLoading;
+
+  /// No description provided for @shareMomentChooseLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose lines'**
+  String get shareMomentChooseLines;
+
+  /// No description provided for @shareMomentHideNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide names'**
+  String get shareMomentHideNames;
+
+  /// No description provided for @shareMomentHideNamesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Speakers show as Speaker 1, Speaker 2, and your name isn’t shown'**
+  String get shareMomentHideNamesDetail;
+
+  /// No description provided for @shareMomentExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Link works for'**
+  String get shareMomentExpiry;
+
+  /// No description provided for @shareMomentExpiry1d.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get shareMomentExpiry1d;
+
+  /// No description provided for @shareMomentExpiry7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get shareMomentExpiry7d;
+
+  /// No description provided for @shareMomentExpiry30d.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get shareMomentExpiry30d;
+
+  /// No description provided for @shareMomentExpiryNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Until I stop it'**
+  String get shareMomentExpiryNever;
+
+  /// No description provided for @shareMomentAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can open it'**
+  String get shareMomentAccess;
+
+  /// No description provided for @shareMomentAccessAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link'**
+  String get shareMomentAccessAnyone;
+
+  /// No description provided for @shareMomentAccessCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a code'**
+  String get shareMomentAccessCode;
+
+  /// No description provided for @shareMomentCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create link'**
+  String get shareMomentCreate;
+
+  /// No description provided for @shareMomentNothingPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick at least one part to share.'**
+  String get shareMomentNothingPicked;
+
+  /// No description provided for @shareMomentReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Link ready'**
+  String get shareMomentReady;
+
+  /// No description provided for @shareMomentCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get shareMomentCopy;
+
+  /// No description provided for @shareMomentCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get shareMomentCopied;
+
+  /// No description provided for @shareMomentCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code: {code}. Send it separately from the link.'**
+  String shareMomentCode(String code);
+
+  /// No description provided for @shareMomentSnapshotNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what you picked is in the link. Later changes to the moment don’t change it.'**
+  String get shareMomentSnapshotNote;
+
+  /// No description provided for @shareMomentLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This address may only work on your own network. To share with people elsewhere, give NeoRecall a public address.'**
+  String get shareMomentLocalOnly;
+
+  /// No description provided for @shareMomentLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Your links for this moment ({count})'**
+  String shareMomentLinks(int count);
+
+  /// No description provided for @shareMomentStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareMomentStop;
+
+  /// No description provided for @shareMomentStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who opens this link will see that it no longer works.'**
+  String get shareMomentStopConfirm;
+
+  /// No description provided for @shareMomentStatusUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Works until {date}'**
+  String shareMomentStatusUntil(String date);
+
+  /// No description provided for @shareMomentStatusNoExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Works until you stop it'**
+  String get shareMomentStatusNoExpiry;
+
+  /// No description provided for @shareMomentStatusStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get shareMomentStatusStopped;
+
+  /// No description provided for @shareMomentStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get shareMomentStatusExpired;
+
+  /// No description provided for @shareMomentStatusLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked after too many wrong codes'**
+  String get shareMomentStatusLocked;
+
+  /// No description provided for @shareMomentViews.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Not opened yet} =1{Opened once} other{Opened {count} times}}'**
+  String shareMomentViews(int count);
+
+  /// No description provided for @shareMomentLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load this moment’s lines.'**
+  String get shareMomentLoadFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

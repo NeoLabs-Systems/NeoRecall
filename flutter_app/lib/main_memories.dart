@@ -336,19 +336,24 @@ class _MemoriesScreenState extends State<MemoriesScreen>
       toggleSelect(memory.id);
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => MemoryDetailSheet(
-        controller: controller,
-        memory: memory,
-        onRename: () async {
-          final title = await _promptRename(memory.title);
-          if (title == null || title.trim().isEmpty) return;
-          await controller.renameMemory(memory.id, title.trim());
-        },
-      ),
+    // The panel steps through the list the memory was opened from, so it is
+    // handed the list as it is filtered on screen right now.
+    var list = _filteredMemories;
+    var index = list.indexWhere((candidate) => candidate.id == memory.id);
+    if (index < 0) {
+      list = <RecallMemory>[memory];
+      index = 0;
+    }
+    await showMemoryDetail(
+      context,
+      controller: controller,
+      memories: list,
+      index: index,
+      onRename: (target) async {
+        final title = await _promptRename(target.title);
+        if (title == null || title.trim().isEmpty) return;
+        await controller.renameMemory(target.id, title.trim());
+      },
     );
   }
 
