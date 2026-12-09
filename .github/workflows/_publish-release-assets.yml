@@ -15,15 +15,30 @@ on:
         description: Whether to publish the draft as a prerelease
         required: true
         type: boolean
+      stage:
+        description: >
+          executables uploads the CLIs, runtimes and web bundle and publishes the
+          draft, so servers can update; apps attaches the app builds afterwards.
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   publish-release-assets:
-    name: Complete GitHub release
+    name: Publish ${{ inputs.stage }}
     runs-on: ubuntu-latest
+    env:
+      STAGE: ${{ inputs.stage }}
     steps:
+      - name: Check stage
+        run: |
+          if [[ "$STAGE" != "executables" && "$STAGE" != "apps" ]]; then
+            echo "::error::Unknown stage '$STAGE'; expected executables or apps."
+            exit 1
+          fi
+
       - name: Checkout release tooling
         uses: actions/checkout@v4
         with:
@@ -41,10 +56,11 @@ jobs:
         run: |
           set -euo pipefail
           release_json="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json databaseId,isDraft,isPrerelease,tagName)"
-          # A re-run may finish a release an earlier attempt already published,
-          # e.g. to attach an app build that had no runner; the steps below only
-          # add what is missing.
-          if [[ "$(jq -r '.isDraft' <<<"$release_json")" != "true" && "$RUN_ATTEMPT" == "1" ]]; then
+          # The executables stage publishes the draft, so only it requires one; the
+          # apps stage attaches to the published release. A re-run may finish a
+          # release an earlier attempt already published; the steps below only add
+          # what is missing.
+          if [[ "$STAGE" == "executables" && "$(jq -r '.isDraft' <<<"$release_json")" != "true" && "$RUN_ATTEMPT" == "1" ]]; then
             echo "::error::Release $RELEASE_TAG must remain a draft until assets are verified."
             exit 1
           fi
@@ -55,6 +71,7 @@ jobs:
           fi
 
       - name: Download app artifacts
+        if: env.STAGE == 'apps'
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -63,6 +80,7 @@ jobs:
         continue-on-error: true
 
       - name: Download CLI and web bundle artifacts
+        if: env.STAGE == 'executables'
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -70,8 +88,9 @@ jobs:
         continue-on-error: true
 
       # Installed servers update from the signed manifest, so a release without
-      # every platform's runtime stays a draft. App builds may attach later.
+      # every platform's runtime stays a draft. App builds attach later.
       - name: Require a complete signed runtime set
+        if: env.STAGE == 'executables'
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
@@ -106,25 +125,30 @@ jobs:
         run: |
           set -euo pipefail
           version="${RELEASE_TAG#v}"
-          expected_assets=(
-            "dist/NeoRecall-macOS-${version}.dmg"
-            "dist/NeoRecall-Windows-x64-${version}.zip"
-            "dist/NeoRecall-Android-${version}.apk"
-            "dist/NeoRecall-WearOS-${version}.apk"
-            "dist/neorecall-cli-linux-x64"
-            "dist/neorecall-cli-linux-arm64"
-            "dist/neorecall-cli-macos-x64"
-            "dist/neorecall-cli-macos-arm64"
-            "dist/neorecall-cli-windows-x64.exe"
-            "dist/neorecall-web-${version}.tar.gz"
-            "dist/neorecall-runtime-linux-x64-${version}.zip"
-            "dist/neorecall-runtime-linux-arm64-${version}.zip"
-            "dist/neorecall-runtime-macos-x64-${version}.zip"
-            "dist/neorecall-runtime-macos-arm64-${version}.zip"
-            "dist/neorecall-runtime-windows-x64-${version}.zip"
-            "dist/neorecall-runtime-manifest-${version}.json"
-            "dist/neorecall-runtime-manifest-${version}.json.sig"
-          )
+          if [[ "$STAGE" == "executables" ]]; then
+            expected_assets=(
+              "dist/neorecall-cli-linux-x64"
+              "dist/neorecall-cli-linux-arm64"
+              "dist/neorecall-cli-macos-x64"
+              "dist/neorecall-cli-macos-arm64"
+              "dist/neorecall-cli-windows-x64.exe"
+              "dist/neorecall-web-${version}.tar.gz"
+              "dist/neorecall-runtime-linux-x64-${version}.zip"
+              "dist/neorecall-runtime-linux-arm64-${version}.zip"
+              "dist/neorecall-runtime-macos-x64-${version}.zip"
+              "dist/neorecall-runtime-macos-arm64-${version}.zip"
+              "dist/neorecall-runtime-windows-x64-${version}.zip"
+              "dist/neorecall-runtime-manifest-${version}.json"
+              "dist/neorecall-runtime-manifest-${version}.json.sig"
+            )
+          else
+            expected_assets=(
+              "dist/NeoRecall-macOS-${version}.dmg"
+              "dist/NeoRecall-Windows-x64-${version}.zip"
+              "dist/NeoRecall-Android-${version}.apk"
+              "dist/NeoRecall-WearOS-${version}.apk"
+            )
+          fi
 
           available_assets=()
           missing_assets=()
@@ -136,7 +160,9 @@ jobs:
             fi
           done
 
-          if [[ "${#available_assets[@]}" -eq 0 ]]; then
+          # With no app build at all the release stays as published; the warning
+          # step lists what is missing.
+          if [[ "${#available_assets[@]}" -eq 0 && "$STAGE" == "executables" ]]; then
             echo "::error::No release build produced an artifact."
             exit 1
           fi
@@ -192,6 +218,7 @@ jobs:
         run: go run ./cmd/neorecall-release release-download --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
 
       - name: Publish completed GitHub release
+        if: env.STAGE == 'executables'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IS_PRERELEASE: ${{ inputs.prerelease }}

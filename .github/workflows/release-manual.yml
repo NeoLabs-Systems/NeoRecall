@@ -140,7 +140,7 @@ jobs:
         with:
           release_tag: ${{ steps.bump.outputs.release_tag }}
 
-  build-cli:
+  build-executables:
     name: Build CLI & web bundle
     needs: release
     uses: ./.github/workflows/_build-cli.yml
@@ -169,20 +169,38 @@ jobs:
       ref: ${{ needs.release.outputs.release_sha }}
       release_tag: ${{ needs.release.outputs.release_tag }}
 
-  publish-release-assets:
-    name: Publish Release Assets
+  # Publishing the executables makes the release public, so servers can update
+  # without waiting for the app builds.
+  publish-executables:
+    name: Publish executables
     # Runs when a build failed, since the publisher itself refuses an incomplete
     # runtime set, but never after a cancel.
     if: ${{ !cancelled() && needs.release.result == 'success' }}
     needs:
       - release
-      - build-cli
+      - build-executables
+    uses: ./.github/workflows/_publish-release-assets.yml
+    with:
+      release_tag: ${{ needs.release.outputs.release_tag }}
+      release_sha: ${{ needs.release.outputs.release_sha }}
+      prerelease: false
+      stage: executables
+    secrets: inherit
+
+  # Attaches whatever app builds succeeded to the already published release.
+  publish-apps:
+    name: Publish apps
+    if: ${{ !cancelled() && needs.publish-executables.result == 'success' }}
+    needs:
+      - release
+      - publish-executables
       - build-apps
     uses: ./.github/workflows/_publish-release-assets.yml
     with:
       release_tag: ${{ needs.release.outputs.release_tag }}
       release_sha: ${{ needs.release.outputs.release_sha }}
       prerelease: false
+      stage: apps
     secrets: inherit
 
   discard-draft-release:
@@ -190,9 +208,8 @@ jobs:
     if: ${{ cancelled() && needs.release.outputs.release_tag != '' }}
     needs:
       - release
-      - build-cli
-      - build-apps
-      - publish-release-assets
+      - build-executables
+      - publish-executables
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -209,7 +226,7 @@ jobs:
     name: Notify Discord
     needs:
       - release
-      - publish-release-assets
+      - publish-executables
     if: needs.release.outputs.release_tag != ''
     uses: ./.github/workflows/discord-release.yml
     with:
