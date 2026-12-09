@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoSystemGrant, NeoSystemGrantNotice;
 
 import '../../main_controller.dart';
 import '../capture/capture_defaults.dart';
@@ -785,6 +787,16 @@ class _SourceSheetState extends State<_SourceSheet> {
                     ? null
                     : (value) => _setPhoneInputs(systemAudio: value),
               ),
+              // Device audio comes through Screen Recording on macOS; the
+              // notice shows only when that permission is missing.
+              if (actions.isDesktop && _systemAudio)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(14, 2, 4, 6),
+                  child: NeoSystemGrantNotice(
+                    grant: NeoSystemGrant.screenRecording,
+                    appName: 'NeoRecall',
+                  ),
+                ),
             ],
             const SizedBox(height: 8),
 
