@@ -123,6 +123,18 @@ func (m *Manager) loadConfig() (config.Config, error) {
 }
 
 func (m *Manager) withDB(ctx context.Context, fn func(context.Context, *dbx.DB, config.Config) error) error {
+	return m.openDB(ctx, true, fn)
+}
+
+// withExistingDB opens the database without running schema migrations so
+// read-only snapshot commands like backup (and pre-upgrade backups during
+// `neorecall update`) still work when an older outer CLI talks to a newer
+// managed runtime's database.
+func (m *Manager) withExistingDB(ctx context.Context, fn func(context.Context, *dbx.DB, config.Config) error) error {
+	return m.openDB(ctx, false, fn)
+}
+
+func (m *Manager) openDB(ctx context.Context, ensureSchema bool, fn func(context.Context, *dbx.DB, config.Config) error) error {
 	if m.Boot != nil {
 		return m.Boot(ctx, fn)
 	}
@@ -138,8 +150,10 @@ func (m *Manager) withDB(ctx context.Context, fn func(context.Context, *dbx.DB, 
 		return err
 	}
 	defer db.Close()
-	if err := schema.Ensure(ctx, db.W); err != nil {
-		return err
+	if ensureSchema {
+		if err := schema.Ensure(ctx, db.W); err != nil {
+			return err
+		}
 	}
 	return fn(ctx, db, cfg)
 }
@@ -1282,7 +1296,7 @@ func (m *Manager) cmdResetPassword(ctx context.Context, args []string) error {
 }
 
 func (m *Manager) cmdBackup(ctx context.Context, args []string) error {
-	return m.withDB(ctx, func(ctx context.Context, db *dbx.DB, cfg config.Config) error {
+	return m.withExistingDB(ctx, func(ctx context.Context, db *dbx.DB, cfg config.Config) error {
 		keyFn := func() ([]byte, error) { return crypto.MasterKey(cfg.Paths.SecretKey) }
 		bSvc := &backup.Service{DB: db, Cfg: func() config.Config { return cfg }, MasterKey: keyFn}
 		if len(args) > 0 && args[0] == "list" {
