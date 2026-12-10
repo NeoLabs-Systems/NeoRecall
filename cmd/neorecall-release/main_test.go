@@ -46,6 +46,9 @@ func TestDownloadNotesAndMerge(t *testing.T) {
 	if !strings.Contains(sec, "NeoRecall-macOS-0.1.4-beta.8.dmg") || !strings.Contains(sec, "building") {
 		t.Fatalf("unexpected download notes:\n%s", sec)
 	}
+	if want := `href="https://github.com/NeoLabs-Systems/NeoRecall/releases/download/v0.1.4-beta.8/NeoRecall-macOS-0.1.4-beta.8.dmg"`; !strings.Contains(sec, want) {
+		t.Fatalf("download link must go through the tag, not a draft's untagged path:\n%s", sec)
+	}
 	merged := MergeDownloadNotes(notesStart+"\nold\n"+notesEnd+"\n\n## Changes", sec)
 	if !strings.Contains(merged, "## Changes") || strings.Contains(merged, "\nold\n") {
 		t.Fatalf("merge failed:\n%s", merged)

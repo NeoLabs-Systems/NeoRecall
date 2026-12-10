@@ -290,7 +290,6 @@ func NextVersionForTags(fileVer string, tags []string, channel string) (string, 
 
 type ReleaseAsset struct {
 	Name string `json:"name"`
-	URL  string `json:"browser_download_url"`
 }
 
 func encodeURIComponent(s string) string {
@@ -311,11 +310,10 @@ func DownloadNotes(tag, repository string, assets []ReleaseAsset) string {
 	for _, a := range assets {
 		for _, s := range appSlots {
 			if s.pattern.MatchString(a.Name) {
-				u := a.URL
-				if u == "" {
-					u = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", repository, encodeURIComponent(tag), encodeURIComponent(a.Name))
-				}
-				ready[s.id] = u
+				// Always link through the tag. The URL GitHub reports for a draft's
+				// assets points at a temporary untagged-… path that 404s once the
+				// release is published, and these notes are written while it is a draft.
+				ready[s.id] = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", repository, encodeURIComponent(tag), encodeURIComponent(a.Name))
 				break
 			}
 		}
@@ -379,7 +377,6 @@ func UpdateDownloadNotes(ctx context.Context, tag, repository string, dryRun boo
 		Body   string `json:"body"`
 		Assets []struct {
 			Name string `json:"name"`
-			URL  string `json:"url"`
 		} `json:"assets"`
 	}
 	if err := json.Unmarshal(out, &rel); err != nil {
@@ -387,7 +384,7 @@ func UpdateDownloadNotes(ctx context.Context, tag, repository string, dryRun boo
 	}
 	assets := make([]ReleaseAsset, 0, len(rel.Assets))
 	for _, a := range rel.Assets {
-		assets = append(assets, ReleaseAsset{Name: a.Name, URL: a.URL})
+		assets = append(assets, ReleaseAsset{Name: a.Name})
 	}
 	next := MergeDownloadNotes(rel.Body, DownloadNotes(tag, repository, assets))
 	if next == strings.TrimSpace(strings.TrimPrefix(rel.Body, "\uFEFF"))+"\n" {
