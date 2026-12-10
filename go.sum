@@ -1,5 +1,5 @@
-github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261209160037-e53f5fc2b550 h1:/mOpJfoOQjDZGLU1Waavy0aVNigMvFrb421RW+d8fM8=
-github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261209160037-e53f5fc2b550/go.mod h1:zLUo6rSOvkCF6/QPkW/++xqtwsSqhZkTRqUKxbC7/54=
+github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261209204510-ec194ed2208e h1:mjZyz/hMIGGDhJlPtcFERrinDFwwI6XBFZF0+0GpNis=
+github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261209204510-ec194ed2208e/go.mod h1:zLUo6rSOvkCF6/QPkW/++xqtwsSqhZkTRqUKxbC7/54=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=
 github.com/dustin/go-humanize v1.1.0/go.mod h1:hc1CvRkJMsgxqjmjMQF3QNRAZBwY8AXBAzKYoSX9sFI=
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
