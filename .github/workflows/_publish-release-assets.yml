@@ -79,6 +79,19 @@ jobs:
           merge-multiple: true
         continue-on-error: true
 
+      # The apps check a downloaded update against this before installing it.
+      - name: Sign the app builds
+        if: env.STAGE == 'apps'
+        env:
+          GOWORK: 'off'
+          NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY: ${{ secrets.NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if compgen -G "dist/NeoRecall-*" >/dev/null; then
+            go run ./cmd/neorecall-release release-manifest --output dist --version "${RELEASE_TAG#v}"
+          fi
+
       - name: Download CLI and web bundle artifacts
         if: env.STAGE == 'executables'
         uses: actions/download-artifact@v4
@@ -144,9 +157,11 @@ jobs:
           else
             expected_assets=(
               "dist/NeoRecall-macOS-${version}.dmg"
-              "dist/NeoRecall-Windows-x64-${version}.zip"
+              "dist/NeoRecall-Windows-x64-setup-${version}.exe"
               "dist/NeoRecall-Android-${version}.apk"
               "dist/NeoRecall-WearOS-${version}.apk"
+              "dist/neorecall-release-manifest-${version}.json"
+              "dist/neorecall-release-manifest-${version}.json.sig"
             )
           fi
 

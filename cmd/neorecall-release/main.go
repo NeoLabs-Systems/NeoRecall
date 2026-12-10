@@ -47,7 +47,7 @@ type appSlot struct {
 
 var appSlots = []appSlot{
 	{"macos", "macOS", "app", "macOS", "dmg", "apple", "1c2117", regexp.MustCompile(`^NeoRecall-macOS-.+\.dmg$`)},
-	{"windows-x64", "Windows", "x64", "Windows", "x64", "windows", "0078d4", regexp.MustCompile(`^NeoRecall-Windows-x64-.+\.zip$`)},
+	{"windows-x64", "Windows", "x64", "Windows", "x64", "windows", "0078d4", regexp.MustCompile(`^NeoRecall-Windows-x64-setup-.+\.exe$`)},
 	{"android", "Android", "APK", "Android", "APK", "android", "3ddc84", regexp.MustCompile(`^NeoRecall-Android-.+\.apk$`)},
 	{"wearos", "Wear OS", "APK", "Wear OS", "APK", "wearos", "4285f4", regexp.MustCompile(`^NeoRecall-WearOS-.+\.apk$`)},
 }
@@ -63,7 +63,7 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: neorecall-release <version|resolve-version|set-version|release-download|runtime-bundles|native-libs> [flags]")
+		return errors.New("usage: neorecall-release <version|resolve-version|set-version|release-download|runtime-bundles|release-manifest|native-libs> [flags]")
 	}
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	channel := fs.String("channel", "beta", "")
@@ -85,6 +85,11 @@ func run(ctx context.Context, args []string) error {
 			return errors.New("--version is required")
 		}
 		return runtimebundle.Build(ctx, ".", *output, *version, os.Getenv("NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY"))
+	case "release-manifest":
+		if *version == "" {
+			return errors.New("--version is required")
+		}
+		return runtimebundle.WriteReleaseManifest(*output, *version, os.Getenv("NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY"))
 	case "native-libs":
 		return runtimebundle.FetchLibraries(ctx, *platform, *arch, *output)
 	case "version":

@@ -10,7 +10,7 @@ dependencies:
   neolabs_flutter:
     git:
       url: https://github.com/NeoLabs-Systems/neolabs-flutter.git
-      ref: d86de2739c740e3076bd823e51b899c200817128
+      ref: 295da41e88b359d4a0f85ae268dc883d183c238c
   flutter:
     sdk: flutter
   flutter_localizations:

@@ -8495,6 +8495,132 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Couldn’t load this moment’s lines.'**
   String get shareMomentLoadFailed;
+
+  /// No description provided for @appUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'APP UPDATES'**
+  String get appUpdateTitle;
+
+  /// No description provided for @appUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRecall {version} is available.'**
+  String appUpdateAvailable(String version);
+
+  /// No description provided for @appUpdateUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'NeoRecall is up to date.'**
+  String get appUpdateUpToDate;
+
+  /// No description provided for @appUpdateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get appUpdateNow;
+
+  /// No description provided for @appUpdateNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get appUpdateNotNow;
+
+  /// No description provided for @appUpdateRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get appUpdateRetry;
+
+  /// No description provided for @appUpdateCheckNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get appUpdateCheckNow;
+
+  /// No description provided for @appUpdateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update…'**
+  String get appUpdateDownloading;
+
+  /// No description provided for @appUpdateVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the download…'**
+  String get appUpdateVerifying;
+
+  /// No description provided for @appUpdateInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing update…'**
+  String get appUpdateInstalling;
+
+  /// No description provided for @appUpdateStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed {installed} · checked {checked}'**
+  String appUpdateStatus(String installed, String checked);
+
+  /// No description provided for @appUpdateNeverChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'not yet'**
+  String get appUpdateNeverChecked;
+
+  /// No description provided for @appUpdateStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get appUpdateStable;
+
+  /// No description provided for @appUpdateBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta'**
+  String get appUpdateBeta;
+
+  /// No description provided for @appUpdateCheckAutomatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates automatically'**
+  String get appUpdateCheckAutomatically;
+
+  /// No description provided for @appUpdateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check for updates. Try again in a moment.'**
+  String get appUpdateCheckFailed;
+
+  /// No description provided for @appUpdateNotSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This release has no signed manifest, so it can’t be installed from here.'**
+  String get appUpdateNotSigned;
+
+  /// No description provided for @appUpdateVerificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn’t match the signed release and was discarded.'**
+  String get appUpdateVerificationFailed;
+
+  /// No description provided for @appUpdateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn’t be downloaded (HTTP {status}).'**
+  String appUpdateDownloadFailed(int status);
+
+  /// No description provided for @appUpdateInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn’t be installed: {detail}'**
+  String appUpdateInstallFailed(String detail);
+
+  /// No description provided for @appUpdateInstallFailedPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'The update couldn’t be installed.'**
+  String get appUpdateInstallFailedPlain;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

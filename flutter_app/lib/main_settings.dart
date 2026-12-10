@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSettingsLayout;
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoAppUpdatePanel, NeoSettingsLayout;
 
 import 'main_controller.dart';
 import 'main_devices.dart';
@@ -9,6 +10,7 @@ import 'main_shared.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'l10n/gen/app_l10n.dart';
+import 'src/app_update_source.dart';
 import 'src/l10n/app_language.dart';
 import 'src/settings/integrations_section.dart';
 import 'src/settings/security_section.dart';
@@ -655,6 +657,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
+      if (widget.controller.appUpdater.supported)
+        SettingsCard(
+          eyebrow: strings.appUpdateTitle,
+          child: NeoAppUpdatePanel(
+            palette: palette,
+            updater: widget.controller.appUpdater,
+            strings: neoRecallUpdateStrings(strings),
+            channel: widget.controller.appUpdateChannel,
+            onChannelChanged: (channel) =>
+                unawaited(widget.controller.setAppUpdateChannel(channel)),
+            checkAutomatically: widget.controller.appUpdateAutoCheck,
+            onCheckAutomaticallyChanged: (enabled) =>
+                unawaited(widget.controller.setAppUpdateAutoCheck(enabled)),
+          ),
+        ),
     ]);
   }
 

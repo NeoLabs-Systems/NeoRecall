@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoBootSplash, NeoHomeBanner;
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoAppUpdateBanner, NeoBootSplash, NeoHomeBanner;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -13,6 +14,7 @@ import 'main_floating.dart';
 import 'main_shell.dart';
 import 'main_theme.dart';
 import 'l10n/gen/app_l10n.dart';
+import 'src/app_update_source.dart';
 import 'src/desktop/meeting_detector.dart';
 import 'src/desktop/window_coordinator.dart';
 import 'src/devices/audio_codec_decoder.dart';
@@ -63,7 +65,10 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(controller.initialize());
-    if (_desktop) _initializeDesktopShell();
+    if (_desktop) {
+      controller.appUpdater.quit = _quit;
+      _initializeDesktopShell();
+    }
   }
 
   @override
@@ -214,16 +219,19 @@ class _NeoRecallAppState extends State<NeoRecallApp>
           MenuItem.separator(),
           MenuItem(
             label: controller.strings.trayQuit,
-            onClick: (_) async {
-              if (controller.isRecording) await controller.stopRecording();
-              await windowManager.setPreventClose(false);
-              await trayManager.destroy();
-              await windowManager.destroy();
-            },
+            onClick: (_) => _quit(),
           ),
         ],
       ),
     );
+  }
+
+  /// Quits for real: from the tray, and when an update replaces the app.
+  Future<void> _quit() async {
+    if (controller.isRecording) await controller.stopRecording();
+    await windowManager.setPreventClose(false);
+    await trayManager.destroy();
+    await windowManager.destroy();
   }
 
   @override
@@ -275,7 +283,33 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     // Signed-in visitors of the landing page are sent here; offer the way back.
     builder: (context, child) => NeoHomeBanner(
       ready: controller.initialized && controller.authenticated,
-      child: child ?? const SizedBox.shrink(),
+      child: Stack(
+        children: <Widget>[
+          child ?? const SizedBox.shrink(),
+          if (_desktop && !_floatingMode && controller.appUpdater.showBanner)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 980),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: NeoAppUpdateBanner(
+                        palette: neoRecallPaletteOf(context),
+                        updater: controller.appUpdater,
+                        strings: neoRecallUpdateStrings(AppL10n.of(context)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
     home: !controller.initialized
         ? const _NeoRecallSplashView()

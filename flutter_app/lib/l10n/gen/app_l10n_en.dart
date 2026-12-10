@@ -5299,4 +5299,78 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shareMomentLoadFailed => 'Couldn’t load this moment’s lines.';
+
+  @override
+  String get appUpdateTitle => 'APP UPDATES';
+
+  @override
+  String appUpdateAvailable(String version) {
+    return 'NeoRecall $version is available.';
+  }
+
+  @override
+  String get appUpdateUpToDate => 'NeoRecall is up to date.';
+
+  @override
+  String get appUpdateNow => 'Update now';
+
+  @override
+  String get appUpdateNotNow => 'Not now';
+
+  @override
+  String get appUpdateRetry => 'Retry';
+
+  @override
+  String get appUpdateCheckNow => 'Check now';
+
+  @override
+  String get appUpdateDownloading => 'Downloading update…';
+
+  @override
+  String get appUpdateVerifying => 'Checking the download…';
+
+  @override
+  String get appUpdateInstalling => 'Installing update…';
+
+  @override
+  String appUpdateStatus(String installed, String checked) {
+    return 'Installed $installed · checked $checked';
+  }
+
+  @override
+  String get appUpdateNeverChecked => 'not yet';
+
+  @override
+  String get appUpdateStable => 'Stable';
+
+  @override
+  String get appUpdateBeta => 'Beta';
+
+  @override
+  String get appUpdateCheckAutomatically => 'Check for updates automatically';
+
+  @override
+  String get appUpdateCheckFailed =>
+      'Couldn’t check for updates. Try again in a moment.';
+
+  @override
+  String get appUpdateNotSigned =>
+      'This release has no signed manifest, so it can’t be installed from here.';
+
+  @override
+  String get appUpdateVerificationFailed =>
+      'The download didn’t match the signed release and was discarded.';
+
+  @override
+  String appUpdateDownloadFailed(int status) {
+    return 'The update couldn’t be downloaded (HTTP $status).';
+  }
+
+  @override
+  String appUpdateInstallFailed(String detail) {
+    return 'The update couldn’t be installed: $detail';
+  }
+
+  @override
+  String get appUpdateInstallFailedPlain => 'The update couldn’t be installed.';
 }

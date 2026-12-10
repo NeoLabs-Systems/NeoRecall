@@ -42,7 +42,7 @@ jobs:
           fi
 
       - name: Build macOS release
-        run: flutter build macos --release --no-pub
+        run: flutter build macos --release --no-pub "--dart-define=NEOLABS_APP_VERSION=${{ inputs.release_tag }}"
 
       - name: Verify macOS Opus runtime
         run: test -n "$(find build/macos/Build/Products/Release -path '*.app/Contents/Frameworks/opus.framework' -print -quit)"
@@ -120,7 +120,7 @@ jobs:
 
       - name: Build Windows release
         shell: pwsh
-        run: flutter build windows --release --no-pub
+        run: flutter build windows --release --no-pub "--dart-define=NEOLABS_APP_VERSION=${{ inputs.release_tag }}"
 
       - name: Verify Windows Opus runtime
         shell: pwsh
@@ -129,7 +129,13 @@ jobs:
             Select-Object -First 1
           if (-not $opus) { throw "Bundled Opus DLL asset is missing." }
 
-      - name: Package Windows app
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      # An installer rather than a zip: the app updates itself by running the
+      # next release's installer silently.
+      - name: Build Windows installer
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
@@ -137,27 +143,76 @@ jobs:
           $ErrorActionPreference = "Stop"
           $version = $env:RELEASE_TAG.TrimStart("v", "V")
           if ([string]::IsNullOrWhiteSpace($version)) {
-            $version = "commit-$($env:GITHUB_SHA.Substring(0, 12))"
+            $version = "0.0.${{ github.run_number }}"
           }
           $releaseDir = Join-Path $PWD "build\windows\x64\runner\Release"
-          if (-not (Test-Path $releaseDir)) {
-            $candidate = Get-ChildItem "build\windows" -Directory -Recurse -Filter "Release" |
-              Where-Object { Test-Path (Join-Path $_.FullName "*.exe") } |
-              Select-Object -First 1
-            if (-not $candidate) { throw "Windows Release directory was not produced." }
-            $releaseDir = $candidate.FullName
-          }
+          $exe = Get-ChildItem $releaseDir -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "No executable found in $releaseDir" }
           $distDir = Join-Path $env:GITHUB_WORKSPACE "dist"
           New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-          $out = Join-Path $distDir "NeoRecall-Windows-x64-$version.zip"
-          Compress-Archive -Path (Join-Path $releaseDir "*") -DestinationPath $out -Force
+
+          $scriptPath = Join-Path $env:RUNNER_TEMP "neorecall-installer.iss"
+          $issLines = @(
+            '#define MyAppName "NeoRecall"'
+            ('#define MyAppVersion "' + $version + '"')
+            '#define MyAppPublisher "NeoLabs"'
+            ('#define MyAppExeName "' + $exe.Name + '"')
+            ''
+            '[Setup]'
+            'AppId={{CEB501FE-5DD0-4318-A55E-B8348092DF15}'
+            'AppName={#MyAppName}'
+            'AppVersion={#MyAppVersion}'
+            'AppPublisher={#MyAppPublisher}'
+            'DefaultDirName={autopf}\{#MyAppName}'
+            'DefaultGroupName={#MyAppName}'
+            'DisableProgramGroupPage=yes'
+            "OutputDir=$distDir"
+            'OutputBaseFilename=NeoRecall-Windows-x64-setup-{#MyAppVersion}'
+            'Compression=lzma'
+            'SolidCompression=yes'
+            'WizardStyle=modern'
+            'ArchitecturesAllowed=x64compatible'
+            'ArchitecturesInstallIn64BitMode=x64compatible'
+            'UninstallDisplayIcon={app}\{#MyAppExeName}'
+            # In-app updates run this silently with /CLOSEAPPLICATIONS; the app
+            # is started again by [Run] below, not by the Restart Manager.
+            'CloseApplications=force'
+            'RestartApplications=no'
+            ''
+            '[Languages]'
+            'Name: "english"; MessagesFile: "compiler:Default.isl"'
+            'Name: "german"; MessagesFile: "compiler:Languages\German.isl"'
+            ''
+            '[Tasks]'
+            'Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"'
+            ''
+            '[Files]'
+            ('Source: "' + $releaseDir + '\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs')
+            ''
+            '[Icons]'
+            'Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"'
+            'Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon'
+            ''
+            '[Run]'
+            'Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent'
+            'Filename: "{app}\{#MyAppExeName}"; Flags: nowait runasoriginaluser skipifnotsilent; Check: RelaunchRequested'
+            ''
+            '[Code]'
+            'function RelaunchRequested: Boolean;'
+            'begin'
+            '  Result := ExpandConstant(''{param:relaunch|0}'') = ''1'';'
+            'end;'
+          )
+          Set-Content -Path $scriptPath -Value ($issLines -join "`r`n") -Encoding UTF8
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" $scriptPath
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed." }
           Get-ChildItem $distDir
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: neorecall-windows-app
-          path: dist/NeoRecall-Windows-x64-*.zip
+          path: dist/NeoRecall-Windows-x64-setup-*.exe
           if-no-files-found: error
 
       - name: Attach Windows app to release
@@ -165,7 +220,7 @@ jobs:
         uses: ./.github/actions/attach-release-assets
         with:
           release_tag: ${{ inputs.release_tag }}
-          files: dist/NeoRecall-Windows-x64-*.zip
+          files: dist/NeoRecall-Windows-x64-setup-*.exe
 
   build-android:
     name: Build Android & Wear OS APKs

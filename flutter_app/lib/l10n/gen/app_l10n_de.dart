@@ -5352,4 +5352,79 @@ class AppL10nDe extends AppL10n {
   @override
   String get shareMomentLoadFailed =>
       'Die Zeilen dieses Moments konnten nicht geladen werden.';
+
+  @override
+  String get appUpdateTitle => 'APP-UPDATES';
+
+  @override
+  String appUpdateAvailable(String version) {
+    return 'NeoRecall $version ist verfügbar.';
+  }
+
+  @override
+  String get appUpdateUpToDate => 'NeoRecall ist auf dem neuesten Stand.';
+
+  @override
+  String get appUpdateNow => 'Jetzt aktualisieren';
+
+  @override
+  String get appUpdateNotNow => 'Später';
+
+  @override
+  String get appUpdateRetry => 'Erneut versuchen';
+
+  @override
+  String get appUpdateCheckNow => 'Jetzt prüfen';
+
+  @override
+  String get appUpdateDownloading => 'Update wird geladen…';
+
+  @override
+  String get appUpdateVerifying => 'Download wird geprüft…';
+
+  @override
+  String get appUpdateInstalling => 'Update wird installiert…';
+
+  @override
+  String appUpdateStatus(String installed, String checked) {
+    return 'Installiert $installed · geprüft $checked';
+  }
+
+  @override
+  String get appUpdateNeverChecked => 'noch nicht';
+
+  @override
+  String get appUpdateStable => 'Stabil';
+
+  @override
+  String get appUpdateBeta => 'Beta';
+
+  @override
+  String get appUpdateCheckAutomatically => 'Automatisch nach Updates suchen';
+
+  @override
+  String get appUpdateCheckFailed =>
+      'Updates konnten nicht geprüft werden. Versuch es gleich noch einmal.';
+
+  @override
+  String get appUpdateNotSigned =>
+      'Diese Version hat kein signiertes Manifest und kann deshalb nicht von hier installiert werden.';
+
+  @override
+  String get appUpdateVerificationFailed =>
+      'Der Download passte nicht zur signierten Version und wurde verworfen.';
+
+  @override
+  String appUpdateDownloadFailed(int status) {
+    return 'Das Update konnte nicht geladen werden (HTTP $status).';
+  }
+
+  @override
+  String appUpdateInstallFailed(String detail) {
+    return 'Das Update konnte nicht installiert werden: $detail';
+  }
+
+  @override
+  String get appUpdateInstallFailedPlain =>
+      'Das Update konnte nicht installiert werden.';
 }

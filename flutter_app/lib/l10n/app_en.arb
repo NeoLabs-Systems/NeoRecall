@@ -3079,5 +3079,57 @@
       }
     }
   },
-  "shareMomentLoadFailed": "Couldn’t load this moment’s lines."
+  "shareMomentLoadFailed": "Couldn’t load this moment’s lines.",
+  "appUpdateTitle": "APP UPDATES",
+  "appUpdateAvailable": "NeoRecall {version} is available.",
+  "@appUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateUpToDate": "NeoRecall is up to date.",
+  "appUpdateNow": "Update now",
+  "appUpdateNotNow": "Not now",
+  "appUpdateRetry": "Retry",
+  "appUpdateCheckNow": "Check now",
+  "appUpdateDownloading": "Downloading update…",
+  "appUpdateVerifying": "Checking the download…",
+  "appUpdateInstalling": "Installing update…",
+  "appUpdateStatus": "Installed {installed} · checked {checked}",
+  "@appUpdateStatus": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "checked": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateNeverChecked": "not yet",
+  "appUpdateStable": "Stable",
+  "appUpdateBeta": "Beta",
+  "appUpdateCheckAutomatically": "Check for updates automatically",
+  "appUpdateCheckFailed": "Couldn’t check for updates. Try again in a moment.",
+  "appUpdateNotSigned": "This release has no signed manifest, so it can’t be installed from here.",
+  "appUpdateVerificationFailed": "The download didn’t match the signed release and was discarded.",
+  "appUpdateDownloadFailed": "The update couldn’t be downloaded (HTTP {status}).",
+  "@appUpdateDownloadFailed": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "appUpdateInstallFailed": "The update couldn’t be installed: {detail}",
+  "@appUpdateInstallFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "appUpdateInstallFailedPlain": "The update couldn’t be installed."
 }

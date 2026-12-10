@@ -9,17 +9,20 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show
         NeoAccountApi,
+        NeoAppUpdater,
         NeoAuthClient,
         NeoQrPolling,
         QrChallengeAction,
         encodeNeoThemeMode,
-        parseNeoThemeMode;
+        parseNeoThemeMode,
+        stampedAppVersion;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
 import 'l10n/gen/app_l10n.dart';
 import 'src/api_client.dart';
+import 'src/app_update_source.dart';
 import 'src/settings/account_transport.dart';
 import 'src/auth/auth_transport.dart';
 import 'src/auth/qr_login.dart';
@@ -1039,6 +1042,51 @@ class NeoRecallController extends ChangeNotifier
 
   static const String _themeModeKey = 'appThemeMode';
 
+  /// This app's own releases: the update banner and the settings card follow
+  /// it, and it notifies through this controller.
+  late final NeoAppUpdater appUpdater = NeoAppUpdater(neoRecallUpdateSource)
+    ..addListener(notifyListeners);
+
+  /// A beta build follows beta until the user picks a channel.
+  String appUpdateChannel = stampedAppVersion.contains('-beta')
+      ? 'beta'
+      : 'stable';
+  bool appUpdateAutoCheck = true;
+
+  Future<void> setAppUpdateChannel(String channel) async {
+    final normalized = channel == 'beta' ? 'beta' : 'stable';
+    if (appUpdateChannel == normalized) return;
+    appUpdateChannel = normalized;
+    notifyListeners();
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString('appUpdateChannel', normalized);
+    unawaited(appUpdater.check(channel: normalized));
+  }
+
+  Future<void> setAppUpdateAutoCheck(bool enabled) async {
+    appUpdateAutoCheck = enabled;
+    notifyListeners();
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setBool('appUpdateAutoCheck', enabled);
+    _scheduleAppUpdateChecks();
+  }
+
+  /// Checks now and every few hours after: the desktop app stays in the tray.
+  void _scheduleAppUpdateChecks() {
+    if (appUpdateAutoCheck) {
+      appUpdater.checkAutomatically(() => appUpdateChannel);
+    } else {
+      appUpdater.stopAutomaticChecks();
+    }
+  }
+
+  void _loadAppUpdates() {
+    appUpdateChannel =
+        _preferences!.getString('appUpdateChannel') ?? appUpdateChannel;
+    appUpdateAutoCheck = _preferences!.getBool('appUpdateAutoCheck') ?? true;
+    _scheduleAppUpdateChecks();
+  }
+
   /// Switches the interface theme (system / light / dark) and persists it.
   Future<void> setThemeMode(ThemeMode value) async {
     if (themeMode == value) return;
@@ -1135,6 +1183,7 @@ class NeoRecallController extends ChangeNotifier
     try {
       _preferences ??= await SharedPreferences.getInstance();
       await _loadLanguage();
+      _loadAppUpdates();
       final savedBackendUrl =
           _preferences!.getString('backendUrl')?.trim() ?? '';
       if (!allowsBackendUrlConfiguration) {
@@ -3887,6 +3936,7 @@ class NeoRecallController extends ChangeNotifier
 
   @override
   void dispose() {
+    appUpdater.dispose();
     _stopForegroundRefresh();
     _cancelMobileCaptureRecovery();
     _recordingScheduleTimer?.cancel();
