@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.27-trixie AS go-builder
+# The builder runs natively and cross-compiles (CGO is off), instead of
+# compiling the arm64 image's Go under QEMU emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS go-builder
 ARG TARGETOS
 ARG TARGETARCH
 ENV CGO_ENABLED=0 GOWORK=off
