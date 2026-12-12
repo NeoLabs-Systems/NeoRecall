@@ -269,13 +269,17 @@ var (
 )
 
 func ValidateAndNormalizeConsolidation(out *ConsolidationOutput) error {
-	if len(out.ConversationSections) == 0 {
-		return fmt.Errorf("conversationSections must contain at least 1 section")
-	}
+	var validSections []ConversationSection
 	for i := range out.ConversationSections {
-		sec := &out.ConversationSections[i]
-		if strings.TrimSpace(sec.TitleEn) == "" || strings.TrimSpace(sec.SummaryEn) == "" || len(sec.SourceSegmentIDs) == 0 {
-			return fmt.Errorf("conversationSections[%d] invalid", i)
+		sec := out.ConversationSections[i]
+		if len(sec.SourceSegmentIDs) == 0 {
+			continue
+		}
+		if strings.TrimSpace(sec.TitleEn) == "" {
+			sec.TitleEn = "Conversation"
+		}
+		if strings.TrimSpace(sec.SummaryEn) == "" {
+			sec.SummaryEn = sec.TitleEn
 		}
 		sec.TitleEn = BoundedText(sec.TitleEn, TitleMaxLength)
 		sec.SummaryEn = BoundedText(sec.SummaryEn, SummaryMaxLength)
@@ -286,20 +290,41 @@ func ValidateAndNormalizeConsolidation(out *ConsolidationOutput) error {
 		for j := range sec.Topics {
 			sec.Topics[j] = BoundedText(sec.Topics[j], TopicMaxLength)
 		}
+		validSections = append(validSections, sec)
 	}
+	if len(validSections) == 0 {
+		return fmt.Errorf("conversationSections must contain at least 1 section")
+	}
+	out.ConversationSections = validSections
+
+	var validEntities []ConsolidationEntity
 	for i := range out.Entities {
-		ent := &out.Entities[i]
-		if ent.Ref == "" || ent.CanonicalNameEn == "" || !slices.Contains(EntityKinds, ent.Kind) {
-			return fmt.Errorf("entities[%d] invalid", i)
+		ent := out.Entities[i]
+		ent.Ref = strings.TrimSpace(ent.Ref)
+		ent.CanonicalNameEn = strings.TrimSpace(ent.CanonicalNameEn)
+		if ent.Ref == "" || ent.CanonicalNameEn == "" {
+			continue
 		}
+		if !slices.Contains(EntityKinds, ent.Kind) {
+			ent.Kind = "topic"
+		}
+		validEntities = append(validEntities, ent)
 	}
+	out.Entities = validEntities
+
+	var validMemories []ConsolidationMemory
 	for i := range out.Memories {
-		mem := &out.Memories[i]
-		if !slices.Contains(MemoryTypes, mem.Type) || strings.TrimSpace(mem.TitleEn) == "" || strings.TrimSpace(mem.SummaryEn) == "" || len(mem.SourceSegmentIDs) == 0 {
-			return fmt.Errorf("memories[%d] invalid", i)
+		mem := out.Memories[i]
+		if strings.TrimSpace(mem.TitleEn) == "" || strings.TrimSpace(mem.SummaryEn) == "" || len(mem.SourceSegmentIDs) == 0 {
+			continue
 		}
-		if mem.Importance < 1 || mem.Importance > 10 {
-			return fmt.Errorf("memories[%d].importance out of bounds", i)
+		if !slices.Contains(MemoryTypes, mem.Type) {
+			mem.Type = "conversation"
+		}
+		if mem.Importance < 1 {
+			mem.Importance = 1
+		} else if mem.Importance > 10 {
+			mem.Importance = 10
 		}
 		mem.TitleEn = BoundedText(mem.TitleEn, TitleMaxLength)
 		mem.SummaryEn = BoundedText(mem.SummaryEn, SummaryMaxLength)
@@ -330,19 +355,21 @@ func ValidateAndNormalizeConsolidation(out *ConsolidationOutput) error {
 				continue
 			}
 			if strings.TrimSpace(mini.TextEn) == "" || len(mini.SourceSegmentIDs) == 0 {
-				return fmt.Errorf("memories[%d].miniMemories invalid", i)
+				continue
 			}
-			iso, err := normalizeTemporalRef(mini.DueAt)
-			if err != nil {
-				return &AIError{Code: "AI_TEMPORAL_INVALID", Message: err.Error()}
+			if iso, err := normalizeTemporalRef(mini.DueAt); err == nil {
+				mini.DueAtISO = iso
+			} else {
+				mini.DueAtISO = nil
 			}
-			mini.DueAtISO = iso
 			mini.OccurredAt = nil
 			openSt := "open"
 			mini.Status = &openSt
 			kept = append(kept, mini)
 		}
 		mem.MiniMemories = kept
+		validMemories = append(validMemories, mem)
 	}
+	out.Memories = validMemories
 	return nil
 }

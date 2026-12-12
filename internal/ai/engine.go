@@ -363,25 +363,42 @@ func (e *Engine) Consolidate(ctx context.Context, userID string, in Consolidatio
 
 		var winOut ConsolidationOutput
 		var winReqID string
-		err := e.withRetries(func() error {
+		maxWinRetries := max(3, c.AIMaxRetries)
+		var winErr error
+		for attempt := 0; attempt <= maxWinRetries; attempt++ {
+			rf := map[string]any{
+				"type":        "json_schema",
+				"json_schema": map[string]any{"name": "neorecall_memory_consolidation", "strict": true, "schema": schema},
+			}
+			// On the final retry, fall back to plain json_object in case strict
+			// schema compilation/constraints are causing upstream failures.
+			if attempt == maxWinRetries && attempt > 0 {
+				rf = map[string]any{"type": "json_object"}
+			}
 			resp, err := e.Provider.ChatJSON(ctx, ChatRequest{
-				UserID:    userID,
-				Purpose:   "consolidation",
-				Messages:  msgs,
-				MaxTokens: c.AIConsolidationMaxOutTokens,
-				ResponseFormat: map[string]any{
-					"type":        "json_schema",
-					"json_schema": map[string]any{"name": "neorecall_memory_consolidation", "strict": true, "schema": schema},
-				},
+				UserID:         userID,
+				Purpose:        "consolidation",
+				Messages:       msgs,
+				MaxTokens:      c.AIConsolidationMaxOutTokens,
+				ResponseFormat: rf,
 			})
 			if err != nil {
-				return err
+				winErr = err
+				var ae *AIError
+				if attempt < maxWinRetries && errors.As(err, &ae) && (TransientAICodes[ae.Code] || ae.Code == "AI_SCHEMA_INVALID" || ae.Code == "AI_OUTPUT_TRUNCATED") {
+					continue
+				}
+				break
 			}
 			winReqID = resp.RequestID
 			winOut = ConsolidationOutput{}
 			if uerr := json.Unmarshal(resp.Raw, &winOut); uerr != nil {
 				e.Provider.MarkValidationFailed(ctx, resp.RequestID, "AI_SCHEMA_INVALID")
-				return &AIError{Code: "AI_SCHEMA_INVALID", RequestID: resp.RequestID, Message: "Consolidation output invalid JSON."}
+				winErr = &AIError{Code: "AI_SCHEMA_INVALID", RequestID: resp.RequestID, Message: "Consolidation output invalid JSON."}
+				if attempt < maxWinRetries {
+					continue
+				}
+				break
 			}
 			if verr := ValidateAndNormalizeConsolidation(&winOut); verr != nil {
 				code := "AI_SCHEMA_INVALID"
@@ -390,12 +407,17 @@ func (e *Engine) Consolidate(ctx context.Context, userID string, in Consolidatio
 					code = ae.Code
 				}
 				e.Provider.MarkValidationFailed(ctx, resp.RequestID, code)
-				return &AIError{Code: code, RequestID: resp.RequestID, Message: verr.Error()}
+				winErr = &AIError{Code: code, RequestID: resp.RequestID, Message: verr.Error()}
+				if attempt < maxWinRetries {
+					continue
+				}
+				break
 			}
-			return nil
-		})
-		if err != nil {
-			return ConsolidationResult{}, err
+			winErr = nil
+			break
+		}
+		if winErr != nil {
+			return ConsolidationResult{}, winErr
 		}
 		lastReqID = winReqID
 		mergeWindow(&merged, winIdx, winOut, segIDs)
