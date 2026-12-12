@@ -388,9 +388,16 @@ class _ShareMomentDialogState extends State<ShareMomentDialog> {
           title: strings.shareMomentPartLines,
           detail: detail,
           selected: _pickedLines.isNotEmpty,
+          // The box shares every line, or none; "Choose lines" picks some.
           onChanged: lines == null || lines.isEmpty
               ? null
-              : (_) => setState(() => _choosingLines = !_choosingLines),
+              : (all) => _changed(() {
+                  if (all) {
+                    _pickedLines.addAll(lines.map((line) => line.id));
+                  } else {
+                    _pickedLines.clear();
+                  }
+                }),
           trailing: _linesError != null
               ? TextButton(
                   onPressed: _loadLines,

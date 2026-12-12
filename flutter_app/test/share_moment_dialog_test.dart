@@ -93,6 +93,82 @@ void main() {
     expect(find.textContaining('123456'), findsOneWidget);
   });
 
+  testWidgets('ticking transcript lines shares every line', (tester) async {
+    Map<String, dynamic>? sent;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (request.method == 'GET' && path.endsWith('/segments')) {
+        return http.Response(
+          jsonEncode(<String, Object?>{
+            'segments': <Object?>[
+              <String, Object?>{'public_id': 'seg-1', 'text': 'One.'},
+              <String, Object?>{'public_id': 'seg-2', 'text': 'Two.'},
+            ],
+          }),
+          200,
+        );
+      }
+      if (request.method == 'GET' && path.endsWith('/shares')) {
+        return http.Response('{"items":[]}', 200);
+      }
+      if (request.method == 'POST' && path.endsWith('/shares')) {
+        sent = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode(<String, Object?>{
+            'id': 'link-1',
+            'conversationId': 'conv-1',
+            'title': 'Beta sync',
+            'path': '/s/tok123',
+            'url': 'https://recall.example.org/s/tok123',
+            'expiresAt': '2026-04-09T10:00:00.000Z',
+            'active': true,
+          }),
+          201,
+        );
+      }
+      return http.Response('{}', 404);
+    });
+    final api = MomentShareApi(
+      NeoRecallApiClient(
+        baseUrl: 'http://192.168.1.20:4500',
+        token: 't',
+        client: client,
+      ),
+    );
+
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        supportedLocales: AppL10n.supportedLocales,
+        home: Scaffold(
+          body: ShareMomentDialog(
+            api: api,
+            target: const ShareTarget.moment('conv-1'),
+            title: 'Beta sync',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Transcript lines'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 lines picked'), findsOneWidget);
+
+    // Unticking clears them again.
+    await tester.tap(find.text('Transcript lines'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 2 lines picked'), findsOneWidget);
+
+    await tester.tap(find.text('Transcript lines'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('share-create')));
+    await tester.pumpAndSettle();
+    expect(sent!['segmentIds'], <String>['seg-1', 'seg-2']);
+  });
+
   testWidgets('nothing picked keeps the create button off', (tester) async {
     final client = MockClient((request) async {
       if (request.url.path.endsWith('/segments')) {
