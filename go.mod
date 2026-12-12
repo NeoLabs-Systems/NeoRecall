@@ -1,6 +1,6 @@
 module github.com/NeoLabs-Systems/neorecall
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261210145953-e135ad828ceb
