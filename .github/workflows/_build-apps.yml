@@ -104,6 +104,15 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
+      - name: Ensure unzip is available
+        shell: pwsh
+        run: |
+          if (Test-Path "C:\Program Files\Git\usr\bin\unzip.exe") {
+            "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          } elseif (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
+
       - name: Set up Flutter
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
 
