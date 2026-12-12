@@ -95,7 +95,11 @@ func WriteError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err er
 		msg = "Request body is too large."
 	}
 
-	if status >= 500 && log != nil {
+	// A client that hung up (app backgrounded, view switched) cancels its
+	// request context, and SQLite reports that as "interrupted". Nothing failed
+	// on the server, so it is not logged as an error.
+	clientGone := r.Context().Err() != nil && errors.Is(context.Cause(r.Context()), context.Canceled)
+	if status >= 500 && log != nil && !clientGone {
 		log.Error("request failed", "requestId", RequestID(r), "method", r.Method, "path", r.URL.Path, "error", err)
 	}
 	body := map[string]any{

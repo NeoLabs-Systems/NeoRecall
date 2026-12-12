@@ -733,7 +733,17 @@ func (m *Manager) cmdLogs(context.Context, []string) error {
 	if err != nil {
 		return err
 	}
+	// The server logs to stderr, which the service writes to neorecall.error.log;
+	// neorecall.log only gets stdout (and the Node server's old log). Show the
+	// one written most recently, so this is never a stale file.
 	logFile := filepath.Join(cfg.Paths.Logs, "neorecall.log")
+	var newest time.Time
+	for _, name := range []string{"neorecall.log", "neorecall.error.log"} {
+		candidate := filepath.Join(cfg.Paths.Logs, name)
+		if info, statErr := os.Stat(candidate); statErr == nil && info.Size() > 0 && info.ModTime().After(newest) {
+			newest, logFile = info.ModTime(), candidate
+		}
+	}
 	raw, err := os.ReadFile(logFile)
 	if err != nil {
 		if os.IsNotExist(err) {

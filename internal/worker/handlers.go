@@ -222,6 +222,7 @@ func (r *Runner) handleMaintenance(ctx context.Context, j *jobs.Job) error {
 		_, _ = r.DB.W.ExecContext(ctx, `DELETE FROM event_outbox WHERE expires_at<?`, timeutil.NowISO())
 		cutoff := timeutil.FormatISO(timeutil.AddMillis(time.Now().UTC(), -c.AskQuotaRetentionMs))
 		_, _ = r.DB.W.ExecContext(ctx, `DELETE FROM ask_quota_events WHERE attempted_at<?`, cutoff)
+		pruneHousekeepingJobs(ctx, r.DB.W)
 		return nil
 	}
 
@@ -526,3 +527,25 @@ var _ = cloud.Service{}
 var _ = config.Config{}
 var _ = slog.Logger{}
 var _ = http.StatusOK
+
+// housekeepingJobRetention is how long finished scheduler jobs are kept.
+const housekeepingJobRetention = 72 * time.Hour
+
+// housekeepingPruneBatch bounds one prune, so the writer is never held for long;
+// prune_events runs every minute, which works through any backlog.
+const housekeepingPruneBatch = 2000
+
+// pruneHousekeepingJobs deletes finished scheduler jobs (maintenance,
+// prune_events, sweep_temp_audio) past their retention. The scheduler enqueues
+// one of each per minute and nothing removed them, so the jobs table grew by
+// about 4,300 rows a day. Only these types are pruned: they carry no
+// processing metrics and nothing else reads their history.
+func pruneHousekeepingJobs(ctx context.Context, w *sql.DB) {
+	cutoff := timeutil.FormatISO(time.Now().UTC().Add(-housekeepingJobRetention))
+	_, _ = w.ExecContext(ctx, `DELETE FROM jobs WHERE rowid IN (
+		SELECT rowid FROM jobs
+		WHERE status IN ('completed','cancelled')
+		  AND type IN ('maintenance','prune_events','sweep_temp_audio')
+		  AND updated_at < ?
+		LIMIT ?)`, cutoff, housekeepingPruneBatch)
+}
