@@ -40,18 +40,6 @@ var (
 	betaTagPattern     = regexp.MustCompile(`^v(\d+)\.(\d+)\.(\d+)-beta\.(\d+)$`)
 )
 
-type appSlot struct {
-	id, label, detail, badgeLabel, badgeMessage, badgeLogo, readyColor string
-	pattern                                                            *regexp.Regexp
-}
-
-var appSlots = []appSlot{
-	{"macos", "macOS", "app", "macOS", "dmg", "apple", "1c2117", regexp.MustCompile(`^NeoRecall-macOS-.+\.dmg$`)},
-	{"windows-x64", "Windows", "x64", "Windows", "x64", "windows", "0078d4", regexp.MustCompile(`^NeoRecall-Windows-x64-setup-.+\.exe$`)},
-	{"android", "Android", "APK", "Android", "APK", "android", "3ddc84", regexp.MustCompile(`^NeoRecall-Android-.+\.apk$`)},
-	{"wearos", "Wear OS", "APK", "Wear OS", "APK", "wearos", "4285f4", regexp.MustCompile(`^NeoRecall-WearOS-.+\.apk$`)},
-}
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -301,48 +289,42 @@ func encodeURIComponent(s string) string {
 	return strings.NewReplacer("+", "%20", "%21", "!", "%27", "'", "%28", "(", "%29", ")", "%2A", "*", "%7E", "~").Replace(url.QueryEscape(s))
 }
 
-func badge(label, message, color, logo string) string {
-	return "https://img.shields.io/badge/" + encodeURIComponent(label) + "-" + encodeURIComponent(message) + "-" + color +
-		"?style=for-the-badge&logo=" + encodeURIComponent(logo) + "&logoColor=white"
+func badgeSegment(s string) string {
+	s = strings.ReplaceAll(s, "-", "--")
+	s = strings.ReplaceAll(s, "_", "__")
+	return encodeURIComponent(s)
 }
 
-// DownloadNotes renders the download badge header for a NeoRecall GitHub release.
-func DownloadNotes(tag, repository string, assets []ReleaseAsset) string {
+// DownloadCentreURL returns the GitHub Pages Download Centre link for tag.
+func DownloadCentreURL(tag, repository string) string {
 	if repository = strings.TrimSpace(repository); repository == "" {
 		repository = defaultRepo
 	}
-	ready := map[string]string{}
-	for _, a := range assets {
-		for _, s := range appSlots {
-			if s.pattern.MatchString(a.Name) {
-				// Always link through the tag. The URL GitHub reports for a draft's
-				// assets points at a temporary untagged-… path that 404s once the
-				// release is published, and these notes are written while it is a draft.
-				ready[s.id] = fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", repository, encodeURIComponent(tag), encodeURIComponent(a.Name))
-				break
-			}
-		}
+	owner, repo, ok := strings.Cut(repository, "/")
+	if !ok || owner == "" || repo == "" {
+		owner, repo = "neolabs-systems", "NeoRecall"
 	}
-	releaseURL := fmt.Sprintf("https://github.com/%s/releases/tag/%s", repository, encodeURIComponent(tag))
-	var badges []string
-	for _, s := range appSlots {
-		href, color, message := releaseURL, "6b7280", "building"
-		if u, ok := ready[s.id]; ok {
-			href, color, message = u, s.readyColor, s.badgeMessage
-		}
-		badges = append(badges, fmt.Sprintf(`<a href="%s"><img alt="%s %s" src="%s"></a>`, href, s.label, s.detail, badge(s.badgeLabel, message, color, s.badgeLogo)))
+	base := fmt.Sprintf("https://%s.github.io/%s/downloads.html", strings.ToLower(owner), repo)
+	if strings.TrimSpace(tag) == "" {
+		return base
 	}
-	status := "Every app for this release is ready."
-	switch {
-	case len(ready) == 0:
-		status = "The apps are building now. Each one appears here as soon as its build finishes."
-	case len(ready) < len(appSlots):
-		status = "Ready apps download in one click. The rest attach as soon as their builds finish."
+	return base + "?tag=" + encodeURIComponent(tag)
+}
+
+// DownloadNotes renders the Download Centre header for a NeoRecall GitHub release.
+func DownloadNotes(tag, repository string, _ []ReleaseAsset) string {
+	if repository = strings.TrimSpace(repository); repository == "" {
+		repository = defaultRepo
 	}
+	centreURL := DownloadCentreURL(tag, repository)
+	badgeURL := "https://img.shields.io/badge/" + badgeSegment("Download Centre") + "-" + badgeSegment("NeoRecall "+tag) + "-b07d2b?style=for-the-badge"
 	return strings.Join([]string{
 		notesStart, "", `<p align="center">`, "  <strong>Download NeoRecall " + tag + "</strong>", "</p>", "",
-		`<p align="center">`, "  " + strings.Join(badges, "\n  "), "</p>", "",
-		`<p align="center"><sub>` + status + `</sub></p>`, "", "---", "", notesEnd,
+		`<p align="center">`,
+		fmt.Sprintf(`  <a href="%s"><img alt="Open NeoRecall Download Centre" src="%s"></a>`, centreURL, badgeURL),
+		"</p>", "",
+		fmt.Sprintf(`<p align="center"><sub>Apps, CLI executables, Docker images, and all versions are available in the <a href="%s">NeoRecall Download Centre</a>.</sub></p>`, centreURL),
+		"", "---", "", notesEnd,
 	}, "\n")
 }
 

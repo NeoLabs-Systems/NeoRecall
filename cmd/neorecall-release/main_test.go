@@ -39,15 +39,10 @@ func TestNextVersionForTagsAndSetVersion(t *testing.T) {
 }
 
 func TestDownloadNotesAndMerge(t *testing.T) {
-	sec := DownloadNotes("v0.1.4-beta.8", "NeoLabs-Systems/NeoRecall", []ReleaseAsset{
-		{Name: "NeoRecall-macOS-0.1.4-beta.8.dmg"},
-		{Name: "NeoRecall-Android-0.1.4-beta.8.apk"},
-	})
-	if !strings.Contains(sec, "NeoRecall-macOS-0.1.4-beta.8.dmg") || !strings.Contains(sec, "building") {
+	sec := DownloadNotes("v0.1.4-beta.8", "NeoLabs-Systems/NeoRecall", nil)
+	want := `href="https://neolabs-systems.github.io/NeoRecall/downloads.html?tag=v0.1.4-beta.8"`
+	if !strings.Contains(sec, want) || !strings.Contains(sec, "NeoRecall%20v0.1.4--beta.8") {
 		t.Fatalf("unexpected download notes:\n%s", sec)
-	}
-	if want := `href="https://github.com/NeoLabs-Systems/NeoRecall/releases/download/v0.1.4-beta.8/NeoRecall-macOS-0.1.4-beta.8.dmg"`; !strings.Contains(sec, want) {
-		t.Fatalf("download link must go through the tag, not a draft's untagged path:\n%s", sec)
 	}
 	merged := MergeDownloadNotes(notesStart+"\nold\n"+notesEnd+"\n\n## Changes", sec)
 	if !strings.Contains(merged, "## Changes") || strings.Contains(merged, "\nold\n") {
