@@ -3,7 +3,7 @@ module github.com/NeoLabs-Systems/neorecall
 go 1.27.5
 
 require (
-	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261210145953-e135ad828ceb
+	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261214210051-62e95c855d36
 	github.com/ebitengine/purego v0.11.3
 	github.com/google/uuid v1.6.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
