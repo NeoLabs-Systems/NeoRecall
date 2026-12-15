@@ -577,14 +577,6 @@ func (h *statusHistory) record(status string) {
 	}
 }
 
-var flutterNoStore = map[string]bool{
-	"index.html":                true,
-	"main.dart.js":              true,
-	"flutter_bootstrap.js":      true,
-	"flutter_service_worker.js": true,
-	"version.json":              true,
-}
-
 func setNoStore(h http.Header) {
 	h.Set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate")
 	h.Set("Pragma", "no-cache")
