@@ -1,7 +1,7 @@
 import 'audio_frame.dart';
 import '../devices/audio_device_adapter.dart';
 import 'recorder_stub.dart'
-    if (dart.library.html) 'recorder_web.dart'
+    if (dart.library.js_interop) 'recorder_web.dart'
     if (dart.library.io) 'recorder_io.dart'
     as implementation;
 

@@ -1,6 +1,6 @@
 import 'dropped_file.dart';
 import 'file_drop_surface_stub.dart'
-    if (dart.library.html) 'file_drop_surface_web.dart'
+    if (dart.library.js_interop) 'file_drop_surface_web.dart'
     as implementation;
 
 /// A page-wide drop area for files.

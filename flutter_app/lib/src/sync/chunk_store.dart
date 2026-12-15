@@ -5,7 +5,7 @@ import '../models/recording.dart';
 import '../models/recording_context.dart';
 import 'chunk_store_stub.dart'
     if (dart.library.io) 'chunk_store_io.dart'
-    if (dart.library.html) 'chunk_store_web.dart'
+    if (dart.library.js_interop) 'chunk_store_web.dart'
     as implementation;
 
 abstract class ChunkStore {
