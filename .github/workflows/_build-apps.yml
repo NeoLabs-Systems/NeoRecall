@@ -30,10 +30,10 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Set up Flutter
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
       - name: Enable macOS desktop (CocoaPods mode)
-        run: flutter config --enable-macos-desktop --no-enable-swift-package-manager
+        run: flutter config --enable-macos-desktop
 
       - name: Ensure macOS project exists
         run: |
@@ -114,7 +114,7 @@ jobs:
           }
 
       - name: Set up Flutter
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
       - name: Enable Windows desktop
         shell: pwsh
@@ -255,7 +255,7 @@ jobs:
           cache-read-only: false
 
       - name: Set up Flutter
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
       - name: Ensure Android project exists
         run: |

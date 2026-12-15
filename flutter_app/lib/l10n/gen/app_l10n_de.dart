@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_l10n.dart';
 
 // ignore_for_file: type=lint
@@ -686,8 +687,7 @@ class AppL10nDe extends AppL10n {
       locale: localeName,
       other:
           '$count schwächere Treffer wurden ausgelassen – sie teilen Wörter mit der Frage, nicht die Bedeutung.',
-      one:
-          '1 schwächerer Treffer wurde ausgelassen – er teilt Wörter mit der Frage, nicht die Bedeutung.',
+      one: '1 schwächerer Treffer wurde ausgelassen – er teilt Wörter mit der Frage, nicht die Bedeutung.',
     );
     return '$_temp0';
   }
@@ -3525,8 +3525,7 @@ class AppL10nDe extends AppL10n {
       locale: localeName,
       other:
           'Es hat noch $count nicht gesendete Aufnahmen. Wenn Sie es jetzt entfernen, gehen sie verloren.',
-      one:
-          'Es hat noch 1 nicht gesendete Aufnahme. Wenn Sie es jetzt entfernen, geht sie verloren.',
+      one: 'Es hat noch 1 nicht gesendete Aufnahme. Wenn Sie es jetzt entfernen, geht sie verloren.',
     );
     return '$_temp0';
   }

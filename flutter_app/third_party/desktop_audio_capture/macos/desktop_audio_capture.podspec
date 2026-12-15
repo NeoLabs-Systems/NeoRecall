@@ -14,9 +14,9 @@ Native macOS capture used by NeoRecall for visible microphone and ScreenCaptureK
   s.author           = { 'NeoLabs Systems' => 'https://github.com/NeoLabs-Systems' }
 
   s.source           = { :path => '.' }
-  s.source_files = 'Classes/**/*'
+  s.source_files = 'desktop_audio_capture/Sources/desktop_audio_capture/**/*.swift'
 
-  s.resource_bundles = {'desktop_audio_capture_privacy' => ['Resources/PrivacyInfo.xcprivacy']}
+  s.resource_bundles = {'desktop_audio_capture_privacy' => ['desktop_audio_capture/Sources/desktop_audio_capture/PrivacyInfo.xcprivacy']}
 
   s.dependency 'FlutterMacOS'
 

@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
+	"github.com/NeoLabs-Systems/neolabs-go/flutterweb"
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neolabs-go/landing"
 	"github.com/NeoLabs-Systems/neolabs-go/secheaders"
@@ -78,7 +79,7 @@ func SecurityHeaders(cfg config.Config) secheaders.Config {
 	if cfg.Production {
 		hsts = 31536000
 	}
-	connectSrc := []string{"'self'", "ws:", "wss:", "https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
+	connectSrc := []string{"'self'", "ws:", "wss:", "https://fonts.googleapis.com", "https://fonts.gstatic.com"}
 	return secheaders.Config{
 		HSTSMaxAgeSeconds: hsts,
 		PermissionsPolicy: "camera=(self), geolocation=(self), microphone=(self), payment=(), usb=()",
@@ -90,7 +91,7 @@ func SecurityHeaders(cfg config.Config) secheaders.Config {
 			{Name: "frame-ancestors", Values: []string{"'self'"}},
 			{Name: "img-src", Values: []string{"'self'", "data:", "blob:"}},
 			{Name: "object-src", Values: []string{"'none'"}},
-			{Name: "script-src", Values: []string{"'self'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:", "https://www.gstatic.com"}},
+			{Name: "script-src", Values: []string{"'self'", "'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:"}},
 			{Name: "script-src-attr", Values: []string{"'unsafe-inline'"}},
 			{Name: "style-src", Values: []string{"'self'", "'unsafe-inline'", "https://fonts.googleapis.com"}},
 			{Name: "media-src", Values: []string{"'self'", "data:", "blob:"}},
@@ -633,49 +634,24 @@ func injectHeadScript(html, tag string) string {
 }
 
 func flutterApp(webDir func() string, inject func(string) string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
-			w.Header().Set("Allow", "GET, HEAD")
-			httpx.Error(w, http.StatusMethodNotAllowed, "Method not allowed")
-			return
-		}
-		dir := webDir()
-		rel := strings.TrimPrefix(path.Clean(strings.TrimPrefix(r.URL.Path, "/app")), "/")
-		if rel != "" && rel != "." && rel != "index.html" {
-			if f, st, err := openRooted(dir, rel); err == nil {
-				defer f.Close()
-				if flutterNoStore[path.Base(rel)] {
-					setNoStore(w.Header())
-				}
-				serveStaticFile(w, r, f, st)
-				return
+	return flutterweb.New(flutterweb.Options{
+		Dir:                  webDir,
+		Prefix:               "/app",
+		BaseHref:             "/app/",
+		CrossOriginIsolation: flutterweb.IsolationCredentialless,
+		TransformHTML: func(_ *http.Request, html string) string {
+			if !strings.Contains(html, "/js/cookie-notice.js") {
+				html = injectHeadScript(html, `<script defer src="/js/cookie-notice.js"></script>`)
 			}
-			// Do not SPA-fallback missing static asset requests that carry extensions.
-			if ext := path.Ext(rel); ext != "" {
-				httperr.WriteError(w, r, nil, httperr.New(http.StatusNotFound, "NOT_FOUND", "Not found"))
-				return
-			}
-		}
-		f, _, err := openRooted(dir, "index.html")
-		if err != nil {
+			return inject(html)
+		},
+		MissingHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			httperr.WriteError(w, r, nil, httperr.New(http.StatusServiceUnavailable, "WEB_UI_MISSING",
 				"NeoRecall web UI assets are missing. Build flutter_app/build/web or set NEORECALL_WEB_DIR."))
-			return
-		}
-		defer f.Close()
-		raw, err := io.ReadAll(f)
-		if err != nil {
-			httpx.Error(w, http.StatusInternalServerError, "Internal server error")
-			return
-		}
-		html := strings.Replace(string(raw), `<base href="/">`, `<base href="/app/">`, 1)
-		if !strings.Contains(html, "/js/cookie-notice.js") {
-			html = injectHeadScript(html, `<script defer src="/js/cookie-notice.js"></script>`)
-		}
-		html = inject(html)
-		setNoStore(w.Header())
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = io.WriteString(w, html)
+		}),
+		NotFoundHandler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			httperr.WriteError(w, r, nil, httperr.New(http.StatusNotFound, "NOT_FOUND", "Not found"))
+		}),
 	})
 }
 

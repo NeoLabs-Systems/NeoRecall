@@ -4,13 +4,14 @@ publish_to: none
 version: 0.1.0+1
 
 environment:
-  sdk: '>=3.9.0 <4.0.0'
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
 
 dependencies:
   neolabs_flutter:
     git:
       url: https://github.com/NeoLabs-Systems/neolabs-flutter.git
-      ref: 295da41e88b359d4a0f85ae268dc883d183c238c
+      ref: 5d90ca60c3b70bb84c7884bcfd43e44feff59930
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -25,7 +26,7 @@ dependencies:
     path: third_party/desktop_audio_capture
   file_picker: ^10.3.3
   flutter_secure_storage: ^10.0.0
-  google_fonts: ^8.1.0
+  google_fonts: ^9.0.0
   http: ^1.5.0
   url_launcher: ^6.3.2
   idb_shim: ^2.6.7
@@ -57,6 +58,9 @@ dependencies:
     git:
       url: https://github.com/Telosnex/minimp3_dart.git
       ref: aa7d15582363c63f9a101b87ca5bab6b68b3e6e9
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:

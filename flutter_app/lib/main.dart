@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show NeoAppUpdateBanner, NeoBootSplash, NeoHomeBanner;
 import 'package:tray_manager/tray_manager.dart';

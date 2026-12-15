@@ -1,6 +1,7 @@
 name: Build web client
 description: >
-  Builds the Flutter web client into flutter_app/build/web (served at /app/) and
+  Builds the Flutter web client (Wasm + JS fallback, content-hashed assets,
+  bundled CanvasKit/skwasm) into flutter_app/build/web (served at /app/) and
   verifies the bundled Opus runtime assets. Requires Flutter set up first.
 
 runs:
@@ -9,11 +10,38 @@ runs:
     - name: Build bundled web client
       shell: bash
       working-directory: flutter_app
-      run: flutter build web --release --no-pub --base-href /app/
+      run: |
+        set -euo pipefail
+        flutter build web --release --no-pub \
+          --wasm \
+          --web-content-hash \
+          --no-web-resources-cdn \
+          --no-deprecated-js-interop \
+          --base-href /app/
 
-    - name: Verify web Opus runtime
+    - name: Precompress static web assets
       shell: bash
       working-directory: flutter_app
       run: |
-        test -s build/web/assets/packages/opus_codec_web/assets/libopus.js
-        test -s build/web/assets/packages/opus_codec_web/assets/libopus.wasm
+        set -euo pipefail
+        find build/web -type f \
+          \( -name '*.js' -o -name '*.mjs' -o -name '*.wasm' -o -name '*.json' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) \
+          -exec gzip -f -k -9 {} \;
+        if command -v brotli >/dev/null 2>&1; then
+          find build/web -type f \
+            \( -name '*.js' -o -name '*.mjs' -o -name '*.wasm' -o -name '*.json' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) \
+            -exec brotli -f -k -q 11 {} \;
+        fi
+
+    - name: Verify web bundle and Opus runtime
+      shell: bash
+      working-directory: flutter_app
+      run: |
+        set -euo pipefail
+        test -s build/web/index.html
+        test -s build/web/flutter_bootstrap.js
+        test -s build/web/precache_manifest.json
+        ls build/web/main.dart.*.wasm >/dev/null 2>&1
+        ls build/web/main.dart.*.js >/dev/null 2>&1
+        ls build/web/assets/packages/opus_codec_web/assets/libopus*.js >/dev/null 2>&1
+        ls build/web/assets/packages/opus_codec_web/assets/libopus*.wasm >/dev/null 2>&1

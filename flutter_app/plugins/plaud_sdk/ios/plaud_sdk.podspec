@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.dependency 'Flutter'
 
   # Only compile the plugin's own Swift here; the SDK binaries are vendored below.
-  s.source_files = 'Classes/**/*'
+  s.source_files = 'plaud_sdk/Sources/plaud_sdk/**/*.swift'
 
   # The Plaud SDK, shipped as precompiled binary frameworks. CocoaPods embeds and
   # code-signs these automatically (the PlaudDeviceBasicSDK.bundle is nested inside

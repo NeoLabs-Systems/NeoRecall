@@ -1,5 +1,4 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
-import 'dart:js' as js;
+import 'dart:js_interop';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -11,6 +10,13 @@ import '../models/recording.dart';
 import '../models/recording_context.dart';
 import 'chunk_store.dart';
 import 'ledger_seal.dart';
+
+@JS('NeoRecallCapture')
+external _NeoRecallCapture? get _neoRecallCapture;
+
+extension type _NeoRecallCapture._(JSObject _) implements JSObject {
+  external void requestPersistence();
+}
 
 ChunkStore createChunkStore() => WebChunkStore();
 
@@ -34,8 +40,7 @@ class WebChunkStore implements ChunkStore, RecordingContextStore {
         }
       },
     );
-    final capture = js.context['NeoRecallCapture'];
-    if (capture != null) capture.callMethod('requestPersistence');
+    _neoRecallCapture?.requestPersistence();
     await LedgerSeal.instance();
     await _recoverCapturePartial();
     await _closeInterruptedSessions();

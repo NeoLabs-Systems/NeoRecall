@@ -1,8 +1,8 @@
-// ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
-
 import 'dart:async';
-import 'dart:html' as html;
+import 'dart:js_interop';
 import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
 
 import 'dropped_file.dart';
 import 'file_drop_surface.dart';
@@ -21,8 +21,10 @@ class _BrowserFileDropSurface implements FileDropSurface {
   void Function(List<DroppedFile> files)? _onDrop;
   void Function(Object error)? _onError;
 
-  final List<StreamSubscription<html.MouseEvent>> _subscriptions =
-      <StreamSubscription<html.MouseEvent>>[];
+  JSFunction? _enterListener;
+  JSFunction? _overListener;
+  JSFunction? _leaveListener;
+  JSFunction? _dropListener;
 
   /// How many nested elements the pointer is currently inside. `dragleave`
   /// fires when a drag crosses into a child element, so a plain boolean would
@@ -42,22 +44,36 @@ class _BrowserFileDropSurface implements FileDropSurface {
     _onHover = onHover;
     _onDrop = onDrop;
     _onError = onError;
-    final html.Document document = html.document;
-    _subscriptions.addAll(<StreamSubscription<html.MouseEvent>>[
-      document.onDragEnter.listen(_enter),
-      document.onDragOver.listen(_over),
-      document.onDragLeave.listen(_leave),
-      document.onDrop.listen(_drop),
-    ]);
+    final doc = web.document;
+    _enterListener = ((web.DragEvent e) => _enter(e)).toJS;
+    _overListener = ((web.DragEvent e) => _over(e)).toJS;
+    _leaveListener = ((web.DragEvent e) => _leave(e)).toJS;
+    _dropListener = ((web.DragEvent e) => unawaited(_drop(e))).toJS;
+    doc.addEventListener('dragenter', _enterListener);
+    doc.addEventListener('dragover', _overListener);
+    doc.addEventListener('dragleave', _leaveListener);
+    doc.addEventListener('drop', _dropListener);
   }
 
   @override
   void stop() {
-    for (final StreamSubscription<html.MouseEvent> subscription
-        in _subscriptions) {
-      unawaited(subscription.cancel());
+    final doc = web.document;
+    if (_enterListener != null) {
+      doc.removeEventListener('dragenter', _enterListener);
+      _enterListener = null;
     }
-    _subscriptions.clear();
+    if (_overListener != null) {
+      doc.removeEventListener('dragover', _overListener);
+      _overListener = null;
+    }
+    if (_leaveListener != null) {
+      doc.removeEventListener('dragleave', _leaveListener);
+      _leaveListener = null;
+    }
+    if (_dropListener != null) {
+      doc.removeEventListener('drop', _dropListener);
+      _dropListener = null;
+    }
     if (_depth != 0) {
       _depth = 0;
       _onHover?.call(false);
@@ -69,43 +85,47 @@ class _BrowserFileDropSurface implements FileDropSurface {
 
   /// Whether the drag carries files. Dragging selected text or a link inside
   /// the app must keep behaving as it always has.
-  bool _carriesFiles(html.MouseEvent event) =>
-      event.dataTransfer.types?.contains('Files') ?? false;
+  bool _carriesFiles(web.DragEvent event) {
+    final types = event.dataTransfer?.types.toDart;
+    if (types == null) return false;
+    return types.any((t) => t.toDart == 'Files');
+  }
 
-  void _enter(html.MouseEvent event) {
+  void _enter(web.DragEvent event) {
     if (!_carriesFiles(event)) return;
     event.preventDefault();
     _depth += 1;
     if (_depth == 1) _onHover?.call(true);
   }
 
-  void _over(html.MouseEvent event) {
+  void _over(web.DragEvent event) {
     if (!_carriesFiles(event)) return;
     // Without cancelling the default the browser refuses the drop outright and
     // the `drop` event never arrives.
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
+    event.dataTransfer?.dropEffect = 'copy';
   }
 
-  void _leave(html.MouseEvent event) {
+  void _leave(web.DragEvent event) {
     if (!_carriesFiles(event)) return;
     event.preventDefault();
     _depth = _depth > 0 ? _depth - 1 : 0;
     if (_depth == 0) _onHover?.call(false);
   }
 
-  Future<void> _drop(html.MouseEvent event) async {
+  Future<void> _drop(web.DragEvent event) async {
     if (!_carriesFiles(event)) return;
     event.preventDefault();
     _depth = 0;
     _onHover?.call(false);
-    final List<html.File> files =
-        event.dataTransfer.files ?? const <html.File>[];
-    if (files.isEmpty) return;
+    final fileList = event.dataTransfer?.files;
+    if (fileList == null || fileList.length == 0) return;
     final void Function(List<DroppedFile>)? deliver = _onDrop;
     final void Function(Object)? report = _onError;
     final List<DroppedFile> read = <DroppedFile>[];
-    for (final html.File file in files) {
+    for (var i = 0; i < fileList.length; i++) {
+      final file = fileList.item(i);
+      if (file == null) continue;
       try {
         read.add(
           DroppedFile(
@@ -123,33 +143,15 @@ class _BrowserFileDropSurface implements FileDropSurface {
     if (read.isNotEmpty) deliver?.call(read);
   }
 
-  Future<Uint8List> _read(html.File file) async {
-    final html.FileReader reader = html.FileReader();
-    final Completer<Uint8List> completer = Completer<Uint8List>();
-    unawaited(
-      reader.onLoadEnd.first.then((html.Event _) {
-        if (completer.isCompleted) return;
-        final Object? result = reader.result;
-        if (result is Uint8List) {
-          completer.complete(result);
-        } else if (result is ByteBuffer) {
-          completer.complete(result.asUint8List());
-        } else if (result is List<int>) {
-          completer.complete(Uint8List.fromList(result));
-        } else {
-          completer.completeError(_unreadable(file));
-        }
-      }),
-    );
-    unawaited(
-      reader.onError.first.then((html.Event _) {
-        if (!completer.isCompleted) completer.completeError(_unreadable(file));
-      }),
-    );
-    reader.readAsArrayBuffer(file);
-    return completer.future;
+  Future<Uint8List> _read(web.File file) async {
+    try {
+      final buffer = await file.arrayBuffer().toDart;
+      return buffer.toDart.asUint8List();
+    } catch (_) {
+      throw _unreadable(file);
+    }
   }
 
-  Exception _unreadable(html.File file) =>
+  Exception _unreadable(web.File file) =>
       FileDropReadException(file.name.isEmpty ? 'file' : file.name);
 }

@@ -154,8 +154,8 @@ func TestAppWiringHealthMetaStatusCSPAndSPA(t *testing.T) {
 		}
 	}
 	for name, origins := range map[string][]string{
-		"script-src":  {"https://www.gstatic.com"},
-		"connect-src": {"https://www.gstatic.com", "https://fonts.googleapis.com", "https://fonts.gstatic.com"},
+		"script-src":  {"'wasm-unsafe-eval'"},
+		"connect-src": {"https://fonts.googleapis.com", "https://fonts.gstatic.com"},
 	} {
 		for _, origin := range origins {
 			if !strings.Contains(directives[name], " "+origin+" ") {
@@ -165,7 +165,7 @@ func TestAppWiringHealthMetaStatusCSPAndSPA(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	a.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/app/main.dart.js", nil))
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Cache-Control"), "no-store") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Cache-Control"), "no-cache") {
 		t.Fatalf("main.dart.js: status=%d headers=%v", rec.Code, rec.Header())
 	}
 	rec = httptest.NewRecorder()

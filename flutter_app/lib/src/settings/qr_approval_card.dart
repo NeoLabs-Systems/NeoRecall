@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSensitiveBlur;
 
 import '../../l10n/gen/app_l10n.dart';
