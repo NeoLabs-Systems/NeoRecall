@@ -45,8 +45,7 @@ abstract interface class WearableTransport {
 /// One peripheral view on top of the application-wide cross-platform GATT
 /// transport. Protocol code is therefore identical on mobile, desktop and web.
 class GattConnectorTransport implements WearableTransport {
-  GattConnectorTransport({required GattTransport gatt, required this.deviceId})
-    : _gatt = gatt;
+  GattConnectorTransport({required this._gatt, required this.deviceId});
 
   final GattTransport _gatt;
   static const int preferredMtu = 512;

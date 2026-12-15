@@ -23,18 +23,13 @@ typedef ApiKeyMinter = Future<String> Function(String name);
 /// and nothing else.
 class ApplianceController extends ChangeNotifier {
   ApplianceController({
-    required ApplianceLink link,
-    required ApiKeyMinter mintApiKey,
-    required String Function() backendUrl,
-    required String Function() timezone,
-    required String? Function() rememberedDevice,
-    required Future<void> Function(String?) rememberDevice,
-  }) : _link = link,
-       _mintApiKey = mintApiKey,
-       _backendUrl = backendUrl,
-       _timezone = timezone,
-       _rememberedDevice = rememberedDevice,
-       _rememberDevice = rememberDevice {
+    required this._link,
+    required this._mintApiKey,
+    required this._backendUrl,
+    required this._timezone,
+    required this._rememberedDevice,
+    required this._rememberDevice,
+  }) {
     _statusSubscription = _link.statuses.listen(_onStatus);
     _discoverySubscription = _link.discoveries.listen(_onDiscovery);
     _connectionSubscription = _link.connections.listen(_onConnection);

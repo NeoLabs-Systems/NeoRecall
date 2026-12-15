@@ -17,13 +17,12 @@ import 'plaud_session.dart';
 class PlaudAdapter implements AudioDeviceAdapter, StorageSyncCapableAdapter {
   PlaudAdapter({
     PlaudHardware? hardware,
-    PlaudSessionFetcher? fetchSession,
+    this._fetchSession,
     this.connectTimeout = const Duration(seconds: 45),
     this.fileListTimeout = const Duration(seconds: 20),
     this.exportTimeout = const Duration(minutes: 30),
     this.deleteTimeout = const Duration(seconds: 20),
-  }) : _hardware = hardware ?? createPlaudHardware(),
-       _fetchSession = fetchSession;
+  }) : _hardware = hardware ?? createPlaudHardware();
 
   static const String adapterId = 'plaud';
 

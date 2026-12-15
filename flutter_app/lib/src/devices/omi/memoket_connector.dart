@@ -23,10 +23,9 @@ class MemoketConnector extends WearableConnector with WearableOfflineSync {
   MemoketConnector({
     required super.device,
     required super.transport,
-    Duration liveJoinTimeout = const Duration(seconds: 5),
-    Duration idleJoinTimeout = const Duration(milliseconds: 400),
-  }) : _liveJoinTimeout = liveJoinTimeout,
-       _idleJoinTimeout = idleJoinTimeout;
+    this._liveJoinTimeout = const Duration(seconds: 5),
+    this._idleJoinTimeout = const Duration(milliseconds: 400),
+  });
 
   static const Duration _replyTimeout = Duration(milliseconds: 800);
   static const Duration _listTimeout = Duration(seconds: 4);

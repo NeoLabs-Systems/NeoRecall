@@ -19,6 +19,7 @@ analyzer:
     - web/**
     - windows/**
     - macos/**
+    - lib/l10n/gen/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
@@ -28,6 +29,5 @@ linter:
     - prefer_final_locals
     - throw_in_finally
     - unawaited_futures
-    - unnecessary_await_in_return
     - unnecessary_parenthesis
     - use_super_parameters

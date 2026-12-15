@@ -19,7 +19,7 @@ import 'appliance_protocol.dart';
 /// and registering an appliance there would offer it as a capture source and
 /// start a second, competing recording of the same conversation.
 class ApplianceLink {
-  ApplianceLink({required GattTransport transport}) : _transport = transport;
+  ApplianceLink({required this._transport});
 
   final GattTransport _transport;
 
