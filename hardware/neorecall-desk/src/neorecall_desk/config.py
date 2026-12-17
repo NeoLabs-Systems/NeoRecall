@@ -76,10 +76,34 @@ class Config:
         return self.backend_url.rstrip("/") + "/api/v1"
 
 
+def _cached_limits(raw: object) -> ServerLimits:
+    """A stale limits cache cannot invalidate the appliance's account binding."""
+    defaults = ServerLimits()
+    if not isinstance(raw, dict):
+        return defaults
+    values: dict[str, int] = {}
+    for key in ServerLimits.__dataclass_fields__:
+        value = raw.get(key)
+        # Older appliance images also wrote numeric strings. Reject booleans,
+        # fractions and non-numbers rather than silently truncating them.
+        if isinstance(value, str) and value.isascii() and value.isdecimal():
+            try:
+                value = int(value)
+            except ValueError:
+                continue
+        minimum = 0 if key == "chunk_overlap_ms" else 1
+        if isinstance(value, int) and not isinstance(value, bool) and value >= minimum:
+            values[key] = value
+    limits = replace(defaults, **values)
+    if limits.chunk_overlap_ms >= limits.chunk_target_ms:
+        limits = replace(
+            limits, chunk_target_ms=defaults.chunk_target_ms, chunk_overlap_ms=defaults.chunk_overlap_ms
+        )
+    return limits
+
+
 def _decode(raw: dict) -> Config:
-    limits_raw = raw.get("limits") or {}
-    known = {f for f in ServerLimits.__dataclass_fields__}
-    limits = ServerLimits(**{k: int(v) for k, v in limits_raw.items() if k in known})
+    limits = _cached_limits(raw.get("limits"))
     fields = {f for f in Config.__dataclass_fields__ if f != "limits"}
     return Config(limits=limits, **{k: v for k, v in raw.items() if k in fields})
 
