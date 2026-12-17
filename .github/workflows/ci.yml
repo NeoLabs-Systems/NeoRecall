@@ -88,6 +88,15 @@ jobs:
       - name: Set up Flutter
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
 
+      - name: Check accessory calendar dates across clock changes
+        working-directory: flutter_app
+        env:
+          TZ: Europe/Berlin
+        run: |
+          dart tool/check_accessory_calendar.dart
+          javac -d "$RUNNER_TEMP" android/wear-protocol/src/main/java/systems/neolabs/neorecall/wear/protocol/AccessoryCalendar.java tool/AccessoryCalendarCheck.java
+          java -cp "$RUNNER_TEMP" AccessoryCalendarCheck
+
       - name: Analyze Flutter app
         working-directory: flutter_app
         run: flutter analyze --no-pub
