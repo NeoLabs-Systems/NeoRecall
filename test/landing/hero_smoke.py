@@ -38,7 +38,9 @@ def check(browser, url, width, reduced, js):
         evidence = page.get_by_text("Let’s go with the smaller enclosure.", exact=False)
         assert evidence.is_visible()
         assert not page.locator(".recall-notebook").get_by_text("I’ll send the revised dimensions", exact=False).is_visible()
+        assert page.locator("details[open] .recall-wave").is_visible()
         if reduced:
+            assert page.locator("details[open] use").evaluate("(e) => getComputedStyle(e).animationName") == "none"
             assert evidence.evaluate("(e) => getComputedStyle(e.parentElement).animationName") == "none"
         if not js:
             assert page.locator("#why .big-line").evaluate("(e) => +getComputedStyle(e).opacity") == 1

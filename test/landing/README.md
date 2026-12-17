@@ -3,7 +3,7 @@
 The hero uses native HTML disclosure controls. The question, answer and source
 stay in the same document order without a script, network request, custom focus
 management or animation timer. Supporting browsers keep one example open at a
-time; older browsers can still open questions independently. The short evidence
+time; older browsers can still open questions independently. The original SVG waveform draws once before the timestamp is revealed; this short
 transition runs only when the visitor allows motion. The existing stylesheet
 provides the typography, spacing and color tokens.
 

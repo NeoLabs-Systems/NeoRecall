@@ -403,6 +403,18 @@ h3, h4 { letter-spacing: -0.03em; font-weight: 650; line-height: 1.15; }
   background: var(--line-2);
 }
 
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: .48;
+  mask-image: linear-gradient(to bottom, transparent, black 24%, transparent);
+}
+.hero > .wrap { position: relative; }
 .recall-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
@@ -443,10 +455,27 @@ h3, h4 { letter-spacing: -0.03em; font-weight: 650; line-height: 1.15; }
   background: var(--bg-3);
   border-inline-start: 2px solid var(--gold);
 }
+.recall-wave {
+  display: block;
+  width: 100px;
+  height: 24px;
+  margin-bottom: 4px;
+  fill: none;
+  stroke: var(--teal);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .recall-evidence blockquote { margin: 0 0 6px; color: var(--ink); }
 .recall-evidence p { font: 12px/1.5 var(--mono); color: var(--ink-2); }
 @media (prefers-reduced-motion: no-preference) {
   details[open] .recall-evidence { animation: evidence-in .18s ease-out; }
+  details[open] .recall-wave use {
+    stroke-dasharray: 1;
+    animation: trace-source .38s ease-out both;
+  }
+  details[open] .recall-evidence p { animation: evidence-in .18s .18s ease-out both; }
+  @keyframes trace-source { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes evidence-in { from { opacity: .4; transform: translateY(3px); } }
 }
 

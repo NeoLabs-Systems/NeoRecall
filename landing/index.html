@@ -41,6 +41,8 @@
         <stop offset="52%" stop-color="#efe7d6"></stop>
         <stop offset="100%" stop-color="#cabf9f"></stop>
       </linearGradient>
+      <!-- Original schematic waveform: decorative, not a recording or player. -->
+      <path id="recall-source-wave" pathLength="1" d="M1 12h12l3-3 3 6 3-12 3 18 3-12 3 6 3-3h10l3-4 3 8 3-12 3 15 3-9 3 3h7l3-2 3 5 3-9 3 12 3-8 3 2h13"/>
     </defs>
   </svg>
 
@@ -102,15 +104,21 @@
             <p>Pick a question to trace an answer to its source.</p>
             <details name="recall-demo" open>
               <summary>What did I promise?</summary>
-              <div class="recall-evidence"><blockquote>“I’ll send the revised dimensions after lunch.”</blockquote><p><time>09:40</time> · Planning call · Commitment</p></div>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“I’ll send the revised dimensions after lunch.”</blockquote><p><time>09:40</time> · Planning call · Commitment</p></div>
             </details>
             <details name="recall-demo">
               <summary>Which design did we pick?</summary>
-              <div class="recall-evidence"><blockquote>“Let’s go with the smaller enclosure.”</blockquote><p><time>09:44</time> · Planning call · Decision</p></div>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“Let’s go with the smaller enclosure.”</blockquote><p><time>09:44</time> · Planning call · Decision</p></div>
             </details>
             <details name="recall-demo">
               <summary>What’s still open?</summary>
-              <div class="recall-evidence"><blockquote>“We still need to test the fit with the battery installed.”</blockquote><p><time>09:48</time> · Planning call · Open question</p></div>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“We still need to test the fit with the battery installed.”</blockquote><p><time>09:48</time> · Planning call · Open question</p></div>
             </details>
           </div>
         </div>
