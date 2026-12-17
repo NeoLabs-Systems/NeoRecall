@@ -217,6 +217,7 @@
     "rules": [
       { "section": "app", "platform": "macos", "arch": "universal", "title": "macOS", "variant": "Universal · DMG", "icon": "apple", "order": 1, "pattern": "^NeoRecall-macOS-.+\\.dmg$" },
       { "section": "app", "platform": "windows", "arch": "x64", "title": "Windows", "variant": "x64 Installer (.exe)", "icon": "windows", "order": 2, "pattern": "^NeoRecall-Windows-x64-setup-.+\\.exe$" },
+      { "section": "app", "platform": "windows", "arch": "x64", "title": "Windows", "variant": "x64 portable app (.zip)", "icon": "windows", "order": 2, "pattern": "^NeoRecall-Windows-x64-.+\\.zip$" },
       { "section": "app", "platform": "android", "arch": "any", "title": "Android", "variant": "Phone & Tablet APK", "icon": "android", "order": 3, "pattern": "^NeoRecall-Android-.+\\.apk$" },
       { "section": "app", "platform": "wearos", "arch": "any", "title": "Wear OS", "variant": "Watch APK", "icon": "wearos", "order": 4, "pattern": "^NeoRecall-WearOS-.+\\.apk$" },
       { "section": "cli", "platform": "macos", "arch": "arm64", "title": "macOS CLI", "variant": "Apple Silicon binary", "icon": "cli", "order": 1, "pattern": "^neorecall-cli-macos-arm64$" },
@@ -228,6 +229,7 @@
   }
   </script>
   <script src="js/main.js" defer></script>
+  <script src="js/download-platform.js" defer></script>
   <script src="js/downloads-centre.js" defer></script>
   <script src="js/cookie-notice.js" defer></script>
 </body>
