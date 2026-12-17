@@ -319,6 +319,6 @@ def test_live_outage_uses_real_block_time_and_marks_a_gap_on_stop(ledger, state_
     assert len(waits) == 3
     assert recorder.elapsed_ms == 2 * BLOCK_MS
     assert len(set(session_ids)) == 1
-    gap, = ledger.undeclared_gaps(session_ids[0])
+    (gap,) = ledger.undeclared_gaps(session_ids[0])
     assert (gap.start_offset_ms, gap.end_offset_ms) == (0, 2 * BLOCK_MS)
     assert gap.reason == L.GAP_CAPTURE_ERROR
