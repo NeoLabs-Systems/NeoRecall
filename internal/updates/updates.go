@@ -45,11 +45,12 @@ type UpdateStatusFile struct {
 }
 
 type CheckInfo struct {
-	CheckedAt *string
-	Checked   bool
-	Update    map[string]any
-	Reason    string
-	Channel   string
+	CheckedAt        *string
+	LastSuccessfulAt *string
+	Checked          bool
+	Update           map[string]any
+	Reason           string
+	Channel          string
 }
 
 type Service struct {
@@ -132,10 +133,13 @@ func (s *Service) Status() map[string]any {
 	lc := s.lastCheck
 	s.mu.Unlock()
 
-	var checkedAt any
+	var checkedAt, lastSuccessfulAt any
 	var avail any
 	checkFailed := false
 	if lc.Channel == ch {
+		if lc.LastSuccessfulAt != nil {
+			lastSuccessfulAt = *lc.LastSuccessfulAt
+		}
 		if lc.CheckedAt != nil {
 			checkedAt = *lc.CheckedAt
 			checkFailed = !lc.Checked
@@ -151,15 +155,16 @@ func (s *Service) Status() map[string]any {
 		ver = s.CurrentVersion
 	}
 	return map[string]any{
-		"version":       ver,
-		"channel":       ch,
-		"channelLabel":  release.ChannelLabel(ch),
-		"selfUpdate":    blocked == nil,
-		"blockedReason": blocked,
-		"checkedAt":     checkedAt,
-		"checkFailed":   checkFailed,
-		"available":     avail,
-		"job":           job,
+		"version":               ver,
+		"channel":               ch,
+		"channelLabel":          release.ChannelLabel(ch),
+		"selfUpdate":            blocked == nil,
+		"blockedReason":         blocked,
+		"checkedAt":             checkedAt,
+		"lastSuccessfulCheckAt": lastSuccessfulAt,
+		"checkFailed":           checkFailed,
+		"available":             avail,
+		"job":                   job,
 	}
 }
 
@@ -242,9 +247,14 @@ func (s *Service) Check() map[string]any {
 	now := timeutil.NowISO()
 	if err != nil {
 		s.mu.Lock()
-		if !s.lastCheck.Checked || s.lastCheck.Channel != ch {
-			s.lastCheck = CheckInfo{CheckedAt: &now, Checked: false, Channel: ch, Reason: err.Error()}
+		failed := CheckInfo{CheckedAt: &now, Channel: ch, Reason: err.Error()}
+		// A failed refresh is not a successful check, and is not evidence that
+		// a previously known release disappeared. Never borrow another channel.
+		if s.lastCheck.Channel == ch {
+			failed.LastSuccessfulAt = s.lastCheck.LastSuccessfulAt
+			failed.Update = s.lastCheck.Update
 		}
+		s.lastCheck = failed
 		s.mu.Unlock()
 		return s.Status()
 	}
@@ -253,7 +263,7 @@ func (s *Service) Check() map[string]any {
 		upd = map[string]any{"version": latestTag, "changes": []string{}}
 	}
 	s.mu.Lock()
-	s.lastCheck = CheckInfo{CheckedAt: &now, Checked: true, Update: upd, Channel: ch}
+	s.lastCheck = CheckInfo{CheckedAt: &now, LastSuccessfulAt: &now, Checked: true, Update: upd, Channel: ch}
 	s.mu.Unlock()
 	return s.Status()
 }
