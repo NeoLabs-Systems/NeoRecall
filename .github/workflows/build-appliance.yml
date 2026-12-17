@@ -89,8 +89,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e '.[dev]'
 
+      - name: Set up the pinned Go toolchain
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+
+      - name: Build this checkout's backend
+        run: go build -o "$RUNNER_TEMP/neorecall-desk-test-server" ./cmd/neorecall
+
       - name: Run the integration test
         working-directory: hardware/neorecall-desk
+        env:
+          NEORECALL_DESK_TEST_SERVER: ${{ runner.temp }}/neorecall-desk-test-server
         run: pytest tests/test_ingest_integration.py -q
 
   uac2-kernel:
