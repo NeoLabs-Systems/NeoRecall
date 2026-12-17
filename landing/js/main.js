@@ -42,6 +42,7 @@
   // sections sat blank until they were half scrolled past
   }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
 
+  if (!reduced) document.documentElement.classList.add('motion-ready');
   document.querySelectorAll('.reveal, [data-stagger]').forEach((el) => io.observe(el));
 
   // stagger indices + a tiny random tilt per channel chip (human touch)
