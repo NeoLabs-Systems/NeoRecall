@@ -41,6 +41,8 @@
         <stop offset="52%" stop-color="#efe7d6"></stop>
         <stop offset="100%" stop-color="#cabf9f"></stop>
       </linearGradient>
+      <!-- Original schematic waveform: decorative, not a recording or player. -->
+      <path id="recall-source-wave" pathLength="1" d="M1 12h12l3-3 3 6 3-12 3 18 3-12 3 6 3-3h10l3-4 3 8 3-12 3 15 3-9 3 3h7l3-2 3 5 3-9 3 12 3-8 3 2h13"/>
     </defs>
   </svg>
 
@@ -86,62 +88,38 @@
   <main id="top">
 
     <!-- ============================== HERO ============================== -->
-    <section class="hero">
+    <section class="hero" aria-labelledby="recall-title">
       <div class="wrap">
-        <p class="hero-rule reveal"><span class="eyebrow">Ask your own day</span></p>
-
-        <div class="hq">
-          <h1 class="hq-query reveal" data-d="1">
-            <span class="hq-line" data-slide="1">what did I agree to this morning?</span>
-            <span class="hq-line" data-slide="2" aria-hidden="true">when did we decide on the smaller enclosure?</span>
-            <span class="hq-line" data-slide="3" aria-hidden="true">what's still open from last week?</span>
-            <span class="hq-line" data-slide="4" aria-hidden="true">what did I say about the launch date?</span>
-          </h1>
-
-          <div class="hq-body">
-            <div class="hq-cards reveal" data-d="2">
-              <div class="hq-card" data-slide="1">
-                <span class="eyebrow">Recalled</span>
-                <p>You took the boundary fix, and said you'd have it behind a flag by end of day.</p>
-                <div class="hq-src"><time>09:40</time><span>Standup · desktop microphone</span><b class="hq-k-promise">Promise</b></div>
-                <div class="hq-src"><time>09:52</time><span>Follow-up · desktop microphone</span><b class="hq-k-decision">Decision</b></div>
-              </div>
-              <div class="hq-card" data-slide="2" aria-hidden="true">
-                <span class="eyebrow">Recalled</span>
-                <p>The team settled on the smaller housing at 10:14, with revised dimensions promised after lunch.</p>
-                <div class="hq-src"><time>10:14</time><span>Hardware planning · desktop microphone</span><b class="hq-k-decision">Decision</b></div>
-                <div class="hq-src"><time>14:30</time><span>Workshop · wearable</span><b class="hq-k-promise">Promise</b></div>
-              </div>
-              <div class="hq-card" data-slide="3" aria-hidden="true">
-                <span class="eyebrow">Recalled</span>
-                <p>Three things: the segmentation window, the retry budget on weak connections, and speaker evidence.</p>
-                <div class="hq-src"><time>11:02</time><span>Planning · desktop microphone</span><b class="hq-k-open">Open</b></div>
-                <div class="hq-src"><time>16:20</time><span>Workshop · wearable</span><b class="hq-k-open">Open</b></div>
-              </div>
-              <div class="hq-card" data-slide="4" aria-hidden="true">
-                <span class="eyebrow">Recalled</span>
-                <p>You wouldn't commit until the receipt pipeline holds under load, and asked to revisit after the next test.</p>
-                <div class="hq-src"><time>15:05</time><span>Review · desktop microphone</span><b class="hq-k-decision">Decision</b></div>
-                <div class="hq-src"><time>17:40</time><span>Walk · wearable</span><b class="hq-k-idea">Idea</b></div>
-              </div>
-            </div>
-
-            <div class="hq-offer reveal" data-d="3">
-              <p class="lede">Open-source audio memory. NeoRecall records from the devices you already use, runs on the inference providers <em>you</em> configure, and deletes each recording once its transcript is proven durable.</p>
-
-              <div class="hero-actions">
-                <a class="btn btn-primary btn-lg" href="https://github.com/NeoLabs-Systems/NeoRecall/releases/latest">
-                  Get NeoRecall
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-                </a>
-              </div>
-
-              <div class="hq-dots" aria-hidden="true">
-                <i data-slide="1"></i><i data-slide="2"></i><i data-slide="3"></i><i data-slide="4"></i>
-              </div>
-
-              <p class="hero-note">Open source · Web · macOS · Windows · wearable sources</p>
-            </div>
+        <p class="hero-rule"><span class="eyebrow">NeoRecall / Audio memory</span></p>
+        <div class="recall-grid">
+          <div class="recall-intro">
+            <h1 id="recall-title">Find the moment a decision was made.</h1>
+            <p class="lede">Record a conversation with consent, then search the transcript for the promise, decision or detail you need.</p>
+            <a class="btn btn-primary btn-lg" href="downloads.html">Download NeoRecall <span aria-hidden="true">↓</span></a>
+            <a class="recall-text-link" href="#surface">See how it works</a>
+          </div>
+          <div class="recall-notebook" aria-labelledby="recall-example">
+            <p class="eyebrow">Field notes / Example session</p>
+            <h2 id="recall-example">Ask your morning standup</h2>
+            <p>Pick a question to trace an answer to its source.</p>
+            <details name="recall-demo" open>
+              <summary>What did I promise?</summary>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“I’ll send the revised dimensions after lunch.”</blockquote><p><time>09:40</time> · Planning call · Commitment</p></div>
+            </details>
+            <details name="recall-demo">
+              <summary>Which design did we pick?</summary>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“Let’s go with the smaller enclosure.”</blockquote><p><time>09:44</time> · Planning call · Decision</p></div>
+            </details>
+            <details name="recall-demo">
+              <summary>What’s still open?</summary>
+              <div class="recall-evidence">
+                <svg class="recall-wave" viewBox="0 0 100 24" aria-hidden="true" focusable="false"><use href="#recall-source-wave"/></svg>
+                <blockquote>“We still need to test the fit with the battery installed.”</blockquote><p><time>09:48</time> · Planning call · Open question</p></div>
+            </details>
           </div>
         </div>
       </div>
