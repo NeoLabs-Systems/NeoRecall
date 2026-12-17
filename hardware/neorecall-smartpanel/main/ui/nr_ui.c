@@ -40,7 +40,7 @@ static lv_obj_t *s_status;
 static int64_t s_wake_until_ms;     // tap-to-wake deadline during night mode
 static bool s_night_active;         // currently inside the night window (dim or off)
 static int s_last_min = -1;
-static int s_last_wx_code = -100000;
+static uint32_t s_weather_revision;
 static volatile bool s_leave_settings;   // set from the portal-saved event, consumed in tick_cb
 
 // ---- small builders --------------------------------------------------------
@@ -363,10 +363,8 @@ static void refresh_clock(void)
 
 static void refresh_weather(void)
 {
-    nr_weather_t w; nr_weather_get(&w);
-    if (!w.valid) return;
-    if (w.weather_code == s_last_wx_code) return;
-    s_last_wx_code = w.weather_code;
+    nr_weather_t w;
+    if (!nr_weather_read_update(&s_weather_revision, &w)) return;
     char t[16]; snprintf(t, sizeof(t), "%d°", (int) lroundf(w.temp));
     lv_label_set_text(s_wx_temp, t);
     lv_label_set_text(s_wx_desc, w.desc);
