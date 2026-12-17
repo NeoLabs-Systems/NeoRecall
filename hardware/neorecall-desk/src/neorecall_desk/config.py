@@ -97,7 +97,9 @@ def _cached_limits(raw: object) -> ServerLimits:
     limits = replace(defaults, **values)
     if limits.chunk_overlap_ms >= limits.chunk_target_ms:
         limits = replace(
-            limits, chunk_target_ms=defaults.chunk_target_ms, chunk_overlap_ms=defaults.chunk_overlap_ms
+            limits,
+            chunk_target_ms=defaults.chunk_target_ms,
+            chunk_overlap_ms=defaults.chunk_overlap_ms,
         )
     return limits
 
