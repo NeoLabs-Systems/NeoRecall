@@ -3,7 +3,7 @@ name: Build Site
 on:
   push:
     branches: [beta, main]
-    paths: [docs/**, landing/**, README.md, .github/workflows/build-site.yml]
+    paths: [docs/**, landing/**, scripts/build-pages-landing.py, test/pages/**, README.md, .github/workflows/build-site.yml]
   workflow_dispatch:
 
 permissions:
@@ -30,8 +30,9 @@ jobs:
       - run: npm run build
         working-directory: docs
       - run: |
+          python3 -m unittest discover -s test/pages
+          python3 scripts/build-pages-landing.py landing _site "/${GITHUB_REPOSITORY#*/}/"
           mkdir -p _site/docs
-          cp -R landing/. _site/
           cp -R docs/build/. _site/docs/
       - uses: actions/upload-pages-artifact@v3
         with:
