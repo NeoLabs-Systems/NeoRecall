@@ -29,9 +29,15 @@ jobs:
         working-directory: docs
       - run: npm run build
         working-directory: docs
-      - run: |
+      - name: Read Pages publish path
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Assemble the static site
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
           python3 -m unittest discover -s test/pages
-          python3 scripts/build-pages-landing.py landing _site "/${GITHUB_REPOSITORY#*/}/"
+          python3 scripts/build-pages-landing.py landing _site "${PAGES_BASE_PATH:-/}"
           mkdir -p _site/docs
           cp -R docs/build/. _site/docs/
       - uses: actions/upload-pages-artifact@v3

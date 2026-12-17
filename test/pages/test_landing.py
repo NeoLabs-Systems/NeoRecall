@@ -42,6 +42,16 @@ class PagesLandingTests(unittest.TestCase):
                 self.assertIn(path, resolved)
                 self.assertTrue((site / path.removeprefix("/NeoRecall/")).is_file())
 
+    def test_custom_domain_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            subprocess.run([sys.executable, str(ROOT / "scripts/build-pages-landing.py"),
+                            str(ROOT / "landing"), str(site), "/"], check=True)
+            urls = Links(site / "404.html").urls
+            self.assertIn("/css/styles.css", urls)
+            self.assertIn("/", urls)
+            self.assertNotIn("/app", urls)
+
     def test_selfhosted_sources_still_have_backend_routes(self):
         for name in ("index.html", "downloads.html"):
             urls = Links(ROOT / "landing" / name).urls
