@@ -242,7 +242,7 @@
     { q: 'Which lab did we want?', a: [['The local one. It includes a retest.', 8, '18:14'], ['Samples have to be there by November 16.', 8, '18:14']] },
   ];
   const day = board('#ask-cv'), qEl = $('#q'), ansEl = $('#answers'), qBtns = [];
-  const askS = { i: -1, ph: 0, own: null };
+  const askS = { i: -1, ph: 0, own: null, at: 0 };
   const glowAt = DAY.map(() => 0);
   function setQuestion(i) {
     if (askS.i === i) return; askS.i = i;
@@ -259,7 +259,9 @@
   });
   setQuestion(0);
   function renderAsk(p) {
-    if (p < .04 && askS.own) { askS.own = null; setQuestion(0); }
+    // scrolling back to the start resets a picked question; picking one there does not
+    if (p < .04 && askS.at >= .04 && askS.own) { askS.own = null; setQuestion(0); }
+    askS.at = p;
     const ph = askS.ph = askS.own ? askS.own.v : seg(p, .1, .8), text = ASKS[askS.i].q, shown = text.slice(0, Math.round(seg(ph, 0, .25) * text.length));
     if (qEl.textContent !== shown) qEl.textContent = shown;
     Array.from(ansEl.children).forEach((li, i) => { const k = seg(ph, .62 + i * .09, .74 + i * .09, E.outCubic); li.style.opacity = k; li.style.transform = `translateY(${lerp(18, 0, k)}px)`; });
