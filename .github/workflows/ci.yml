@@ -95,6 +95,13 @@ jobs:
         working-directory: flutter_app
         run: flutter analyze --no-pub
 
+      - name: Check device UTC timestamps across phone timezones
+        working-directory: flutter_app
+        run: |
+          for zone in UTC Europe/Berlin America/New_York America/Sao_Paulo; do
+            TZ="$zone" dart test/fixtures/device_utc_assertions.dart
+          done
+
       - name: Run Flutter tests
         working-directory: flutter_app
         run: flutter test --no-pub
