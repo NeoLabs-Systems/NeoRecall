@@ -264,8 +264,12 @@ class WebRecallRecorder implements RecallRecorder {
       final result = capture.callMethod<JSAny?>('stop'.toJS);
       _then(result, complete, completeError, completer);
     }
-    await completer.future;
-    _recording = false;
+    try {
+      await completer.future;
+    } finally {
+      // The browser has released its inputs even if finishing storage failed.
+      _recording = false;
+    }
   }
 
   @override

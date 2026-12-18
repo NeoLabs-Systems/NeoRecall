@@ -65,3 +65,59 @@ func TestStandaloneSelfUpdateSemverAndChannelPersistence(t *testing.T) {
 		t.Fatalf("expected highest semver beta update 0.1.4-beta.12, got %+v", chk)
 	}
 }
+
+func TestFailedCheckReportsFailureButKeepsOnlySameChannelResult(t *testing.T) {
+	home := t.TempDir()
+	cfg, err := config.Load(func(key string) string {
+		if key == "NEORECALL_HOME" {
+			return home
+		}
+		return ""
+	}, home, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	responses := make(chan int, 4)
+	for _, code := range []int{200, 503, 503, 200} {
+		responses <- code
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(<-responses)
+		_, _ = w.Write([]byte(`[{"tag_name":"v3.0.0-beta.2","prerelease":true},{"tag_name":"v2.0.0"}]`))
+	}))
+	defer server.Close()
+	svc := &updates.Service{Cfg: func() config.Config { return cfg }, CurrentVersion: "1.0.0", HTTP: server.Client(), ReleaseAPIBase: server.URL}
+
+	check := func(failed bool, expectedVersion string) any {
+		t.Helper()
+		status := svc.Check()
+		if status["checkFailed"] != failed || status["checkedAt"] == nil {
+			t.Fatalf("checkFailed/checkedAt: got %v/%v want %v/non-nil", status["checkFailed"], status["checkedAt"], failed)
+		}
+		if expectedVersion == "" {
+			if status["available"] != nil {
+				t.Fatalf("unexpected cross-channel result: %+v", status["available"])
+			}
+			if status["lastSuccessfulCheckAt"] != nil {
+				t.Fatalf("unexpected cross-channel timestamp: %v", status["lastSuccessfulCheckAt"])
+			}
+			return nil
+		}
+		update, _ := status["available"].(map[string]any)
+		if update["version"] != expectedVersion {
+			t.Fatalf("available version: got %v; want %s", update["version"], expectedVersion)
+		}
+		if status["lastSuccessfulCheckAt"] == nil {
+			t.Fatal("missing timestamp of known result")
+		}
+		return status["lastSuccessfulCheckAt"]
+	}
+	t.Setenv("NEORECALL_RELEASE_CHANNEL", "beta")
+	lastSuccess := check(false, "3.0.0-beta.2")
+	if got := check(true, "3.0.0-beta.2"); got != lastSuccess {
+		t.Fatalf("lost last successful timestamp: %v != %v", got, lastSuccess)
+	}
+	t.Setenv("NEORECALL_RELEASE_CHANNEL", "stable")
+	check(true, "")
+	check(false, "2.0.0")
+}

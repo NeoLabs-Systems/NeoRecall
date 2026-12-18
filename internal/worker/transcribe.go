@@ -178,8 +178,14 @@ func (r *Runner) handleTranscribe(ctx context.Context, j *jobs.Job) error {
 				ChannelLayout:               ck.channelLayout,
 				Vocabulary:                  vocab,
 				VocabularyCorrectionEnabled: vocabCorr,
-				Timeout:                     time.Duration(c.TranscriptionTimeoutMs) * time.Millisecond,
-				PollInterval:                time.Duration(c.TranscriptionPollIntervalMs) * time.Millisecond,
+				VocabOpts: transcription.VocabOptions{
+					MinimumLength:       c.VocabularyCorrectionMinimumLength,
+					MaximumDistance:     c.VocabularyCorrectionMaximumDistance,
+					SimilarityThreshold: c.VocabularyCorrectionSimilarity,
+					AmbiguityMargin:     c.VocabularyCorrectionAmbiguityMargin,
+				},
+				Timeout:      time.Duration(c.TranscriptionTimeoutMs) * time.Millisecond,
+				PollInterval: time.Duration(c.TranscriptionPollIntervalMs) * time.Millisecond,
 			})
 			if err != nil {
 				return err

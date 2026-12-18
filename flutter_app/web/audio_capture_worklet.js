@@ -126,26 +126,33 @@ if (typeof window !== 'undefined') {
       persistenceTimer = setInterval(async () => { queuePersistence(); const estimate = await navigator.storage?.estimate?.(); if (estimate?.quota && estimate.usage / estimate.quota >= .9) api.onWarning?.(`Browser storage is ${Math.round(estimate.usage / estimate.quota * 100)}% full. Keep NeoRecall online so acknowledged chunks can be released.`); }, 2000); await context.resume();
       return { microphone: requested.microphone, systemAudio: systemActive, persistentStorage, sampleRate: context.sampleRate, warning };
     };
-    const stopCapture = async () => {
+    const releaseInputs = () => {
       clearInterval(persistenceTimer);
       if (node?.port) node.port.onmessage = null;
-      await persistenceChain;
-      if (left.length) emit(left.length, true);
-      await clearPartial();
       node?.disconnect();
       microphoneStream?.getTracks().forEach((track) => track.stop());
       displayStream?.getTracks().forEach((track) => track.stop());
-      await context?.close();
+      node = silentGain = microphoneStream = displayStream = null;
+    };
+    const closeContext = async () => {
+      const closing = context;
       context = null;
+      await closing?.close();
+    };
+    const stopCapture = async () => {
+      // Disconnect inputs immediately; only buffered samples are needed to finish.
+      releaseInputs();
+      try {
+        await persistenceChain;
+        if (left.length) emit(left.length, true);
+        await clearPartial();
+      } finally {
+        await closeContext();
+      }
     };
     const abortCapture = async () => {
-      clearInterval(persistenceTimer);
-      if (node?.port) node.port.onmessage = null;
-      node?.disconnect();
-      microphoneStream?.getTracks().forEach((track) => track.stop());
-      displayStream?.getTracks().forEach((track) => track.stop());
-      await context?.close();
-      context = null;
+      releaseInputs();
+      await closeContext();
     };
     const reportError = (callback, error) => callback?.(error instanceof Error ? error.message : String(error));
     api.start = (microphone, systemAudio, chunkMs, overlapMs, onSuccess, onError) => {

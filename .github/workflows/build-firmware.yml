@@ -32,6 +32,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check Smart Panel wall-clock conversions
+        working-directory: hardware/neorecall-smartpanel
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -I main/services \
+            main/services/nr_timezone.c tests/timezone_test.c -o "$RUNNER_TEMP/nr-timezone-test"
+          "$RUNNER_TEMP/nr-timezone-test"
+
       - name: Test weather snapshot updates
         run: |
           cc -std=c11 -Wall -Wextra -Werror hardware/neorecall-smartpanel/tests/weather_snapshot_test.c -o "$RUNNER_TEMP/weather-snapshot-test"
