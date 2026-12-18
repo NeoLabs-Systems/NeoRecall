@@ -32,7 +32,7 @@
     'background:var(--na-n-bg);border:1px solid var(--na-n-line);',
     '-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);',
     'box-shadow:0 24px 60px -28px rgba(12,16,10,.45),0 6px 18px -12px rgba(12,16,10,.25);',
-    'font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;',
+    'font-family:Geist,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;',
     'color:var(--na-n-ink);font-size:13.5px;line-height:1.55;',
     'opacity:0;animation:na-notice-in .45s cubic-bezier(.22,1,.36,1) .35s forwards;}',
 
