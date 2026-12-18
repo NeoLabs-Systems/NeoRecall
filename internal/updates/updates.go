@@ -23,8 +23,9 @@ import (
 )
 
 const (
-	CheckInterval     = 6 * time.Hour
-	defaultGitHubRepo = "NeoLabs-Systems/NeoRecall"
+	CheckInterval = 6 * time.Hour
+	// Repository is where NeoRecall is released.
+	Repository = "NeoLabs-Systems/NeoRecall"
 )
 
 var semverTagRe = regexp.MustCompile(`^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$`)
@@ -179,7 +180,7 @@ func (s *Service) latestFromGitHub(channel string) (string, error) {
 	defer cancel()
 	res, err := transport.FetchText(ctx, s.httpClient(), transport.FetchOptions{
 		Method:   http.MethodGet,
-		URL:      base + "/repos/" + defaultGitHubRepo + "/releases?per_page=50",
+		URL:      base + "/repos/" + Repository + "/releases?per_page=50",
 		Header:   map[string]string{"Accept": "application/vnd.github+json"},
 		MaxBytes: 4 << 20,
 		Service:  "GitHub Releases",
