@@ -1857,6 +1857,7 @@
     }
   },
   "installPreparing": "Preparing NeoRecall…",
+  "installCancelling": "Finishing cancellation…",
   "installModelsNote": "The first install downloads about 165 MB of local models, so this can take a few minutes.",
   "installDetails": "Setup details",
   "installLocationAt": " at {url}",
