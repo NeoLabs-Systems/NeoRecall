@@ -84,12 +84,12 @@ void main() {
     expect(installer.cancellations, 1);
     expect(find.text('Finishing cancellation…'), findsOneWidget);
     expect(_start, findsNothing);
-    expect(
-      tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Back'))
-          .onPressed,
-      isNull,
+    // TextButton.icon uses a specialized subclass of TextButton.
+    final back = find.ancestor(
+      of: find.text('Back'),
+      matching: find.byWidgetPredicate((widget) => widget is TextButton),
     );
+    expect(tester.widget<TextButton>(back).onPressed, isNull);
     expect(installer.runs, hasLength(1));
 
     installer.runs.first.completeError(_cancelled);
