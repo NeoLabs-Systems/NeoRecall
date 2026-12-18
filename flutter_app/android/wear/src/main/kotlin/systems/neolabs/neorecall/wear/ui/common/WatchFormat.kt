@@ -1,6 +1,8 @@
 package systems.neolabs.neorecall.wear.ui.common
 
 import android.text.format.DateFormat
+import java.time.ZoneId
+import systems.neolabs.neorecall.wear.protocol.AccessoryCalendar
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -59,7 +61,7 @@ object WatchFormat {
     if (overdue) return "OVERDUE"
     if (dueMillis == null || dueMillis <= 0L) return null
     if (isSameDay(dueMillis, nowMillis)) return "TODAY"
-    if (isSameDay(dueMillis, nowMillis + TimeUnit.DAYS.toMillis(1))) return "TOMORROW"
+    if (AccessoryCalendar.isTomorrow(dueMillis, nowMillis, ZoneId.systemDefault())) return "TOMORROW"
     if (dueMillis - nowMillis < TimeUnit.DAYS.toMillis(7)) {
       return weekdayShort(dueMillis).uppercase(Locale.getDefault())
     }
