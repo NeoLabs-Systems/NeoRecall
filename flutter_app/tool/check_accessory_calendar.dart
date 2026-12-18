@@ -1,6 +1,6 @@
 // Run with TZ=Europe/Berlin dart tool/check_accessory_calendar.dart.
 // Kept separate from Flutter tests so the process timezone is deterministic.
-import '../lib/src/background/widget_calendar.dart';
+import 'package:neorecall/src/background/widget_calendar.dart';
 
 void main() {
   void expect(bool actual, String message) {
