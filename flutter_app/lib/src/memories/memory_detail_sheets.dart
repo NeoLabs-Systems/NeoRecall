@@ -759,15 +759,9 @@ class _MemoryDetailSheetState extends State<MemoryDetailSheet>
     final palette = neoRecallPaletteOf(context);
     if (loading) return const Center(child: CircularProgressIndicator());
     if (loadError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            AppL10n.of(context).memoryLoadFailed('$loadError'),
-            textAlign: TextAlign.center,
-            style: TextStyle(color: palette.textMuted),
-          ),
-        ),
+      return _DetailLoadError(
+        message: AppL10n.of(context).memoryLoadFailed('$loadError'),
+        onRetry: loadDetail,
       );
     }
 
@@ -1803,12 +1797,9 @@ class _MiniDetailSheetState extends State<MiniDetailSheet>
             child: loading
                 ? const Center(child: CircularProgressIndicator())
                 : loadError != null
-                ? Center(
-                    child: Text(
-                      AppL10n.of(context).miniLoadFailed('$loadError'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: palette.textMuted),
-                    ),
+                ? _DetailLoadError(
+                    message: AppL10n.of(context).miniLoadFailed('$loadError'),
+                    onRetry: loadDetail,
                   )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
@@ -1861,4 +1852,32 @@ class _MiniDetailSheetState extends State<MiniDetailSheet>
       ),
     );
   }
+}
+
+class _DetailLoadError extends StatelessWidget {
+  const _DetailLoadError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: neoRecallPaletteOf(context).textMuted),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(AppL10n.of(context).actionRetry),
+          ),
+        ],
+      ),
+    ),
+  );
 }
