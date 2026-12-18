@@ -1,4 +1,4 @@
-import '../../lib/src/devices/omi/wearable_capture_time.dart';
+import 'package:neorecall/src/devices/omi/wearable_capture_time.dart';
 
 /// Standalone on the Dart VM so these assertions can also run under different
 /// host timezones without requiring a Flutter engine or a wearable.
