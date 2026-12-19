@@ -30,17 +30,6 @@ class RecallMemory {
   final int miniCount;
 
   /// Human label for the memory type (not snake_case).
-  String get typeLabel => switch (type) {
-    'meeting' => 'Meeting',
-    'lesson' => 'Lesson',
-    'conversation' => 'Conversation',
-    'project_discussion' => 'Project',
-    'introduction' => 'Introduction',
-    'decision' => 'Decision',
-    'experience' => 'Experience',
-    _ => 'Moment',
-  };
-
   factory RecallMemory.fromJson(Map<String, dynamic> json) {
     final topicsRaw = json['topics'];
     return RecallMemory(
@@ -109,17 +98,6 @@ class MiniMemory {
   bool get isActionable => kind == 'task' || kind == 'promise';
   bool get isOpen => status == 'open';
   bool get isCompleted => status == 'completed';
-
-  String get kindLabel => switch (kind) {
-    'task' => 'Task',
-    'promise' => 'Promise',
-    'event' => 'Event',
-    'location' => 'Place',
-    'person' => 'Person',
-    'relationship' => 'Relationship',
-    'fact' => 'Fact',
-    _ => kind,
-  };
 
   String get kindEmoji => switch (kind) {
     'task' => '✅',

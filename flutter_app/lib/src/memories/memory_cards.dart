@@ -526,7 +526,7 @@ class MemoryCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        SoftPill(label: memory.typeLabel),
+                        SoftPill(label: AppL10n.of(context).memoryTypeLabel(memory.type)),
                         if (memory.miniCount > 0)
                           SoftPill(
                             label: memory.miniCount == 1
@@ -764,7 +764,7 @@ class MiniTimelineRow extends StatelessWidget {
                           children: <Widget>[
                             Row(
                               children: <Widget>[
-                                SoftPill(label: mini.kindLabel),
+                                SoftPill(label: AppL10n.of(context).memoryHighlightKind(mini.kind)),
                                 if (time.isNotEmpty) ...<Widget>[
                                   const SizedBox(width: 8),
                                   Text(
