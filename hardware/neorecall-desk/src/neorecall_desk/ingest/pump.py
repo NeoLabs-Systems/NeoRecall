@@ -400,8 +400,13 @@ class UploadPump:
             row = by_server_id.get(receipt.get("chunkId", ""))
             if row is None:
                 continue
-            self._absorb_receipt(row.id, receipt)
-            progressed = True
+            if proves_safe_audio_release(receipt) or receipt.get("state") == "reupload_required":
+                self._absorb_receipt(row.id, receipt)
+                progressed = True
+            elif row.receipt != receipt:
+                # A changing queue estimate is useful metadata, but not a reason
+                # to wake the radio every second while the server is working.
+                self._ledger.set_state(row.id, STATE_UPLOADED, receipt=receipt)
         return progressed
 
     def _report_released(self, client: IngestClient) -> bool:
