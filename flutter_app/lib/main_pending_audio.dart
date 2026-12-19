@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'main_controller.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
+import 'src/sync/local_audio_seek.dart';
 import 'src/sync/pending_audio_preview.dart';
 import 'src/widgets/local_audio_transport.dart';
 import 'l10n/gen/app_l10n.dart';
@@ -178,22 +179,17 @@ class _PendingAudioReviewSheetState extends State<_PendingAudioReviewSheet> {
   }
 
   Future<void> _seek(PendingAudioRecording recording, Duration target) async {
-    var preceding = Duration.zero;
-    for (var index = 0; index < recording.parts.length; index += 1) {
-      final part = recording.parts[index];
-      final end = preceding + part.duration;
-      if (target < end || index == recording.parts.length - 1) {
-        final local = target - preceding;
-        await _loadPart(
-          recording,
-          index,
-          autoplay: _playerState == PlayerState.playing,
-          position: local.isNegative ? Duration.zero : local,
-        );
-        return;
-      }
-      preceding = end;
-    }
+    final seek = resolveLocalAudioSeek(
+      [for (final part in recording.parts) part.duration],
+      target,
+    );
+    if (seek == null) return;
+    await _loadPart(
+      recording,
+      seek.index,
+      autoplay: _playerState == PlayerState.playing,
+      position: seek.position,
+    );
   }
 
   String _title(BuildContext context, DateTime startedAt) {

@@ -7,6 +7,7 @@ import 'main_controller.dart';
 import 'main_spacing.dart';
 import 'main_theme.dart';
 import 'src/models/timeline_moment.dart';
+import 'src/sync/local_audio_seek.dart';
 import 'src/sync/pending_audio_preview.dart';
 import 'src/widgets/local_audio_transport.dart';
 import 'l10n/gen/app_l10n.dart';
@@ -189,20 +190,16 @@ class _MomentAudioSheetState extends State<_MomentAudioSheet> {
   }
 
   Future<void> _seek(Duration target) async {
-    var preceding = Duration.zero;
-    for (var index = 0; index < _parts.length; index += 1) {
-      final end = preceding + _partDuration(index);
-      if (target < end || index == _parts.length - 1) {
-        final local = target - preceding;
-        await _loadPart(
-          index,
-          autoplay: _playerState == PlayerState.playing,
-          position: local.isNegative ? Duration.zero : local,
-        );
-        return;
-      }
-      preceding = end;
-    }
+    final seek = resolveLocalAudioSeek(
+      [for (var index = 0; index < _parts.length; index++) _partDuration(index)],
+      target,
+    );
+    if (seek == null) return;
+    await _loadPart(
+      seek.index,
+      autoplay: _playerState == PlayerState.playing,
+      position: seek.position,
+    );
   }
 
   Future<void> _toggle() async {
