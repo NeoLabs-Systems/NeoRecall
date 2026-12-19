@@ -10,6 +10,7 @@ mixin DetailSheetMixin<T extends StatefulWidget> on State<T> {
   Map<String, dynamic>? _detail;
   Object? _error;
   bool _loading = true;
+  int _request = 0;
 
   Map<String, dynamic>? get detail => _detail;
   Object? get loadError => _error;
@@ -25,15 +26,23 @@ mixin DetailSheetMixin<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> loadDetail() async {
+    if (!mounted) return;
+    final request = ++_request;
+    if (_error != null) {
+      setState(() {
+        _error = null;
+        _loading = true;
+      });
+    }
     try {
       final loaded = await fetchDetail();
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _detail = loaded;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _error = error;
         _loading = false;
