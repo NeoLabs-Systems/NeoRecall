@@ -38,7 +38,7 @@ class PagesLandingTests(unittest.TestCase):
             origin = "https://example.test/NeoRecall/missing/deep/page"
             resolved = [urlsplit(urljoin(origin, url)).path for url in Links(site / "404.html").urls]
             self.assertIn("/NeoRecall/", resolved)
-            for path in ("/NeoRecall/css/styles.css", "/NeoRecall/assets/logo.svg"):
+            for path in ("/NeoRecall/css/site.css", "/NeoRecall/css/lost.css", "/NeoRecall/assets/logo.svg"):
                 self.assertIn(path, resolved)
                 self.assertTrue((site / path.removeprefix("/NeoRecall/")).is_file())
 
@@ -48,7 +48,7 @@ class PagesLandingTests(unittest.TestCase):
             subprocess.run([sys.executable, str(ROOT / "scripts/build-pages-landing.py"),
                             str(ROOT / "landing"), str(site), "/"], check=True)
             urls = Links(site / "404.html").urls
-            self.assertIn("/css/styles.css", urls)
+            self.assertIn("/css/site.css", urls)
             self.assertIn("/", urls)
             self.assertNotIn("/app", urls)
 
