@@ -29,7 +29,6 @@ class RecallMemory {
   final List<String> topics;
   final int miniCount;
 
-  /// Human label for the memory type (not snake_case).
   factory RecallMemory.fromJson(Map<String, dynamic> json) {
     final topicsRaw = json['topics'];
     return RecallMemory(

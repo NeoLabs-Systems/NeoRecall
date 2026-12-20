@@ -16,7 +16,8 @@
     window.NeoVoice.setMood(status);
     document.getElementById('overall').textContent = titles[status];
     document.getElementById('note').textContent = data.note || '';
-    document.getElementById('updated').textContent = data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('en-GB') : 'just now, without an answer';
+    const updatedDate = data.updatedAt ? new Date(data.updatedAt) : null;
+    document.getElementById('updated').textContent = updatedDate && !Number.isNaN(updatedDate.getTime()) ? updatedDate.toLocaleTimeString('en-GB') : 'just now, without an answer';
     const items = Array.isArray(data.components) ? data.components : [];
     const list = document.getElementById('components');
     list.replaceChildren();
@@ -38,7 +39,9 @@
       const state = safeStatus(hour.status);
       const bar = node('span', state);
       bar.style.setProperty('--i', i);
-      bar.title = new Date(hour.time).toLocaleString('en-GB') + ': ' + (state === 'unknown' ? 'No data' : labels[state]);
+      const when = hour.time ? new Date(hour.time) : null;
+      const prefix = when && !Number.isNaN(when.getTime()) ? when.toLocaleString('en-GB') + ': ' : '';
+      bar.title = prefix + (state === 'unknown' ? 'No data' : labels[state]);
       chart.append(bar);
     });
     chart.setAttribute('aria-label', hours.length ? '48 hours of hourly status samples. Grey bars indicate no data.' : 'No status history available.');

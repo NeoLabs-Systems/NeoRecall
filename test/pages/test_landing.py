@@ -47,10 +47,14 @@ class PagesLandingTests(unittest.TestCase):
             site = Path(tmp) / "site"
             subprocess.run([sys.executable, str(ROOT / "scripts/build-pages-landing.py"),
                             str(ROOT / "landing"), str(site), "/"], check=True)
+            # Rebuilding into an existing output directory should succeed.
+            subprocess.run([sys.executable, str(ROOT / "scripts/build-pages-landing.py"),
+                            str(ROOT / "landing"), str(site), "/"], check=True)
             urls = Links(site / "404.html").urls
             self.assertIn("/css/site.css", urls)
             self.assertIn("/", urls)
             self.assertNotIn("/app", urls)
+            self.assertIn('data-static-pages="true"', (site / "downloads.html").read_text(encoding="utf-8"))
 
     def test_selfhosted_sources_still_have_backend_routes(self):
         for name in ("index.html", "downloads.html"):

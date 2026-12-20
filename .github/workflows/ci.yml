@@ -100,6 +100,9 @@ jobs:
       - name: Test browser capture lifecycle
         run: node --test flutter_app/test/web/capture_stop.test.cjs
 
+      - name: Test Pages landing build
+        run: python3 -m unittest discover -s test/pages
+
       - name: Analyze Flutter app
         working-directory: flutter_app
         run: flutter analyze --no-pub
@@ -130,8 +133,8 @@ jobs:
   desktop-compile:
     name: ${{ matrix.platform }} compile gate
     # macOS and Windows runners carry a higher billing multiplier, so desktop
-    # compile gates run on pull requests unless explicitly disabled.
-    if: ${{ github.event_name == 'pull_request' && inputs.compile_gates != false }}
+    # compile gates run on pull requests.
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -164,7 +167,7 @@ jobs:
     name: Android compile gate
     # Release workflows pass compile_gates=false because build-apps immediately
     # compiles and packages both Android and Wear OS APKs.
-    if: ${{ github.event_name != 'push' && inputs.compile_gates != false }}
+    if: ${{ github.event_name != 'push' && (github.event_name != 'workflow_call' || inputs.compile_gates != false) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

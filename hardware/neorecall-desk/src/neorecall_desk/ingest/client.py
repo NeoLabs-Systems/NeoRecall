@@ -15,7 +15,7 @@ from typing import Any
 import requests
 
 from .. import __version__
-from ..config import CHANNELS, SAMPLE_RATE, Config, ServerLimits
+from ..config import CHANNELS, SAMPLE_RATE, Config, ServerLimits, normalize_limits
 
 LOG = logging.getLogger(__name__)
 
@@ -164,20 +164,7 @@ class IngestClient:
 
     def meta(self) -> ServerLimits:
         payload = self._request("GET", "/meta") or {}
-        limits = payload.get("limits") or {}
-        defaults = ServerLimits()
-
-        def pick(key: str, fallback: int) -> int:
-            value = limits.get(key)
-            return int(value) if isinstance(value, (int, float)) and value > 0 else fallback
-
-        return ServerLimits(
-            chunk_target_ms=pick("chunkTargetMs", defaults.chunk_target_ms),
-            chunk_overlap_ms=pick("chunkOverlapMs", defaults.chunk_overlap_ms),
-            chunk_min_ms=pick("chunkMinMs", defaults.chunk_min_ms),
-            chunk_max_ms=pick("chunkMaxMs", defaults.chunk_max_ms),
-            max_upload_bytes=pick("maxUploadBytes", defaults.max_upload_bytes),
-        )
+        return normalize_limits(payload.get("limits"), camel_case=True)
 
     # ------------------------------------------------------------------ devices
 

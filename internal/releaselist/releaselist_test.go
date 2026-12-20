@@ -55,3 +55,10 @@ func TestReleaseList(t *testing.T) {
 	now = now.Add(keepFor)
 	expect("an old list outlives a failed load", http.StatusOK, list, 3)
 }
+
+func TestReleaseListNilDefaults(t *testing.T) {
+	api := New(Config{Repository: "o/r"})
+	if api.cfg.Log == nil || api.cfg.Client == nil || api.cfg.Now == nil {
+		t.Fatalf("expected non-nil defaults: log=%t client=%t now=%t", api.cfg.Log != nil, api.cfg.Client != nil, api.cfg.Now != nil)
+	}
+}

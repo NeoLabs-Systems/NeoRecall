@@ -31,14 +31,18 @@ class StaticLinks(HTMLParser):
         if tag == "a" and (dict(attrs).get("href") or "").rstrip("/") in ("/app", "/status"):
             self.anchor = self.position()
             return
-        if not any(k in ("href", "src") and v and v.startswith("/") and not v.startswith("//")
-                   for k, v in attrs):
+        needs_static_marker = tag == "html" and "data-static-pages" not in dict(attrs)
+        needs_link_rewrite = any(k in ("href", "src") and v and v.startswith("/") and not v.startswith("//")
+                                 for k, v in attrs)
+        if not needs_static_marker and not needs_link_rewrite:
             return
         fixed = []
         for k, v in attrs:
             if k in ("href", "src") and v and v.startswith("/") and not v.startswith("//"):
                 v = self.prefix + v[1:]
             fixed.append(k if v is None else f'{k}="{escape(v, quote=True)}"')
+        if needs_static_marker:
+            fixed.append('data-static-pages="true"')
         raw = self.get_starttag_text()
         end = "/>" if raw.endswith("/>") else ">"
         self.edits.append((self.position(), self.position() + len(raw),
@@ -64,7 +68,7 @@ def build(source, destination, base):
     if not base.startswith("/") or "://" in base or "//" in base or ".." in base.split("/"):
         raise ValueError("expected a root-relative Pages base path")
     prefix = base.rstrip("/") + "/"
-    copytree(source, destination, ignore=lambda _, names: {"status.html"} & set(names))
+    copytree(source, destination, dirs_exist_ok=True, ignore=lambda _, names: {"status.html"} & set(names))
     for page in destination.glob("*.html"):
         page.write_text(StaticLinks(page.read_text(encoding="utf-8"), prefix).render(), encoding="utf-8")
 
