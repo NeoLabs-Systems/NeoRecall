@@ -48,6 +48,16 @@ class _DetailController extends NeoRecallController {
   }
 }
 
+class _RetryController extends _DetailController {
+  int attempts = 0;
+
+  @override
+  Future<Map<String, dynamic>> loadMemoryDetail(String id) async {
+    if (++attempts == 1) throw StateError('offline');
+    return super.loadMemoryDetail(id);
+  }
+}
+
 RecallMemory _memory(String id, String title) => RecallMemory(
   id: id,
   type: 'meeting',
@@ -59,11 +69,15 @@ RecallMemory _memory(String id, String title) => RecallMemory(
   endedAt: DateTime.utc(2026, 8, 25, 10, 30),
 );
 
-Future<_DetailController> _pumpMemories(WidgetTester tester, Size size) async {
+Future<_DetailController> _pumpMemories(
+  WidgetTester tester,
+  Size size, {
+  _DetailController? fixture,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final controller = _DetailController()
+  final controller = (fixture ?? _DetailController())
     ..memories = <RecallMemory>[
       _memory('memory-1', 'First memory'),
       _memory('memory-2', 'Second memory'),
@@ -83,6 +97,21 @@ Future<_DetailController> _pumpMemories(WidgetTester tester, Size size) async {
 }
 
 void main() {
+  testWidgets('a failed detail request can be retried in place', (tester) async {
+    final controller = _RetryController();
+    await _pumpMemories(
+      tester,
+      const Size(1280, 800),
+      fixture: controller,
+    );
+    expect(controller.attempts, 1);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(controller.attempts, 2);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Sample Person'), findsOneWidget);
+  });
+
   testWidgets('a wide window opens a memory as a side panel', (tester) async {
     final controller = await _pumpMemories(tester, const Size(1280, 800));
 
