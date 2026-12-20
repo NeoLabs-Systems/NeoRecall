@@ -3127,6 +3127,12 @@ abstract class AppL10n {
   /// **'{type, select, meeting{Meeting} lesson{Lesson} conversation{Conversation} project_discussion{Project} introduction{Introduction} decision{Decision} experience{Experience} other{Moment}}'**
   String memoryTypeLabel(String type);
 
+  /// Display label for a highlight category; retain unknown future categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, task{Task} promise{Promise} event{Event} location{Place} person{Person} relationship{Relationship} fact{Fact} other{{kind}}}'**
+  String memoryHighlightKind(String kind);
+
   /// No description provided for @memoryPinned.
   ///
   /// In en, this message translates to:

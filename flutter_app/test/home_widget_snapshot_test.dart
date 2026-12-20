@@ -5,6 +5,7 @@ import 'package:neorecall/src/background/background_live_status.dart';
 import 'package:neorecall/src/background/home_widget_publisher.dart';
 import 'package:neorecall/src/background/home_widget_snapshot.dart';
 import 'package:neorecall/src/models/memory.dart';
+import 'package:neorecall/src/watch/watch_digest_publisher.dart';
 import 'dart:ui';
 import 'package:neorecall/l10n/gen/app_l10n.dart';
 
@@ -75,6 +76,28 @@ void main() {
     miniMemories: minis,
     now: now,
   );
+
+  test('uses the chosen language for widget and watch memory types', () {
+    final german = lookupAppL10n(const Locale('de'));
+    final snapshot = publisher.build(
+      strings: german,
+      signedIn: true,
+      status: idle,
+      recording: false,
+      recordingStartedAt: null,
+      memories: [memory('example', startedAt: now)],
+      miniMemories: const [],
+      now: now,
+    );
+    expect(snapshot.memories.single.type, 'conversation');
+    expect(snapshot.memories.single.typeLabel, 'Gespräch');
+    final watch = const WatchDigestPublisher().build(snapshot: snapshot, now: now);
+    expect(watch.memories.single.typeLabel, 'Gespräch');
+    expect(testStrings.memoryTypeLabel('conversation'), 'Conversation');
+    expect(german.memoryHighlightKind('promise'), 'Zusage');
+    expect(testStrings.memoryHighlightKind('promise'), 'Promise');
+    expect(german.memoryHighlightKind('custom'), 'custom');
+  });
 
   test('a signed-out app publishes nothing about its owner', () {
     final snapshot = publisher.build(

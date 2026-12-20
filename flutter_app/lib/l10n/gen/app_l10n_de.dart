@@ -1958,6 +1958,21 @@ class AppL10nDe extends AppL10n {
   }
 
   @override
+  String memoryHighlightKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'task': 'Aufgabe',
+      'promise': 'Zusage',
+      'event': 'Ereignis',
+      'location': 'Ort',
+      'person': 'Person',
+      'relationship': 'Beziehung',
+      'fact': 'Fakt',
+      'other': '$kind',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get memoryPinned => 'Angeheftet';
 
   @override

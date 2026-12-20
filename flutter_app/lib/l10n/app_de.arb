@@ -546,6 +546,7 @@
   "memoryContextRemove": "Kontext entfernen",
   "memoryFromConversation": "Aus dem Gespräch",
   "memoryTypeLabel": "{type, select, meeting{Besprechung} lesson{Lektion} conversation{Gespräch} project_discussion{Projekt} introduction{Vorstellung} decision{Entscheidung} experience{Erlebnis} other{Moment}}",
+  "memoryHighlightKind": "{kind, select, task{Aufgabe} promise{Zusage} event{Ereignis} location{Ort} person{Person} relationship{Beziehung} fact{Fakt} other{{kind}}}",
   "memoryPinned": "Angeheftet",
   "memoryShare": "Teilen",
   "memoryMore": "Mehr",

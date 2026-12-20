@@ -1741,7 +1741,7 @@ class _MiniDetailSheetState extends State<MiniDetailSheet>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        mini.kindLabel,
+                        AppL10n.of(context).memoryHighlightKind(mini.kind),
                         style: TextStyle(
                           color: palette.accentHover,
                           fontWeight: FontWeight.w700,

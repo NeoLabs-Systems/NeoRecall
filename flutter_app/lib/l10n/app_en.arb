@@ -1076,6 +1076,15 @@
       }
     }
   },
+  "memoryHighlightKind": "{kind, select, task{Task} promise{Promise} event{Event} location{Place} person{Person} relationship{Relationship} fact{Fact} other{{kind}}}",
+  "@memoryHighlightKind": {
+    "description": "Display label for a highlight category; retain unknown future categories.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "memoryPinned": "Pinned",
   "memoryShare": "Share",
   "memoryMore": "More",

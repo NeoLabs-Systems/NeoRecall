@@ -58,7 +58,7 @@ class HomeWidgetPublisher {
               title: memory.title,
               summary: memory.summary,
               type: memory.type,
-              typeLabel: memory.typeLabel,
+              typeLabel: strings.memoryTypeLabel(memory.type),
               atMillis: memory.startedAt.millisecondsSinceEpoch,
               pinned: memory.pinned,
               highlightCount: memory.miniCount,
