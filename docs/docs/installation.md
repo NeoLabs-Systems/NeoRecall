@@ -46,13 +46,14 @@ It asks for the **release channel**: `stable` or `beta` (set
 `~/.neorecall/.env` and reused by later updates. Neither Git nor Node.js is
 needed.
 
-The install then creates `~/.neorecall`, runs database migrations, downloads and
-verifies the small models NeoRecall runs itself — multilingual search embeddings,
-a voice-activity detector, and speaker diarization, about 165 MB in total — and
-probes ffmpeg and sqlite-vec. Speech recognition and language models are never
-downloaded or started; configure those services through `.env`, or in the app
-under **Admin › Providers** after installation. The first account created on a
-server is its admin.
+The install then creates `~/.neorecall`, runs database migrations, and downloads
+and verifies the small models for multilingual search embeddings, voice activity
+detection and speaker diarization (about 165 MB in total). No SQLite vector
+extension is required. Run `neorecall doctor` to check the model files and ffmpeg.
+
+Speech recognition and language models are never downloaded or started. Configure
+those services through `.env` or under **Admin › Providers** in the app. The first
+account created on a server is its admin.
 
 Open `http://localhost:4500` after `neorecall status` reports a running service.
 Use a reverse proxy with TLS before exposing the server outside a trusted

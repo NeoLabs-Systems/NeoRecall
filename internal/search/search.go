@@ -118,23 +118,8 @@ func (s *Service) Search(ctx context.Context, userID, query string, opts SearchO
 	}
 	candLimit := max(50, reqLimit*4)
 
-	kindClause := ""
-	var filterArgs []any
-	if len(opts.Kinds) > 0 {
-		kindClause = " AND d.kind IN (" + placeholders(len(opts.Kinds)) + ")"
-		for _, k := range opts.Kinds {
-			filterArgs = append(filterArgs, k)
-		}
-	}
-	winClause := ""
-	if opts.From != "" {
-		winClause += " AND d.occurred_at>=?"
-		filterArgs = append(filterArgs, opts.From)
-	}
-	if opts.To != "" {
-		winClause += " AND d.occurred_at<?"
-		filterArgs = append(filterArgs, opts.To)
-	}
+	documents := embeddings.DocumentFilter{Kinds: opts.Kinds, From: opts.From, To: opts.To}
+	filterClause, filterArgs := documents.Clause()
 
 	var kwIDs []int64
 	if expr := FTSExpression(query, c.FTSMaxTerms); expr != "" {
@@ -142,7 +127,7 @@ func (s *Service) Search(ctx context.Context, userID, query string, opts SearchO
 		args = append(args, candLimit)
 		rows, err := s.DB.R.QueryContext(ctx, `SELECT d.id FROM search_fts
 			JOIN search_documents d ON d.id=search_fts.rowid
-			WHERE search_fts MATCH ? AND d.user_id=?`+kindClause+winClause+` ORDER BY bm25(search_fts) LIMIT ?`, args...)
+			WHERE search_fts MATCH ? AND d.user_id=?`+filterClause+` ORDER BY bm25(search_fts) LIMIT ?`, args...)
 		if err != nil {
 			return SearchResponse{}, err
 		}
@@ -175,7 +160,7 @@ func (s *Service) Search(ctx context.Context, userID, query string, opts SearchO
 	simByID := make(map[int64]float64)
 	weakCount := 0
 	if len(queryVec) > 0 {
-		matches, err := s.Embeddings.SearchVector(ctx, userID, opts.Kinds, queryVec, candLimit)
+		matches, err := s.Embeddings.SearchVector(ctx, userID, documents, queryVec, candLimit)
 		if err != nil {
 			return SearchResponse{}, err
 		}
@@ -194,7 +179,7 @@ func (s *Service) Search(ctx context.Context, userID, query string, opts SearchO
 		args := append([]any{userID}, filterArgs...)
 		args = append(args, max(1, c.AskTimeWindowLimit))
 		rows, err := s.DB.R.QueryContext(ctx, `SELECT d.id FROM search_documents d
-			WHERE d.user_id=?`+kindClause+winClause+` ORDER BY d.occurred_at DESC LIMIT ?`, args...)
+			WHERE d.user_id=?`+filterClause+` ORDER BY d.occurred_at DESC LIMIT ?`, args...)
 		if err != nil {
 			return SearchResponse{}, err
 		}

@@ -16,7 +16,7 @@ const int _defaultPort = 4500;
 
 /// Runs the shared NeoLabs runtime installer, then `neorecall install` from the
 /// verified runtime, and waits for the service to answer.
-class LocalBackendInstaller {
+class LocalBackendInstaller implements LocalBackendInstallDriver {
   LocalBackendInstaller({http.Client? client}) {
     _runtime = NeoRuntimeInstaller(
       app: neoRecallRuntimeApp,
@@ -44,8 +44,10 @@ class LocalBackendInstaller {
       StreamController<LocalBackendInstallEvent>.broadcast();
   Process? _process;
 
+  @override
   Stream<LocalBackendInstallEvent> get events => _events.stream;
 
+  @override
   Future<LocalBackendInstallResult> install({
     required LocalBackendChannel channel,
   }) async {
@@ -283,11 +285,13 @@ class LocalBackendInstaller {
     ),
   );
 
+  @override
   void cancel() {
     _runtime.cancel();
     _process?.kill(ProcessSignal.sigterm);
   }
 
+  @override
   void dispose() {
     cancel();
     _runtime.dispose();

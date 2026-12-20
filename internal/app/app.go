@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NeoLabs-Systems/neolabs-go/cli/release"
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
 	"github.com/NeoLabs-Systems/neolabs-go/ssrf"
 	"github.com/NeoLabs-Systems/neorecall/internal/admin"
@@ -37,6 +38,7 @@ import (
 	"github.com/NeoLabs-Systems/neorecall/internal/processing"
 	"github.com/NeoLabs-Systems/neorecall/internal/providers"
 	"github.com/NeoLabs-Systems/neorecall/internal/recordings"
+	"github.com/NeoLabs-Systems/neorecall/internal/releaselist"
 	"github.com/NeoLabs-Systems/neorecall/internal/scheduler"
 	"github.com/NeoLabs-Systems/neorecall/internal/schema"
 	"github.com/NeoLabs-Systems/neorecall/internal/search"
@@ -504,6 +506,7 @@ func Open(ctx context.Context, opts Options) (*App, error) {
 			&settings.Routes{Svc: a.Settings, AuthSvc: a.Auth, Auth: a.Authenticator, Log: log},
 			&events.Routes{Svc: a.Events, Auth: a.Authenticator},
 			&diagnostics.Routes{Svc: a.Diagnostics, Auth: a.Authenticator, Log: log},
+			releaselist.New(releaselist.Config{Repository: updates.Repository, Client: &release.Client{UserAgent: "NeoRecall " + version}, Log: log}),
 			&status.Routes{Svc: a.Status, Auth: a.Authenticator, Log: log},
 			&sources.Routes{DB: db, Auth: a.Authenticator, Log: log},
 			&cloud.Routes{Svc: a.Cloud, Auth: a.Authenticator, Log: log},

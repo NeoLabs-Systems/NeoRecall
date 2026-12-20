@@ -25,3 +25,6 @@ jobs:
     with:
       ref: ${{ inputs.ref || github.sha }}
       release_tag: ${{ inputs.release_tag || '' }}
+    secrets:
+      ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+      ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}

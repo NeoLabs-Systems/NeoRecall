@@ -52,9 +52,15 @@ func (s *Service) ForUser(ctx context.Context, userID string) (map[string]any, e
 	for rows.Next() {
 		var st string
 		var cnt int
-		if rows.Scan(&st, &cnt) == nil {
-			byState[st] = cnt
+		if err := rows.Scan(&st, &cnt); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("read audio status: %w", err)
 		}
+		byState[st] = cnt
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, fmt.Errorf("read audio status: %w", err)
 	}
 	rows.Close()
 
@@ -64,15 +70,20 @@ func (s *Service) ForUser(ctx context.Context, userID string) (map[string]any, e
 	transcribed := byState["transcribed"] + byState["silent"]
 
 	var unassigned, openConvs, quarantined, memCount int
-	var oldestQueued sql.NullString
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM transcript_segments WHERE user_id=? AND conversation_id IS NULL`, userID).Scan(&unassigned)
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM conversations WHERE user_id=? AND state='open'`, userID).Scan(&openConvs)
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM conversations WHERE user_id=? AND quarantined_at IS NOT NULL`, userID).Scan(&quarantined)
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT COUNT(*) FROM memories WHERE user_id=?`, userID).Scan(&memCount)
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT MIN(created_at) FROM jobs WHERE user_id=? AND status='queued'`, userID).Scan(&oldestQueued)
-
-	var lastHB sql.NullString
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT MAX(heartbeat_at) FROM worker_heartbeats`).Scan(&lastHB)
+	var oldestQueued, lastHB sql.NullString
+	// Read one consistent snapshot. A failed query is not evidence that the
+	// queue is empty, the worker stopped, or all recordings were processed.
+	if err := s.DB.R.QueryRowContext(ctx, `SELECT
+		(SELECT COUNT(*) FROM transcript_segments WHERE user_id=? AND conversation_id IS NULL),
+		(SELECT COUNT(*) FROM conversations WHERE user_id=? AND state='open'),
+		(SELECT COUNT(*) FROM conversations WHERE user_id=? AND quarantined_at IS NOT NULL),
+		(SELECT COUNT(*) FROM memories WHERE user_id=?),
+		(SELECT MIN(created_at) FROM jobs WHERE user_id=? AND status='queued'),
+		(SELECT MAX(heartbeat_at) FROM worker_heartbeats)`,
+		userID, userID, userID, userID, userID,
+	).Scan(&unassigned, &openConvs, &quarantined, &memCount, &oldestQueued, &lastHB); err != nil {
+		return nil, fmt.Errorf("read processing status: %w", err)
+	}
 	alive := false
 	c := s.cfg()
 	if lastHB.Valid && lastHB.String != "" {
@@ -144,23 +155,25 @@ func (s *Service) ForUser(ctx context.Context, userID string) (map[string]any, e
 	}
 
 	if s.Usage != nil {
-		if snap, err := s.Usage.GetUsageSnapshot(ctx, userID, false); err == nil {
-			if (snap.Transcription.Reached.FourHour || snap.Transcription.Reached.Weekly) && inFlight > 0 {
-				issues = append(issues, map[string]any{
-					"severity": "attention", "code": "USAGE_LIMIT_TRANSCRIPTION",
-					"title":  "Turning recordings into text is paused for a while",
-					"detail": "Your audio is still on this device and on the server. Nothing is being deleted.",
-					"action": "Keep recording. Processing resumes on its own.",
-				})
-			}
-			if snap.AI.Reached.FourHour || snap.AI.Reached.Weekly {
-				issues = append(issues, map[string]any{
-					"severity": "attention", "code": "USAGE_LIMIT_AI",
-					"title":  "Writing up and answering questions is paused for a while",
-					"detail": "Your recordings and transcripts are still saved.",
-					"action": "Nothing is lost. Try again later.",
-				})
-			}
+		snap, err := s.Usage.GetUsageSnapshot(ctx, userID, false)
+		if err != nil {
+			return nil, fmt.Errorf("read usage status: %w", err)
+		}
+		if (snap.Transcription.Reached.FourHour || snap.Transcription.Reached.Weekly) && inFlight > 0 {
+			issues = append(issues, map[string]any{
+				"severity": "attention", "code": "USAGE_LIMIT_TRANSCRIPTION",
+				"title":  "Turning recordings into text is paused for a while",
+				"detail": "Your audio is still on this device and on the server. Nothing is being deleted.",
+				"action": "Keep recording. Processing resumes on its own.",
+			})
+		}
+		if snap.AI.Reached.FourHour || snap.AI.Reached.Weekly {
+			issues = append(issues, map[string]any{
+				"severity": "attention", "code": "USAGE_LIMIT_AI",
+				"title":  "Writing up and answering questions is paused for a while",
+				"detail": "Your recordings and transcripts are still saved.",
+				"action": "Nothing is lost. Try again later.",
+			})
 		}
 	}
 
