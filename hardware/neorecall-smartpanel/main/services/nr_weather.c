@@ -19,7 +19,7 @@
 static const char *TAG = "nr_wx";
 #define REFRESH_MS (10 * 60 * 1000)
 
-static nr_weather_t s_wx;
+static nr_weather_cache_t s_wx;
 static SemaphoreHandle_t s_lock;
 static SemaphoreHandle_t s_wake;
 
@@ -116,7 +116,7 @@ static bool fetch_once(void)
     cJSON_Delete(j);
 
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    s_wx = w;
+    nr_weather_publish(&s_wx, &w);
     xSemaphoreGive(s_lock);
     esp_event_post(NR_EVENT, NR_EVT_WEATHER_CHANGED, NULL, 0, 0);
     ESP_LOGI(TAG, "weather: %.1f%s %s (code %d)", w.temp, w.units_temp, w.desc, w.weather_code);
@@ -153,11 +153,12 @@ esp_err_t nr_weather_init(void)
     return ESP_OK;
 }
 
-void nr_weather_get(nr_weather_t *out)
+bool nr_weather_read_update(uint32_t *seen, nr_weather_t *out)
 {
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    *out = s_wx;
+    bool updated = nr_weather_read_since(&s_wx, seen, out);
     xSemaphoreGive(s_lock);
+    return updated;
 }
 
 void nr_weather_refresh_now(void)

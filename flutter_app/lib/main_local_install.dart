@@ -8,7 +8,7 @@ import 'main_theme.dart';
 import 'src/install/local_backend_installer.dart';
 import 'l10n/gen/app_l10n.dart';
 
-enum _LocalInstallPhase { choose, installing, done, failed }
+enum _LocalInstallPhase { choose, installing, cancelling, done, failed }
 
 /// Installs a NeoRecall server on this computer without a terminal, then points
 /// the app at it. Mirrors what `install.sh` does on the command line. The
@@ -20,11 +20,13 @@ class LocalInstallView extends StatefulWidget {
     required this.controller,
     required this.onBack,
     required this.onInstalled,
+    this.installer,
   });
 
   final NeoRecallController controller;
   final VoidCallback onBack;
   final VoidCallback onInstalled;
+  final LocalBackendInstallDriver? installer;
 
   @override
   State<LocalInstallView> createState() => _LocalInstallViewState();
@@ -33,7 +35,7 @@ class LocalInstallView extends StatefulWidget {
 class _LocalInstallViewState extends State<LocalInstallView> {
   _LocalInstallPhase _phase = _LocalInstallPhase.choose;
   LocalBackendChannel _channel = LocalBackendChannel.stable;
-  late final LocalBackendInstaller _installer;
+  late final LocalBackendInstallDriver _installer;
   StreamSubscription<LocalBackendInstallEvent>? _subscription;
   final List<LocalBackendInstallEvent> _events = <LocalBackendInstallEvent>[];
   LocalBackendInstallEvent? _current;
@@ -43,10 +45,14 @@ class _LocalInstallViewState extends State<LocalInstallView> {
   bool _showDetails = false;
   bool _connecting = false;
 
+  bool get _installInFlight =>
+      _phase == _LocalInstallPhase.installing ||
+      _phase == _LocalInstallPhase.cancelling;
+
   @override
   void initState() {
     super.initState();
-    _installer = LocalBackendInstaller();
+    _installer = widget.installer ?? LocalBackendInstaller();
     _subscription = _installer.events.listen((event) {
       if (!mounted) return;
       setState(() {
@@ -80,6 +86,7 @@ class _LocalInstallViewState extends State<LocalInstallView> {
   }
 
   Future<void> _install() async {
+    if (_installInFlight) return;
     setState(() {
       _phase = _LocalInstallPhase.installing;
       _events.clear();
@@ -96,8 +103,18 @@ class _LocalInstallViewState extends State<LocalInstallView> {
       });
     } on LocalBackendInstallerException catch (error) {
       if (!mounted) return;
+      final wasCancelled =
+          _phase == _LocalInstallPhase.cancelling &&
+          error.code == 'SETUP_CANCELLED';
+      final rollbackError = wasCancelled ? _rollbackError : null;
       setState(() {
-        _errorMessage = '${error.message} (${error.code})';
+        if (wasCancelled && rollbackError == null) {
+          _phase = _LocalInstallPhase.choose;
+          return;
+        }
+        _errorMessage = rollbackError == null
+            ? '${error.message} (${error.code})'
+            : '${rollbackError.message} (${rollbackError.errorCode})';
         _errorRemedy = error.remedy;
         _phase = _LocalInstallPhase.failed;
       });
@@ -112,6 +129,21 @@ class _LocalInstallViewState extends State<LocalInstallView> {
         _phase = _LocalInstallPhase.failed;
       });
     }
+  }
+
+  LocalBackendInstallEvent? get _rollbackError {
+    for (final event in _events.reversed) {
+      if (event.errorCode == 'SETUP_ROLLBACK_INCOMPLETE') return event;
+    }
+    return null;
+  }
+
+  void _cancel() {
+    if (_phase != _LocalInstallPhase.installing) return;
+    // The installer can still be rolling back. Keep retry and back locked
+    // until this invocation settles so a second install cannot overlap it.
+    setState(() => _phase = _LocalInstallPhase.cancelling);
+    _installer.cancel();
   }
 
   Future<void> _connect() async {
@@ -156,9 +188,7 @@ class _LocalInstallViewState extends State<LocalInstallView> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
-                          onPressed: _phase == _LocalInstallPhase.installing
-                              ? null
-                              : widget.onBack,
+                          onPressed: _installInFlight ? null : widget.onBack,
                           icon: const Icon(Icons.arrow_back, size: 16),
                           label: Text(strings.actionBack),
                           style: TextButton.styleFrom(
@@ -200,6 +230,7 @@ class _LocalInstallViewState extends State<LocalInstallView> {
       case _LocalInstallPhase.choose:
         return _buildChoose(palette);
       case _LocalInstallPhase.installing:
+      case _LocalInstallPhase.cancelling:
         return _buildInstalling(palette);
       case _LocalInstallPhase.done:
         return _buildDone(palette);
@@ -248,6 +279,7 @@ class _LocalInstallViewState extends State<LocalInstallView> {
 
   Widget _buildInstalling(NeoRecallPalette palette) {
     final strings = AppL10n.of(context);
+    final cancelling = _phase == _LocalInstallPhase.cancelling;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -260,20 +292,21 @@ class _LocalInstallViewState extends State<LocalInstallView> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(_current?.message ?? strings.installPreparing),
+              child: Text(
+                cancelling
+                    ? strings.installCancelling
+                    : (_current?.message ?? strings.installPreparing),
+              ),
             ),
             TextButton(
-              onPressed: () {
-                _installer.cancel();
-                setState(() => _phase = _LocalInstallPhase.choose);
-              },
+              onPressed: cancelling ? null : _cancel,
               child: Text(strings.actionCancel),
             ),
           ],
         ),
         const SizedBox(height: 14),
         LinearProgressIndicator(
-          value: _current?.progress,
+          value: cancelling ? null : _current?.progress,
           minHeight: 7,
           borderRadius: BorderRadius.circular(999),
         ),

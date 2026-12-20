@@ -1,0 +1,5 @@
+/* 404 page: the address is spoken and written down. The palette and shared parts are in site.css. */
+.lost{display:flex;flex-direction:column;justify-content:center;gap:90px;min-height:88vh}
+.lost .wrap{width:100%}
+.lost #voice{display:block;width:100%;height:150px;animation:rise 1.1s var(--ease) both .3s}
+@media (max-width:700px){.lost{gap:64px}.lost #voice{height:110px}}

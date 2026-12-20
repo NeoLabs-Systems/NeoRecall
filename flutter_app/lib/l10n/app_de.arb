@@ -894,6 +894,7 @@
   "installChannelBetaDescription": "Neue Funktionen zuerst – mit den Ecken und Kanten, die dazugehören.",
   "installStart": "Kanal „{channel}“ installieren",
   "installPreparing": "NeoRecall wird vorbereitet …",
+  "installCancelling": "Abbruch wird abgeschlossen …",
   "installModelsNote": "Bei der ersten Installation werden rund 165 MB an lokalen Modellen geladen; das kann einige Minuten dauern.",
   "installDetails": "Details zur Einrichtung",
   "installLocationAt": " unter {url}",

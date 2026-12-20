@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 
 	"github.com/NeoLabs-Systems/neolabs-go/dbx"
@@ -110,11 +109,15 @@ func (s *ImportService) Get(ctx context.Context, userID, id string) (ImportView,
 		v.Parts = append(v.Parts, p)
 		known[p.PartNumber] = true
 	}
-	expected := int((v.TotalSize + v.PartSize - 1) / v.PartSize)
 	v.MissingParts = []int{}
-	for i := 0; i < expected; i++ {
-		if !known[i] {
-			v.MissingParts = append(v.MissingParts, i)
+	// Assembly consumes the part rows. Their absence is not a request to
+	// upload them again after the input has already been accepted.
+	if !importPartsAccepted(v.State) {
+		expected := int((v.TotalSize + v.PartSize - 1) / v.PartSize)
+		for i := 0; i < expected; i++ {
+			if !known[i] {
+				v.MissingParts = append(v.MissingParts, i)
+			}
 		}
 	}
 	return v, nil
@@ -250,12 +253,21 @@ func (s *ImportService) AcceptPart(ctx context.Context, userID, id string, partN
 	return s.Get(ctx, userID, id)
 }
 
+func importPartsAccepted(state string) bool {
+	switch state {
+	case "assembled", "processing", "completed":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *ImportService) Complete(ctx context.Context, userID, id string) (ImportView, error) {
 	rec, err := s.Get(ctx, userID, id)
 	if err != nil {
 		return ImportView{}, err
 	}
-	if slices.Contains([]string{"assembled", "processing", "completed"}, rec.State) {
+	if importPartsAccepted(rec.State) {
 		return rec, nil
 	}
 	if rec.State != "declared" && rec.State != "uploading" {

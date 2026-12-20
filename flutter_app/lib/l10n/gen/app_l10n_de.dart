@@ -3278,6 +3278,9 @@ class AppL10nDe extends AppL10n {
   String get installPreparing => 'NeoRecall wird vorbereitet …';
 
   @override
+  String get installCancelling => 'Abbruch wird abgeschlossen …';
+
+  @override
   String get installModelsNote =>
       'Bei der ersten Installation werden rund 165 MB an lokalen Modellen geladen; das kann einige Minuten dauern.';
 

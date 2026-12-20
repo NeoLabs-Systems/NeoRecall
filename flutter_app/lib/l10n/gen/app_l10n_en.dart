@@ -3247,6 +3247,9 @@ class AppL10nEn extends AppL10n {
   String get installPreparing => 'Preparing NeoRecall…';
 
   @override
+  String get installCancelling => 'Finishing cancellation…';
+
+  @override
   String get installModelsNote =>
       'The first install downloads about 165 MB of local models, so this can take a few minutes.';
 

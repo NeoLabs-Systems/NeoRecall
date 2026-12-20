@@ -5173,6 +5173,12 @@ abstract class AppL10n {
   /// **'Preparing NeoRecall…'**
   String get installPreparing;
 
+  /// No description provided for @installCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing cancellation…'**
+  String get installCancelling;
+
   /// No description provided for @installModelsNote.
   ///
   /// In en, this message translates to:

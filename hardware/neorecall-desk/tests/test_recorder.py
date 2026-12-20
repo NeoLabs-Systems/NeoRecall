@@ -288,3 +288,37 @@ def test_closing_from_two_threads_closes_once_and_crashes_neither(ledger, state_
     assert recorder.session_id is None
     # The second caller must have been kept out entirely, not merely survived.
     assert len(calls) == 1
+
+
+def test_live_outage_uses_real_block_time_and_marks_a_gap_on_stop(ledger, state_dir, monkeypatch):
+    recorder, near = build(ledger, state_dir)
+    near.die()
+
+    # Supply a virtual monotonic clock. Let two whole silent blocks elapse,
+    # then interrupt the third wait as though the user pressed Stop.
+    from neorecall_desk import recorder as recorder_module
+
+    clock = [10.0]
+    waits = []
+    session_ids = []
+    monkeypatch.setattr(recorder_module, "monotonic", lambda: clock[0], raising=False)
+
+    def wait(seconds):
+        assert 0 < seconds <= BLOCK_MS / 1000 + 1e-8
+        waits.append(seconds)
+        session_ids.append(recorder.session_id)
+        if len(waits) == 3:
+            recorder.request_stop()
+            return True
+        clock[0] += seconds
+        return False
+
+    monkeypatch.setattr(recorder._stop, "wait", wait)
+    recorder.run()
+
+    assert len(waits) == 3
+    assert recorder.elapsed_ms == 2 * BLOCK_MS
+    assert len(set(session_ids)) == 1
+    (gap,) = ledger.undeclared_gaps(session_ids[0])
+    assert (gap.start_offset_ms, gap.end_offset_ms) == (0, 2 * BLOCK_MS)
+    assert gap.reason == L.GAP_CAPTURE_ERROR

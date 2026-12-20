@@ -502,7 +502,12 @@ func (rt *Routes) handleAudit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (rt *Routes) handleGetDefaults(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, rt.Svc.Usage.GetInstallDefaults(r.Context()))
+	defs, err := rt.Svc.Usage.GetInstallDefaults(r.Context())
+	if err != nil {
+		httperr.WriteError(w, r, rt.Log, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, defs)
 }
 
 func (rt *Routes) handlePutDefaults(w http.ResponseWriter, r *http.Request) {
@@ -685,7 +690,12 @@ func (rt *Routes) handleUpdateStart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (rt *Routes) handleGetDefaultsLegacy(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"limits": rt.Svc.Usage.GetInstallDefaults(r.Context())})
+	defs, err := rt.Svc.Usage.GetInstallDefaults(r.Context())
+	if err != nil {
+		httperr.WriteError(w, r, rt.Log, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"limits": defs})
 }
 func (rt *Routes) handlePutDefaultsLegacy(w http.ResponseWriter, r *http.Request) {
 	var body map[string]*int

@@ -1,87 +1,47 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Page not found · NeoRecall</title>
-  <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0e1511" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
-  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,420;0,9..144,560;0,9..144,640;1,9..144,420&amp;family=IBM+Plex+Mono:wght@450;500;600&amp;family=Inter:wght@440;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css">
-  <style>
-    body { min-height: 100vh; display: flex; flex-direction: column; }
-    .nav { position: relative; }
-    .brand-mark img { width: 100%; height: 100%; display: block; }
-    .lost { flex: 1; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: center; padding-block: clamp(32px, 8vh, 96px); }
-    .lost h1 { font-size: clamp(40px, 6vw, 72px); margin: 18px 0 20px; }
-    .lost .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
-    .recall { border: 1px solid var(--line-2); border-radius: 22px; background: var(--surface); backdrop-filter: blur(16px) saturate(140%); box-shadow: var(--shadow-md); overflow: hidden; }
-    .recall .search { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-2); }
-    .recall .search svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--ink-3); }
-    .recall .search span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .recall .search b { color: var(--ink); font-weight: 600; font-family: var(--mono); font-size: 14px; }
-    .recall .search i { font-style: normal; width: 2px; height: 18px; background: var(--gold); animation: caret 1s steps(2) infinite; flex: 0 0 auto; }
-    .recall ul { list-style: none; margin: 0; padding: 8px 0; }
-    .recall li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 20px; color: var(--ink-2); opacity: 0; animation: rise .5s var(--ease) forwards; }
-    .recall li:nth-child(2) { animation-delay: .35s; }
-    .recall li:nth-child(3) { animation-delay: .7s; }
-    .recall li:nth-child(4) { animation-delay: 1.05s; }
-    .recall li span:last-child { font-family: var(--mono); font-size: 13px; color: var(--ink-3); white-space: nowrap; }
-    .recall .note { padding: 16px 20px; border-top: 1px solid var(--line); font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--ink-2); opacity: 0; animation: rise .5s var(--ease) 1.5s forwards; }
-    @keyframes rise { to { opacity: 1; } }
-    @keyframes caret { 50% { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .recall li, .recall .note { animation: none; opacity: 1; } .recall .search i { animation: none; } }
-    @media (max-width: 860px) { .lost { grid-template-columns: 1fr; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found – NeoRecall</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b100d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+<link rel="preload" href="/fonts/geist-variable-latin.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/css/site.css">
+<link rel="stylesheet" href="/css/lost.css">
 </head>
 <body>
-  <header class="nav">
-    <div class="nav-inner">
-      <a class="brand" href="/" aria-label="NeoRecall home">
-        <span class="brand-mark" aria-hidden="true"><img src="/assets/logo.svg" alt=""></span>
-        NeoRecall
-      </a>
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="/app">Open app</a>
-      </div>
-    </div>
-  </header>
+<div class="grid-bg" aria-hidden="true"></div>
 
-  <main class="wrap lost">
-    <div>
-      <span class="eyebrow">Error 404 · Not remembered</span>
-      <h1>We remember everything. <em>Except this page.</em></h1>
-      <p class="lede">NeoRecall looked through every recording, transcript and moment. This address never came up. Either it moved, or you dreamt it, and we don't record dreams. Yet.</p>
-      <div class="actions">
-        <a class="btn btn-primary btn-lg" href="/">
-          Back to the start
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
-        <a class="btn btn-secondary btn-lg" href="/app">Open NeoRecall</a>
-      </div>
-    </div>
+<nav class="top" id="nav" aria-label="Primary">
+  <div class="wrap nav-in">
+    <a class="brand" href="/" aria-label="NeoRecall home"><img src="/assets/logo.svg" alt="">NeoRecall</a>
+    <div class="links" id="links"><a href="/#talk">How it works</a><a href="/#ask">Ask</a><a href="/#gone">Privacy</a><a href="/#setup">Setup</a><a href="/downloads.html">Downloads</a><a href="/status" data-server>Status</a><a class="only-m" href="https://github.com/NeoLabs-Systems/NeoRecall">GitHub</a></div>
+    <div class="nav-r"><a class="hide-m" href="https://github.com/NeoLabs-Systems/NeoRecall" style="padding:9px 12px">GitHub</a><a class="btn btn-p" href="/app/" data-server>Sign in</a><button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="links"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16"></path><path d="M4 16h16"></path></svg></button></div>
+  </div>
+</nav>
 
-    <section class="recall" aria-label="Memory search for this page">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <span>Searching for <b data-path>/this-page</b></span><i aria-hidden="true"></i>
-      </div>
-      <ul>
-        <li><span>Recordings</span><span>0 found</span></li>
-        <li><span>Transcripts</span><span>0 found</span></li>
-        <li><span>People who mentioned it</span><span>nobody</span></li>
-        <li><span>Times you were here before</span><span>never</span></li>
-      </ul>
-      <p class="note">"I'm sure it was right here a minute ago." Everyone, at some point.</p>
-    </section>
-  </main>
+<main class="page lost">
+  <div class="wrap">
+    <h1 class="rise">Nobody ever<br><span class="dim">mentioned this page.</span></h1>
+    <p class="sub rise" style="--i:1">There is nothing at this address. Maybe the link is old, or there is a typo in it.</p>
+    <div class="actions rise" style="--i:2"><a class="btn btn-p" href="/">Back to the start</a><a class="btn btn-s" href="/app/" data-server>Open NeoRecall</a></div>
+  </div>
+  <canvas id="voice" data-say="path" aria-hidden="true"></canvas>
+</main>
 
-  <script>
-    document.querySelector('[data-path]').textContent = location.pathname;
-  </script>
+<footer><div class="wrap fgrid">
+  <div style="max-width:320px;display:flex;flex-direction:column;gap:10px"><span style="color:var(--ink);font-weight:500">NeoRecall</span><span style="line-height:1.6">A memory for what you say and hear, on your own machine. Open source under AGPL-3.0. Still in beta, so expect changes.</span><span>© 2026 NeoLabs</span></div>
+  <div class="fcols">
+    <nav aria-label="Product"><span>Product</span><a href="/#talk">How it works</a><a href="/#ask">Ask</a><a href="/downloads.html">Downloads</a><a href="/status" data-server>Status</a></nav>
+    <nav aria-label="Resources"><span>Resources</span><a href="https://neolabs-systems.github.io/NeoRecall/docs/">Documentation</a><a href="https://github.com/NeoLabs-Systems/NeoRecall">GitHub</a></nav>
+    <nav aria-label="Trust"><span>Trust</span><a href="https://github.com/NeoLabs-Systems/NeoRecall/blob/main/SECURITY.md">Security</a><a href="https://github.com/NeoLabs-Systems/NeoRecall/blob/main/LICENSE">AGPL-3.0 license</a><a href="https://discord.gg/f59rg2RwUT">Community</a></nav>
+  </div>
+</div></footer>
+
+<script src="/js/site.js"></script>
+<script src="/js/voice.js"></script>
 </body>
 </html>
