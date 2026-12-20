@@ -190,6 +190,21 @@ class _MemoriesScreenState extends State<MemoriesScreen>
     return items;
   }
 
+  void _setQuery(String value) {
+    if (value == _query) return;
+    if (selecting && value.trim().toLowerCase() != _query.trim().toLowerCase()) {
+      exitSelect();
+    }
+    setState(() => _query = value);
+  }
+
+  void _setFilter(MemoryFilter filter) {
+    if (filter == _filter) return;
+    // A new slice can hide selected IDs or switch Archive to Restore.
+    if (selecting) exitSelect();
+    setState(() => _filter = filter);
+  }
+
   Future<void> _bulk(String action) {
     final strings = AppL10n.of(context);
     return runBulkAction(
@@ -375,6 +390,19 @@ class _MemoriesScreenState extends State<MemoriesScreen>
         .length;
     final strings = AppL10n.of(context);
 
+    final selectionAction = _tab != MemoriesTab.moments
+        ? null
+        : selecting
+        ? TextButton(
+            onPressed: exitSelect,
+            child: Text(strings.actionDone),
+          )
+        : TextButton.icon(
+            onPressed: memories.isEmpty ? null : () => enterSelect(),
+            icon: const Icon(Icons.checklist_rounded, size: 18),
+            label: Text(strings.actionSelect),
+          );
+
     return RefreshIndicator(
       onRefresh: controller.refreshAll,
       child: ListView(
@@ -382,34 +410,13 @@ class _MemoriesScreenState extends State<MemoriesScreen>
             ? const EdgeInsets.only(bottom: 40)
             : const EdgeInsets.fromLTRB(24, 24, 24, 48),
         children: <Widget>[
-          if (widget.embedded)
-            Align(
-              alignment: Alignment.centerRight,
-              child: selecting
-                  ? TextButton(
-                      onPressed: exitSelect,
-                      child: Text(strings.actionDone),
-                    )
-                  : TextButton.icon(
-                      onPressed: memories.isEmpty ? null : () => enterSelect(),
-                      icon: const Icon(Icons.checklist_rounded, size: 18),
-                      label: Text(strings.actionSelect),
-                    ),
-            )
-          else
+          if (widget.embedded && selectionAction != null)
+            Align(alignment: Alignment.centerRight, child: selectionAction)
+          else if (!widget.embedded)
             ScreenHeader(
               title: strings.navMemories,
               description: strings.memoriesDescription,
-              trailing: selecting
-                  ? TextButton(
-                      onPressed: exitSelect,
-                      child: Text(strings.actionDone),
-                    )
-                  : TextButton.icon(
-                      onPressed: memories.isEmpty ? null : () => enterSelect(),
-                      icon: const Icon(Icons.checklist_rounded, size: 18),
-                      label: Text(strings.actionSelect),
-                    ),
+              trailing: selectionAction,
             ),
           ProcessingActivityBanner(
             status: controller.processingStatus,
@@ -419,10 +426,7 @@ class _MemoriesScreenState extends State<MemoriesScreen>
             DailySummaryCard(summary: controller.dailySummaries.first),
             const SizedBox(height: 16),
           ],
-          SearchField(
-            controller: _searchController,
-            onChanged: (value) => setState(() => _query = value),
-          ),
+          SearchField(controller: _searchController, onChanged: _setQuery),
           const SizedBox(height: 14),
           if (!widget.embedded) ...<Widget>[
             MemoriesTabBar(
@@ -442,7 +446,7 @@ class _MemoriesScreenState extends State<MemoriesScreen>
             FilterRow(
               filter: _filter,
               openTasks: openTasks,
-              onChanged: (filter) => setState(() => _filter = filter),
+              onChanged: _setFilter,
             ),
             const SizedBox(height: 16),
             if (selecting) ...<Widget>[
@@ -491,9 +495,8 @@ class _MemoriesScreenState extends State<MemoriesScreen>
             MiniFilterHint(
               openTasks: openTasks,
               filter: _filter,
-              onShowOpenTasks: () =>
-                  setState(() => _filter = MemoryFilter.openTasks),
-              onShowAll: () => setState(() => _filter = MemoryFilter.all),
+              onShowOpenTasks: () => _setFilter(MemoryFilter.openTasks),
+              onShowAll: () => _setFilter(MemoryFilter.all),
             ),
             const SizedBox(height: 12),
             if (minis.isEmpty)

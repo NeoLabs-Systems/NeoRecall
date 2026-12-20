@@ -9,16 +9,15 @@ So this one boots the actual backend — migrations, routes, hash verification a
 all — and drives the appliance's own recorder, ledger and upload pump against it.
 It is slow by the standards of this suite and worth every second.
 
-Skipped when Node or the server tree is unavailable, so a checkout of the
-appliance alone still tests cleanly.
+Set NEORECALL_DESK_TEST_SERVER to the built Go CLI to run this suite (required
+in the integration CI job). Standalone appliance-only checkouts may omit it.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
-import signal
+import socket
 import subprocess
 import time
 import urllib.error
@@ -33,13 +32,12 @@ from neorecall_desk.config import ConfigStore
 from neorecall_desk.ingest.client import IngestClient
 from neorecall_desk.ingest.pump import UploadPump
 
-HARNESS = Path(__file__).parent / "support" / "neorecall_server.js"
-SERVER_TREE = Path(__file__).resolve().parents[3] / "server" / "app.js"
+SERVER_BINARY = os.environ.get("NEORECALL_DESK_TEST_SERVER")
 BOOT_TIMEOUT_S = 90
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("node") is None or not SERVER_TREE.exists(),
-    reason="needs Node and the NeoRecall server tree",
+    SERVER_BINARY is None,
+    reason="set NEORECALL_DESK_TEST_SERVER to a built NeoRecall Go CLI",
 )
 
 
@@ -58,30 +56,51 @@ def post(url: str, body: dict, token: str | None = None) -> dict:
 
 
 @pytest.fixture(scope="module")
-def server() -> str:
-    process = subprocess.Popen(
-        ["node", str(HARNESS)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        env={**os.environ, "NODE_ENV": "test"},
-    )
-    port = None
-    deadline = time.monotonic() + BOOT_TIMEOUT_S
-    while time.monotonic() < deadline and process.poll() is None:
-        line = process.stdout.readline()
-        if line.startswith("LISTENING "):
-            port = int(line.split()[1])
-            break
-    if port is None:
-        process.kill()
-        pytest.skip("the NeoRecall server did not start")
-    yield f"http://127.0.0.1:{port}"
-    process.send_signal(signal.SIGTERM)
-    try:
-        process.wait(timeout=20)
-    except subprocess.TimeoutExpired:
-        process.kill()
+def server(tmp_path_factory: pytest.TempPathFactory):
+    """Run the actual Go executable against a fresh database and no providers."""
+    assert SERVER_BINARY
+    binary = Path(SERVER_BINARY).resolve(strict=True)
+    home = tmp_path_factory.mktemp("recall-server")
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    # Do not import a developer's real credentials or home directory. The HTTP
+    # role intentionally does not run a transcription worker.
+    env = {
+        "HOME": str(home),
+        "PATH": os.defpath,
+        "NEORECALL_HOME": str(home),
+        "NEORECALL_HOST": "127.0.0.1",
+        "NEORECALL_PORT": str(port),
+        "NEORECALL_ROLE": "http",
+        "ANALYTICS_ENABLED": "false",
+    }
+    log = home / "server.log"
+    with log.open("wb") as stream:
+        process = subprocess.Popen(
+            [str(binary), "serve"], cwd=home, stdout=stream, stderr=subprocess.STDOUT, env=env
+        )
+        try:
+            deadline = time.monotonic() + BOOT_TIMEOUT_S
+            while process.poll() is None and time.monotonic() < deadline:
+                try:
+                    with urllib.request.urlopen(f"{url}/health", timeout=1) as response:
+                        if json.loads(response.read()).get("process") == "http":
+                            break
+                except (OSError, ValueError):
+                    pass
+                time.sleep(0.1)
+            else:
+                pytest.fail("Go server did not start: " + log.read_text(errors="replace")[-2000:])
+            yield url
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=10)
 
 
 @pytest.fixture()
@@ -90,7 +109,7 @@ def account(server: str) -> tuple[str, str]:
     name = f"desk-{int(time.time() * 1000)}"
     session = post(
         f"{server}/api/v1/auth/register",
-        {"username": name, "password": "a long and unique password"},
+        {"username": name, "password": "Apricot-Willow-83-Prairie"},
     )
     token = session["session"]["token"]
     key = post(
@@ -182,13 +201,10 @@ def test_audio_is_kept_until_the_server_proves_it_is_safe_to_delete(appliance):
     pump.run_once()
 
     stored = store.chunk(row.id)
-    if stored is not None and stored.state == L.STATE_UPLOADED:
-        # No transcription provider is configured here, so the receipt never
-        # turns terminal — and the local audio must therefore still be on disk.
-        # This is the invariant from .github/GUIDELINES.md, checked against the real server's
-        # real receipt rather than a fixture.
-        assert row.path.exists()
-        assert not L.proves_safe_audio_release(stored.receipt)
+    # This HTTP-only server cannot produce a terminal transcription receipt.
+    assert stored is not None and stored.state == L.STATE_UPLOADED
+    assert row.path.exists()
+    assert not L.proves_safe_audio_release(stored.receipt)
 
 
 def test_the_session_is_closed_with_a_truthful_final_sequence(appliance):

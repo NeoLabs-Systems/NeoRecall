@@ -5,6 +5,7 @@
 /// Reading it with `DateTime(...)` then `.toUtc()` shifted every offline
 /// import by the phone offset — two hours in CEST.
 class WearableCaptureTime {
+  static final RegExp _dateOnly = RegExp(r'^[+-]?\d{4,6}-?\d{2}-?\d{2}$');
   static final RegExp _stamp = RegExp(
     r'(\d{4})(\d{2})(\d{2})_?(\d{2})(\d{2})(\d{2})',
   );
@@ -37,20 +38,16 @@ class WearableCaptureTime {
   /// ISO-8601 from a device. A trailing `Z`/offset is honored; a naive string
   /// is the device's UTC clock, not the phone's local zone.
   static DateTime? parseDeviceInstant(String? source) {
-    if (source == null || source.isEmpty) return null;
-    final parsed = DateTime.tryParse(source);
-    if (parsed == null) return null;
-    if (parsed.isUtc) return parsed;
-    return DateTime.utc(
-      parsed.year,
-      parsed.month,
-      parsed.day,
-      parsed.hour,
-      parsed.minute,
-      parsed.second,
-      parsed.millisecond,
-      parsed.microsecond,
-    );
+    final text = source?.trim();
+    if (text == null || text.isEmpty) return null;
+    // Interpret naive digits as UTC before any local DST normalization. In
+    // particular, a valid device instant can fall in the phone's skipped hour.
+    final utc = _dateOnly.hasMatch(text)
+        ? DateTime.tryParse('${text}T00:00:00Z')
+        : DateTime.tryParse('${text}Z');
+    if (utc != null) return utc;
+    final explicit = DateTime.tryParse(text);
+    return explicit != null && explicit.isUtc ? explicit : null;
   }
 
   static DateTime? fromUnixSeconds(int? seconds) {

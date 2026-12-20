@@ -4,12 +4,14 @@ import 'local_backend_installer_models.dart';
 /// for them to install.
 const bool supportsLocalBackendInstall = false;
 
-class LocalBackendInstaller {
+class LocalBackendInstaller implements LocalBackendInstallDriver {
   LocalBackendInstaller({Object? client});
 
+  @override
   Stream<LocalBackendInstallEvent> get events =>
       const Stream<LocalBackendInstallEvent>.empty();
 
+  @override
   Future<LocalBackendInstallResult> install({
     required LocalBackendChannel channel,
   }) {
@@ -20,7 +22,9 @@ class LocalBackendInstaller {
     );
   }
 
+  @override
   void cancel() {}
 
+  @override
   void dispose() {}
 }

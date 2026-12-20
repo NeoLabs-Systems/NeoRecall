@@ -33,19 +33,25 @@ func AddMillis(t time.Time, ms int64) time.Time {
 }
 
 func IsIANATimezone(tz string) bool {
-	tz = strings.TrimSpace(tz)
-	if tz == "" || strings.EqualFold(tz, "local") {
-		return false
-	}
-	_, err := time.LoadLocation(tz)
+	_, err := loadIANATimezone(tz)
 	return err == nil
+}
+
+func loadIANATimezone(tz string) (*time.Location, error) {
+	name := strings.TrimSpace(tz)
+	if name != "" && !strings.EqualFold(name, "local") {
+		if loc, err := time.LoadLocation(name); err == nil {
+			return loc, nil
+		}
+	}
+	return nil, fmt.Errorf("invalid IANA timezone: %s", tz)
 }
 
 // LocalDateTimeToUTC resolves YYYY-MM-DDTHH:mm:ss in timezone to ISO-8601 UTC.
 func LocalDateTimeToUTC(localDateTime, timezone string) (string, error) {
-	loc, err := time.LoadLocation(strings.TrimSpace(timezone))
-	if err != nil || loc == nil || strings.EqualFold(timezone, "local") {
-		return "", fmt.Errorf("invalid IANA timezone: %s", timezone)
+	loc, err := loadIANATimezone(timezone)
+	if err != nil {
+		return "", err
 	}
 	if len(localDateTime) != 19 {
 		return "", errors.New("local date-time must use YYYY-MM-DDTHH:mm:ss without an offset")
@@ -63,9 +69,9 @@ func LocalDateTimeToUTC(localDateTime, timezone string) (string, error) {
 
 // LocalDateTimeNow returns YYYY-MM-DDTHH:mm:ss in timezone for t.
 func LocalDateTimeNow(timezone string, t time.Time) (string, error) {
-	loc, err := time.LoadLocation(strings.TrimSpace(timezone))
-	if err != nil || loc == nil || strings.EqualFold(timezone, "local") {
-		return "", fmt.Errorf("invalid IANA timezone: %s", timezone)
+	loc, err := loadIANATimezone(timezone)
+	if err != nil {
+		return "", err
 	}
 	return t.In(loc).Format("2006-01-02T15:04:05"), nil
 }

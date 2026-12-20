@@ -35,6 +35,7 @@ class _PendingAudioReviewSheet extends StatefulWidget {
 class _PendingAudioReviewSheetState extends State<_PendingAudioReviewSheet> {
   List<PendingAudioRecording>? _recordings;
   String? _loadError;
+  bool _loadingRecordings = false;
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _stateSubscription;
   StreamSubscription<Duration>? _positionSubscription;
@@ -65,6 +66,11 @@ class _PendingAudioReviewSheetState extends State<_PendingAudioReviewSheet> {
   }
 
   Future<void> _load() async {
+    if (_loadingRecordings) return;
+    setState(() {
+      _loadingRecordings = true;
+      _loadError = null;
+    });
     try {
       final recordings = await widget.controller.loadPendingAudioRecordings();
       if (!mounted) return;
@@ -72,6 +78,8 @@ class _PendingAudioReviewSheetState extends State<_PendingAudioReviewSheet> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _loadError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingRecordings = false);
     }
   }
 
@@ -340,6 +348,7 @@ class _PendingAudioReviewSheetState extends State<_PendingAudioReviewSheet> {
   Widget _body(NeoRecallPalette palette) {
     final recordings = _recordings;
     if (recordings == null) {
+      if (!_loadingRecordings) return const SizedBox.shrink();
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(36),
