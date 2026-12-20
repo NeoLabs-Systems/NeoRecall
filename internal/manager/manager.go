@@ -225,8 +225,8 @@ func (m *Manager) serviceManager(cfg config.Config) (*service.Manager, error) {
 
 func (m *Manager) commands() []cli.Command {
 	return []cli.Command{
-		{Name: "install", Usage: "install [--quick|--full|--no-models]", Summary: "Set NeoRecall up and start it with this computer", Run: m.cmdInstall},
-		{Name: "setup", Usage: "setup [--quick|--full|--no-models]", Summary: "Configure NeoRecall, download models, and start it", Run: m.cmdSetup},
+		{Name: "install", Usage: "install [--channel stable|beta] [--no-models]", Summary: "Set NeoRecall up and start it with this computer", Run: m.cmdInstall},
+		{Name: "setup", Usage: "setup [--channel stable|beta] [--no-models]", Summary: "Prepare NeoRecall without starting the server", Run: m.cmdSetup},
 		{Name: "start", Usage: "start [--foreground]", Summary: "Start NeoRecall", Run: m.cmdStart},
 		{Name: "stop", Usage: "stop", Summary: "Stop NeoRecall", Run: m.cmdStop},
 		{Name: "restart", Usage: "restart", Summary: "Restart NeoRecall", Run: m.cmdRestart},

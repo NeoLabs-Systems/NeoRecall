@@ -12,6 +12,11 @@ on:
         required: false
         default: ''
         type: string
+    secrets:
+      ANDROID_RELEASE_KEYSTORE_BASE64:
+        required: false
+      ANDROID_RELEASE_KEYSTORE_PASSWORD:
+        required: false
 
 permissions:
   contents: write
@@ -264,6 +269,7 @@ jobs:
           fi
 
       - name: Build Android & Wear OS APKs
+        id: android
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
@@ -281,7 +287,21 @@ jobs:
           (cd android && ./gradlew :wear:assembleRelease)
           cp build/wear/outputs/apk/release/wear-release.apk \
             "../dist/NeoRecall-WearOS-${VERSION}.apk"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -la ../dist
+
+      - name: Sign APKs for release
+        if: inputs.release_tag != ''
+        uses: ./.github/actions/sign-android-release
+        with:
+          apks: |
+            dist/NeoRecall-Android-${{ steps.android.outputs.version }}.apk
+            dist/NeoRecall-WearOS-${{ steps.android.outputs.version }}.apk
+          keystore_base64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          keystore_password: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          certificate_sha256: 3c089f9d3b88bdcce6462652f4fce35057a45ee5f39eac88ec937e08eec6421b
+          legacy_keystore: flutter_app/android/app/debug.keystore
+          legacy_password: android
 
       - name: Upload Android artifacts
         uses: actions/upload-artifact@v4

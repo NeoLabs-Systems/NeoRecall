@@ -94,5 +94,7 @@ func CoverageRatio(ctx context.Context, db *dbx.DB, userID, deviceID, sourceID, 
 }
 
 func IsCovered(ctx context.Context, db *dbx.DB, userID, deviceID, sourceID, deviceStartedAt string, durationMs int, requiredRatio float64) bool {
-	return CoverageRatio(ctx, db, userID, deviceID, sourceID, deviceStartedAt, durationMs, requiredRatio) >= requiredRatio
+	// Zero explicitly disables this optimization; zero measured overlap alone
+	// must never be evidence that the chunk was already transcribed.
+	return requiredRatio > 0 && CoverageRatio(ctx, db, userID, deviceID, sourceID, deviceStartedAt, durationMs, requiredRatio) >= requiredRatio
 }

@@ -87,3 +87,18 @@ Landed alongside this workspace, in the main NeoRecall server:
 
 Covered by `test/api/appliance.test.js` (7 cases) and
 `flutter_app/test/devices_panel_test.dart` (2 cases).
+
+
+### Testing Desk with the Go backend
+
+From the repository root, after installing the Desk development dependencies:
+
+```sh
+testdir="$(mktemp -d)"
+go build -o "$testdir/neorecall" ./cmd/neorecall
+NEORECALL_DESK_TEST_SERVER="$testdir/neorecall" python -m pytest -q hardware/neorecall-desk/tests/test_ingest_integration.py
+```
+
+The fixture starts the binary on loopback with an isolated home and no worker
+or external services. It fails instead of skipping if the supplied binary fails
+to launch. Without a binary, the standalone Python suite skips these tests.

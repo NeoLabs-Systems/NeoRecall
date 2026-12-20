@@ -18,6 +18,7 @@ idf_component_register(
         "board/nr_mic.c"
         "services/nr_weather.c"
         "services/nr_geo.c"
+        "services/nr_timezone.c"
         "ui/nr_ui.c"
         "ui/ui_settings.c"
         "ui/fonts/nr_font_14.c"
