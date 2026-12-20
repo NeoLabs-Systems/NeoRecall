@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -66,6 +67,77 @@ Map<String, dynamic> _settings({
 };
 
 void main() {
+  testWidgets('a delayed model list cannot replace the chosen provider', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final settings = _settings();
+    final catalogs = settings['catalogs'] as Map<String, dynamic>;
+    final transcription =
+        catalogs['transcription'] as List<Map<String, dynamic>>;
+    transcription.first['label'] = 'Second transcription service';
+    final first = Completer<http.Response>();
+    final second = Completer<http.Response>();
+    final providers = <String>[];
+    http.Response jsonResponse(Map<String, dynamic> body) => http.Response(
+      jsonEncode(body),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+    final client = AdminProviderClient(
+      NeoRecallApiClient(
+        baseUrl: 'http://server.test',
+        token: 'test-session',
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            return jsonResponse({'settings': settings});
+          }
+          expect(request.url.path, endsWith('/models'));
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final provider = body['provider'] as String;
+          providers.add(provider);
+          return provider == 'openai-compatible'
+              ? first.future
+              : second.future;
+        }),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        supportedLocales: AppL10n.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(child: ProviderSetupPanel(client: client)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find models').first);
+    await tester.pump();
+    expect(providers, ['openai-compatible']);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Second transcription service').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Find models').first);
+    await tester.pump();
+    expect(providers, ['openai-compatible', 'openai']);
+
+    second.complete(jsonResponse({'models': ['current-model']}));
+    await tester.pump();
+    first.complete(jsonResponse({'models': ['stale-model']}));
+    await tester.pumpAndSettle();
+    expect(find.text('current-model'), findsWidgets);
+    expect(find.text('stale-model'), findsNothing);
+  });
+
   testWidgets('saving providers sends what the operator typed', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1;

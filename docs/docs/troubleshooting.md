@@ -11,7 +11,12 @@ Inspect **Admin › Providers** in the app and `neorecall logs`. Both transcript
 
 The response separates them: `models` covers the configured transcription provider and `languageModel` the provider that writes memories, previews, and Ask answers. Both gate readiness. Readiness checks configuration locally; model discovery is the explicit network check.
 
-`neorecall setup` only verifies the pinned semantic-search embedding model. It never downloads or starts speech or language models.
+`neorecall setup` prepares the installation without starting the server. By
+default it downloads and verifies the pinned models for voice activity
+detection, speaker segmentation, speaker embeddings and semantic search.
+Use `--no-models` to skip this step. It does not install a local
+speech-to-text or language model. Start the prepared server with
+`neorecall serve` (foreground) or `neorecall start` (background).
 
 ## Memory generation is slow or falls behind
 

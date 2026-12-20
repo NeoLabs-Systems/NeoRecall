@@ -56,9 +56,14 @@ func GetPending(ctx context.Context, q Queryer, userID string, withSegments bool
 		}
 		defer rows.Close()
 		for rows.Next() {
-			if r, err := scanSegment(rows, true); err == nil {
-				p.Segments = append(p.Segments, r)
+			r, err := scanSegment(rows, true)
+			if err != nil {
+				return nil, err
 			}
+			p.Segments = append(p.Segments, r)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
 		}
 		if p.Segments == nil {
 			p.Segments = []SegmentRow{}

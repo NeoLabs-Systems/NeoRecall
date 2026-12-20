@@ -90,63 +90,8 @@ type LimitExceededError struct {
 func (e *LimitExceededError) Error() string { return e.HTTP.Message }
 func (e *LimitExceededError) Unwrap() error { return e.HTTP }
 
-func finiteLimit(v int) *int {
-	if v > 0 {
-		cp := v
-		return &cp
-	}
-	return nil
-}
-
-func resolveLimit(custom sql.NullInt64, inherited *int) *int {
-	if !custom.Valid {
-		return inherited
-	}
-	if custom.Int64 > 0 {
-		v := int(custom.Int64)
-		return &v
-	}
-	return nil
-}
-
-func (s *Service) readInstallOverrides(ctx context.Context) map[string]int {
-	out := map[string]int{}
-	rows, err := s.DB.R.QueryContext(ctx, `SELECT key, value_json FROM app_settings`)
-	if err != nil {
-		return out
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k, raw string
-		if rows.Scan(&k, &raw) != nil {
-			continue
-		}
-		switch k {
-		case "aiTokens4h", "aiTokensWeekly", "transcriptionSeconds4h", "transcriptionSecondsWeekly":
-			var v int
-			if json.Unmarshal([]byte(raw), &v) == nil && v >= 0 {
-				out[k] = v
-			}
-		}
-	}
-	return out
-}
-
-func (s *Service) GetInstallDefaults(ctx context.Context) InstallDefaults {
-	c := s.cfg()
-	ov := s.readInstallOverrides(ctx)
-	pick := func(k string, def int) int {
-		if v, ok := ov[k]; ok {
-			return v
-		}
-		return def
-	}
-	return InstallDefaults{
-		AITokens4h:                 pick("aiTokens4h", c.AITokens4h),
-		AITokensWeekly:             pick("aiTokensWeekly", c.AITokensWeekly),
-		TranscriptionSeconds4h:     pick("transcriptionSeconds4h", c.TranscriptionSeconds4h),
-		TranscriptionSecondsWeekly: pick("transcriptionSecondsWeekly", c.TranscriptionSecondsWeekly),
-	}
+func (s *Service) GetInstallDefaults(ctx context.Context) (InstallDefaults, error) {
+	return s.installDefaults(ctx, s.DB.R)
 }
 
 func (s *Service) SetInstallDefaults(ctx context.Context, patch map[string]*int) (InstallDefaults, error) {
@@ -175,68 +120,7 @@ func (s *Service) SetInstallDefaults(ctx context.Context, patch map[string]*int)
 	if err := tx.Commit(); err != nil {
 		return InstallDefaults{}, err
 	}
-	return s.GetInstallDefaults(ctx), nil
-}
-
-type usageRow struct {
-	Amount    int
-	CreatedAt string
-}
-
-func (s *Service) usageRows(ctx context.Context, userID, meter string, d time.Duration) ([]usageRow, error) {
-	cutoff := timeutil.FormatISO(time.Now().Add(-d))
-	q := `SELECT CAST((duration_ms + 999) / 1000 AS INTEGER), created_at FROM transcription_usage WHERE user_id=? AND created_at>? ORDER BY created_at ASC`
-	if meter == "ai" {
-		q = `SELECT COALESCE(prompt_tokens, 0) + COALESCE(completion_tokens, 0), completed_at FROM ai_requests WHERE user_id=? AND state='succeeded' AND completed_at>? ORDER BY completed_at ASC`
-	}
-	rows, err := s.DB.R.QueryContext(ctx, q, userID, cutoff)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []usageRow
-	for rows.Next() {
-		var r usageRow
-		if rows.Scan(&r.Amount, &r.CreatedAt) == nil {
-			out = append(out, r)
-		}
-	}
-	return out, rows.Err()
-}
-
-func (s *Service) reservedAmount(ctx context.Context, userID, meter string) int {
-	now := timeutil.NowISO()
-	_, _ = s.DB.W.ExecContext(ctx, `DELETE FROM usage_reservations WHERE expires_at <= ?`, now)
-	var tot int
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT COALESCE(SUM(amount), 0) FROM usage_reservations WHERE user_id=? AND meter=? AND expires_at>?`,
-		userID, meter, now).Scan(&tot)
-	return tot
-}
-
-func nextDecreaseAt(rows []usageRow, d time.Duration, used int, limit *int) *string {
-	if limit == nil {
-		return nil
-	}
-	reqExpiry := 1
-	if used >= *limit {
-		reqExpiry = used - *limit + 1
-	}
-	toExpire := 0
-	for _, r := range rows {
-		if r.Amount <= 0 {
-			continue
-		}
-		toExpire += r.Amount
-		if toExpire < reqExpiry {
-			continue
-		}
-		if t, err := timeutil.ParseISO(r.CreatedAt); err == nil {
-			res := timeutil.FormatISO(t.Add(d))
-			return &res
-		}
-		return nil
-	}
-	return nil
+	return s.GetInstallDefaults(ctx)
 }
 
 func retryAtForMeter(m MeterSnapshot) string {
@@ -254,76 +138,8 @@ func retryAtForMeter(m MeterSnapshot) string {
 	return cands[0]
 }
 
-func (s *Service) meterSnapshot(ctx context.Context, userID, meter string, includeReservations bool) (MeterSnapshot, error) {
-	defs := s.GetInstallDefaults(ctx)
-	var ai4h, aiW, tr4h, trW sql.NullInt64
-	_ = s.DB.R.QueryRowContext(ctx, `SELECT ai_limit_4h, ai_limit_weekly, transcription_limit_4h, transcription_limit_weekly
-		FROM users WHERE id=?`, userID).Scan(&ai4h, &aiW, &tr4h, &trW)
-
-	var c4h, cW sql.NullInt64
-	var d4h, dW *int
-	if meter == "ai" {
-		c4h, cW = ai4h, aiW
-		d4h, dW = finiteLimit(defs.AITokens4h), finiteLimit(defs.AITokensWeekly)
-	} else {
-		c4h, cW = tr4h, trW
-		d4h, dW = finiteLimit(defs.TranscriptionSeconds4h), finiteLimit(defs.TranscriptionSecondsWeekly)
-	}
-	lim4 := resolveLimit(c4h, d4h)
-	limW := resolveLimit(cW, dW)
-
-	reserved := 0
-	if includeReservations {
-		reserved = s.reservedAmount(ctx, userID, meter)
-	}
-
-	rows4, err := s.usageRows(ctx, userID, meter, windowFourHour)
-	if err != nil {
-		return MeterSnapshot{}, err
-	}
-	rowsW, err := s.usageRows(ctx, userID, meter, windowWeekly)
-	if err != nil {
-		return MeterSnapshot{}, err
-	}
-	sum := func(rr []usageRow) int {
-		tot := reserved
-		for _, r := range rr {
-			tot += r.Amount
-		}
-		return tot
-	}
-	u4, uW := sum(rows4), sum(rowsW)
-	rem := func(u int, lim *int) *int {
-		if lim == nil {
-			return nil
-		}
-		v := max(0, *lim-u)
-		return &v
-	}
-	r4 := lim4 != nil && u4 >= *lim4
-	rW := limW != nil && uW >= *limW
-	return MeterSnapshot{
-		Limits: LimitsSnapshot{
-			FourHour: lim4, Weekly: limW,
-			FourHourIsCustom: c4h.Valid, WeeklyIsCustom: cW.Valid,
-		},
-		Usage:          UsageCounts{FourHour: u4, Weekly: uW},
-		Remaining:      WindowMap{FourHour: rem(u4, lim4), Weekly: rem(uW, limW)},
-		Reached:        ReachedSnapshot{FourHour: r4, Weekly: rW, Any: r4 || rW},
-		NextDecreaseAt: NextDecreaseSnapshot{FourHour: nextDecreaseAt(rows4, windowFourHour, u4, lim4), Weekly: nextDecreaseAt(rowsW, windowWeekly, uW, limW)},
-	}, nil
-}
-
 func (s *Service) GetUsageSnapshot(ctx context.Context, userID string, includeReservations bool) (Snapshot, error) {
-	aiSnap, err := s.meterSnapshot(ctx, userID, "ai", includeReservations)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	trSnap, err := s.meterSnapshot(ctx, userID, "transcription", includeReservations)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	return Snapshot{AI: aiSnap, Transcription: trSnap}, nil
+	return s.snapshot(ctx, s.DB.R, userID, includeReservations)
 }
 
 func newLimitExceeded(meter, windowKey string, snap Snapshot) *LimitExceededError {
@@ -359,7 +175,16 @@ func (s *Service) Enforce(ctx context.Context, userID, meter string, reserveOver
 	if meter != "ai" && meter != "transcription" {
 		return Snapshot{}, nil, fmt.Errorf("usage: unknown meter %q", meter)
 	}
-	snap, err := s.GetUsageSnapshot(ctx, userID, true)
+	tx, err := s.DB.W.BeginTx(ctx, nil)
+	if err != nil {
+		return Snapshot{}, nil, err
+	}
+	defer tx.Rollback()
+	// Start with a write so SQLite serializes admissions before their snapshots.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM usage_reservations WHERE expires_at<=?`, timeutil.NowISO()); err != nil {
+		return Snapshot{}, nil, err
+	}
+	snap, err := s.snapshot(ctx, tx, userID, true)
 	if err != nil {
 		return Snapshot{}, nil, err
 	}
@@ -374,6 +199,9 @@ func (s *Service) Enforce(ctx context.Context, userID, meter string, reserveOver
 		return Snapshot{}, nil, newLimitExceeded(meter, "weekly", snap)
 	}
 	if ms.Limits.FourHour == nil && ms.Limits.Weekly == nil {
+		if err := tx.Commit(); err != nil {
+			return Snapshot{}, nil, err
+		}
 		return snap, func() {}, nil
 	}
 	reserve := reserveOverride
@@ -395,10 +223,10 @@ func (s *Service) Enforce(ctx context.Context, userID, meter string, reserveOver
 			reserve = min(maxRes, max(1, minLim/10))
 		}
 	}
-	if ms.Limits.FourHour != nil && ms.Usage.FourHour+reserve > *ms.Limits.FourHour {
+	if ms.Remaining.FourHour != nil && reserve > *ms.Remaining.FourHour {
 		return Snapshot{}, nil, newLimitExceeded(meter, "fourHour", snap)
 	}
-	if ms.Limits.Weekly != nil && ms.Usage.Weekly+reserve > *ms.Limits.Weekly {
+	if ms.Remaining.Weekly != nil && reserve > *ms.Remaining.Weekly {
 		return Snapshot{}, nil, newLimitExceeded(meter, "weekly", snap)
 	}
 	ttlMs := s.cfg().UsageReservationTTLMs
@@ -407,8 +235,11 @@ func (s *Service) Enforce(ctx context.Context, userID, meter string, reserveOver
 	}
 	resID := uuid.NewString()
 	exp := timeutil.FormatISO(timeutil.AddMillis(time.Now(), ttlMs))
-	if _, err := s.DB.W.ExecContext(ctx, `INSERT INTO usage_reservations (id, user_id, meter, amount, expires_at)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO usage_reservations (id, user_id, meter, amount, expires_at)
 		VALUES (?, ?, ?, ?, ?)`, resID, userID, meter, reserve, exp); err != nil {
+		return Snapshot{}, nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return Snapshot{}, nil, err
 	}
 	return snap, func() {
@@ -478,11 +309,15 @@ func (s *Service) GetUserLimits(ctx context.Context, userID string) (UserLimitsV
 	if err != nil {
 		return UserLimitsView{}, err
 	}
+	defs, err := s.GetInstallDefaults(ctx)
+	if err != nil {
+		return UserLimitsView{}, err
+	}
 	return UserLimitsView{
 		UserID: id, Username: username,
 		AILimit4h: toPtr(a4), AILimitWeekly: toPtr(aw),
 		TranscriptionLimit4h: toPtr(t4), TranscriptionLimitWeekly: toPtr(tw),
-		Defaults: s.GetInstallDefaults(ctx),
+		Defaults: defs,
 		Usage:    snap,
 	}, nil
 }

@@ -192,6 +192,41 @@ def test_audio_is_kept_while_the_receipt_is_still_pending(ledger, rig):
     assert client.released == []
 
 
+def test_only_actionable_receipts_keep_the_pump_in_its_fast_loop(ledger, rig, monkeypatch):
+    pump, client, clock = rig
+    _, row = make_chunk(ledger)
+    client.upload_result = pending_receipt()
+    first = pump.run_once()
+    assert first.progressed
+
+    clock["now"] += timedelta(seconds=3)
+    client.status_result = [pending_receipt()]
+    writes = []
+    original = ledger.set_state
+
+    def track_write(*args, **kwargs):
+        writes.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(ledger, "set_state", track_write)
+    unchanged = pump.run_once()
+    assert not unchanged.progressed
+    assert unchanged.last_success_at == first.last_success_at
+    assert writes == []
+
+    # The backend's remaining-time estimate can change on every request.
+    client.status_result = [dict(pending_receipt(), estimatedRemainingMs=500)]
+    estimate = pump.run_once()
+    assert not estimate.progressed
+    assert estimate.pending_chunks == 1
+    assert ledger.chunk(row.id).receipt["estimatedRemainingMs"] == 500
+    assert row.path.exists()
+
+    client.status_result = [terminal_receipt()]
+    assert pump.run_once().progressed
+    assert client.released == [SERVER_CHUNK_ID]
+
+
 def test_a_later_poll_finishes_what_the_upload_left_open(ledger, rig):
     pump, client, _ = rig
     client.upload_result = pending_receipt()
