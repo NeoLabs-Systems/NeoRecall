@@ -76,3 +76,15 @@ class LocalBackendInstallerException implements Exception {
   @override
   String toString() => message;
 }
+
+/// The installer lifecycle consumed by the first-run UI.
+abstract interface class LocalBackendInstallDriver {
+  Stream<LocalBackendInstallEvent> get events;
+
+  Future<LocalBackendInstallResult> install({
+    required LocalBackendChannel channel,
+  });
+
+  void cancel();
+  void dispose();
+}

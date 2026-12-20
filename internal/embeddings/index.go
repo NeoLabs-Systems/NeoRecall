@@ -253,18 +253,13 @@ type VectorMatch struct {
 }
 
 // SearchVector scores all compatible embeddings, including migrated rows without bands.
-func (s *Service) SearchVector(ctx context.Context, userID string, kinds []string, queryVec []float32, limit int) ([]VectorMatch, error) {
+func (s *Service) SearchVector(ctx context.Context, userID string, documents DocumentFilter, queryVec []float32, limit int) ([]VectorMatch, error) {
 	if len(queryVec) == 0 || limit <= 0 {
 		return nil, nil
 	}
 	args := []any{userID, len(queryVec)}
-	filter := ""
-	if len(kinds) > 0 {
-		filter = " AND d.kind IN (" + placeholders(len(kinds)) + ")"
-		for _, k := range kinds {
-			args = append(args, k)
-		}
-	}
+	filter, extra := documents.Clause()
+	args = append(args, extra...)
 	rows, err := s.DB.R.QueryContext(ctx, `SELECT e.document_id,e.embedding FROM search_embeddings e JOIN search_documents d ON d.id=e.document_id WHERE e.user_id=? AND e.dimensions=?`+filter, args...)
 	if err != nil {
 		return nil, err

@@ -93,7 +93,12 @@ abstract class CaptureSourceBase implements CaptureSource {
   @override
   Future<void> dispose() async {
     await stop();
-    await _pcm.close();
+    // Permission can be refused before the pipeline ever subscribes. A
+    // single-subscription stream with no listener still closes to new events,
+    // but its close future waits for a listener to handle the done event.
+    final hasPcmListener = _pcm.hasListener;
+    final closingPcm = _pcm.close();
+    if (hasPcmListener) await closingPcm;
     await _levels.close();
     await _warnings.close();
   }

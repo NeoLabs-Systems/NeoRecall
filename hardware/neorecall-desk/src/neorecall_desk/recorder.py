@@ -18,6 +18,7 @@ import logging
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
+from time import monotonic
 
 import numpy as np
 
@@ -124,6 +125,7 @@ class Recorder:
         with self._close_lock:
             if self._session is None:
                 return
+            self._declare_outage_gap()
             tail = self._chunker.finish()
             if tail is not None:
                 self._store(tail)
@@ -145,19 +147,26 @@ class Recorder:
         self.open()
         try:
             while not self._stop.is_set():
-                if not self.tick():
+                if not self.tick(deadline=monotonic() + self._block_ms / 1000):
                     break
         finally:
             self.close()
 
     # --------------------------------------------------------------------- tick
 
-    def tick(self) -> bool:
-        """Move one block. Returns False when the recording cannot continue."""
+    def tick(self, *, deadline: float | None = None) -> bool:
+        """Move a block; a live loop supplies its monotonic end time.
+
+        A healthy microphone paces the loop by blocking. If a failed device
+        returns immediately, wait only the part of this block not already spent
+        reading or restarting. A manually stepped tick supplies its own clock.
+        """
         near = self._near.read(self._block_bytes) if self._near.alive else None
 
         if near is None:
             if not self._handle_mic_outage():
+                return False
+            if deadline is not None and self._stop.wait(max(0.0, deadline - monotonic())):
                 return False
             near = b"\x00" * self._block_bytes
         else:

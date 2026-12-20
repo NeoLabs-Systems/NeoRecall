@@ -7,6 +7,9 @@ title: Privacy and consent
 
 NeoRecall is designed for explicit, authorized recording. It does not determine whether a recording is lawful. Private speech can receive strong legal protection—for example, Germany's §201 StGB restricts unauthorized recording of privately spoken words. Obtain informed consent and follow workplace, venue, and local rules.
 
+For a separate list of the usage statistics NeoRecall reports and how to turn
+them off, see [Usage statistics](./analytics.md).
+
 ## What the server stores
 
 - original-language transcript segments and timestamps;

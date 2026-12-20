@@ -124,7 +124,7 @@ func TestTokenizerLSHBandsAndSearchVector(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	matches, err := svc.SearchVector(ctx, uid, []string{"memory"}, unitVec(7), 5)
+	matches, err := svc.SearchVector(ctx, uid, embeddings.DocumentFilter{Kinds: []string{"memory"}}, unitVec(7), 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestTokenizerLSHBandsAndSearchVector(t *testing.T) {
 	if _, err := db.W.ExecContext(ctx, `DELETE FROM search_embedding_bands WHERE document_id=?`, d1.ID); err != nil {
 		t.Fatal(err)
 	}
-	legacy, err := svc.SearchVector(ctx, uid, nil, unitVec(7), 1)
+	legacy, err := svc.SearchVector(ctx, uid, embeddings.DocumentFilter{}, unitVec(7), 1)
 	if err != nil || len(legacy) != 1 || legacy[0].DocumentID != d1.ID {
 		t.Fatalf("legacy embedding not ranked: %+v %v", legacy, err)
 	}
@@ -148,7 +148,7 @@ func TestTokenizerLSHBandsAndSearchVector(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = tx2.Commit()
-	matchesAfter, err := svc.SearchVector(ctx, uid, nil, unitVec(7), 5)
+	matchesAfter, err := svc.SearchVector(ctx, uid, embeddings.DocumentFilter{}, unitVec(7), 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestTokenizerLSHBandsAndSearchVector(t *testing.T) {
 	if err = db.R.QueryRowContext(ctx, `SELECT id FROM search_documents WHERE user_id=? AND source_id='legacy-1001'`, uid).Scan(&lastID); err != nil {
 		t.Fatal(err)
 	}
-	large, err := svc.SearchVector(ctx, uid, nil, unitVec(99), 1)
+	large, err := svc.SearchVector(ctx, uid, embeddings.DocumentFilter{}, unitVec(99), 1)
 	if err != nil || len(large) != 1 || large[0].DocumentID != lastID {
 		t.Fatalf("large legacy archive: %+v %v", large, err)
 	}

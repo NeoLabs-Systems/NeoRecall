@@ -85,6 +85,19 @@ class _ProviderSetupPanelState extends State<ProviderSetupPanel> {
   }
 
   Future<void> _discover(_WorkloadFormState form) async {
+    final provider = form.provider;
+    if (provider == null || form.discovering) return;
+    final baseUrl = form.baseUrl.text.trim();
+    final apiKey = form.apiKey.text.trim();
+    final request = ++form.discoveryRequest;
+
+    bool isCurrent() =>
+        mounted &&
+        form.discoveryRequest == request &&
+        form.provider == provider &&
+        form.baseUrl.text.trim() == baseUrl &&
+        form.apiKey.text.trim() == apiKey;
+
     setState(() {
       form.discovering = true;
       form.discoveryError = null;
@@ -92,14 +105,13 @@ class _ProviderSetupPanelState extends State<ProviderSetupPanel> {
     try {
       final models = await widget.client.discoverModels(
         workload: form.workload,
-        provider: form.provider!,
-        baseUrl: form.baseUrl.text.trim(),
-        apiKey: form.apiKey.text.trim(),
+        provider: provider,
+        baseUrl: baseUrl,
+        apiKey: apiKey,
       );
-      if (!mounted) return;
+      if (!isCurrent()) return;
       setState(() {
         form.models = models;
-        form.discovering = false;
         if (models.isNotEmpty && !models.contains(form.model.text.trim())) {
           form.model.text = models.first;
         }
@@ -107,10 +119,12 @@ class _ProviderSetupPanelState extends State<ProviderSetupPanel> {
     } on ApiException catch (error) {
       if (!mounted) return;
       _noteAccess(error);
-      setState(() {
-        form.discoveryError = error.message;
-        form.discovering = false;
-      });
+      if (!isCurrent()) return;
+      setState(() => form.discoveryError = error.message);
+    } finally {
+      if (mounted && form.discoveryRequest == request) {
+        setState(() => form.discovering = false);
+      }
     }
   }
 
@@ -686,7 +700,14 @@ class _WorkloadFormState {
   String _loadedExtraBody = '';
   bool skipThinking = false;
   bool discovering = false;
+  int discoveryRequest = 0;
   String? discoveryError;
+
+  void _invalidateDiscovery() {
+    discoveryRequest++;
+    discovering = false;
+    discoveryError = null;
+  }
 
   bool get isTranscription => workload == 'transcription';
 
@@ -712,6 +733,7 @@ class _WorkloadFormState {
     ProviderWorkloadSettings settings,
     List<ProviderCatalogEntry> entries,
   ) {
+    _invalidateDiscovery();
     catalog = entries;
     provider = entries.any((entry) => entry.id == settings.provider)
         ? settings.provider
@@ -728,6 +750,7 @@ class _WorkloadFormState {
   }
 
   void adoptSaved(ProviderWorkloadSettings settings) {
+    _invalidateDiscovery();
     apiKeyAlreadyStored = settings.apiKeyConfigured;
     apiKeySource = settings.apiKeySource;
     environmentApiKeyConfigured = settings.environmentApiKeyConfigured;
@@ -816,9 +839,9 @@ class _WorkloadFormState {
   }
 
   void selectProvider(String value) {
+    _invalidateDiscovery();
     provider = value;
     models = const <String>[];
-    discoveryError = null;
     final entry = selectedEntry;
     model.text = entry?.defaultModel ?? '';
     baseUrl.text = entry?.defaultBaseUrl ?? '';
