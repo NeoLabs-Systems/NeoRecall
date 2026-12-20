@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../models/memory.dart';
 import 'background_live_status.dart';
 import 'home_widget_snapshot.dart';
+import 'widget_calendar.dart';
 import '../../l10n/gen/app_l10n.dart';
 
 /// Turns app state into the snapshot the Android home-screen widgets render.
@@ -144,8 +145,8 @@ class HomeWidgetPublisher {
       offset >= 0;
       offset -= 1
     ) {
-      final day = _floor(now).subtract(Duration(days: offset));
-      final next = day.add(const Duration(days: 1));
+      final day = widgetDayStart(now, -offset);
+      final next = widgetDayStart(day, 1);
       days.add(
         HomeWidgetDay(
           label: _weekdayInitial(day),
@@ -169,8 +170,8 @@ class HomeWidgetPublisher {
     // rather than as a bare number.
     final dueDays = <HomeWidgetDay>[];
     for (var offset = 0; offset < HomeWidgetToday.trailingDays; offset += 1) {
-      final day = _floor(now).add(Duration(days: offset));
-      final next = day.add(const Duration(days: 1));
+      final day = widgetDayStart(now, offset);
+      final next = widgetDayStart(day, 1);
       dueDays.add(
         HomeWidgetDay(
           label: _weekdayInitial(day),
@@ -224,14 +225,8 @@ class HomeWidgetPublisher {
 
   bool _isDueToday(MiniMemory mini, DateTime now) {
     final due = mini.dueAt;
-    if (due == null) return false;
-    final start = _floor(now);
-    return !due.isBefore(start) &&
-        due.isBefore(start.add(const Duration(days: 1)));
+    return due != null && widgetIsDueToday(due, now);
   }
-
-  DateTime _floor(DateTime value) =>
-      DateTime(value.year, value.month, value.day);
 
   /// Resolved app-side so the widget never has to know the user's locale.
   String _weekdayInitial(DateTime day) =>
