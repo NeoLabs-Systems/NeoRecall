@@ -18,7 +18,7 @@ import (
 )
 
 // Version is the NeoRecall build version (mutable var so -ldflags -X overrides it cleanly).
-var Version = "0.1.5-beta.42"
+var Version = "0.1.5-beta.43"
 
 const (
 	LLMPromptReserveTokens = 512
