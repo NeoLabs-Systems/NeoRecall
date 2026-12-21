@@ -88,7 +88,11 @@ void main() {
       TextField,
       'Words and phrases to recognize',
     );
-    await tester.scrollUntilVisible(field, 500);
+    await tester.scrollUntilVisible(
+      field,
+      500,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(field, findsOneWidget);
     expect(find.text('Grace Hopper'), findsOneWidget);
     expect(tester.takeException(), isNull);
