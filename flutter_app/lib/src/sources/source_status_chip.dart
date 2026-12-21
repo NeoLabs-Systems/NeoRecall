@@ -12,11 +12,7 @@ class SourceStatusChip extends StatelessWidget {
     this.color,
   }) : _tone = null;
 
-  const SourceStatusChip._({
-    required this.label,
-    required _SourceStatusTone tone,
-  }) : color = null,
-       _tone = tone;
+  const SourceStatusChip._(this.label, this._tone) : color = null;
 
   final String label;
   final Color? color;
@@ -25,25 +21,19 @@ class SourceStatusChip extends StatelessWidget {
   // The label is resolved by the caller rather than stored: these factories are
   // the only place the four status words appear, and they need the translations
   // the caller's context carries.
-  factory SourceStatusChip.connected(AppL10n l10n) => SourceStatusChip._(
-    label: l10n.sourceStatusConnected,
-    tone: _SourceStatusTone.connected,
-  );
+  factory SourceStatusChip.connected(AppL10n l10n) =>
+      SourceStatusChip._(l10n.sourceStatusConnected, _SourceStatusTone.connected);
 
-  factory SourceStatusChip.error(AppL10n l10n) => SourceStatusChip._(
-    label: l10n.sourceStatusError,
-    tone: _SourceStatusTone.error,
-  );
+  factory SourceStatusChip.error(AppL10n l10n) =>
+      SourceStatusChip._(l10n.sourceStatusError, _SourceStatusTone.error);
 
   factory SourceStatusChip.unavailable(AppL10n l10n) => SourceStatusChip._(
-    label: l10n.sourceStatusNotConfigured,
-    tone: _SourceStatusTone.unavailable,
+    l10n.sourceStatusNotConfigured,
+    _SourceStatusTone.unavailable,
   );
 
-  factory SourceStatusChip.disabled(AppL10n l10n) => SourceStatusChip._(
-    label: l10n.sourceStatusPaused,
-    tone: _SourceStatusTone.disabled,
-  );
+  factory SourceStatusChip.disabled(AppL10n l10n) =>
+      SourceStatusChip._(l10n.sourceStatusPaused, _SourceStatusTone.disabled);
 
   @override
   Widget build(BuildContext context) {
