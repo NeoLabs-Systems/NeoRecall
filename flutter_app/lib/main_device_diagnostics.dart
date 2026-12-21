@@ -205,7 +205,7 @@ class DeviceDiagnosticsLogView extends StatelessWidget {
                           color: event['level'] == 'error'
                               ? palette.danger
                               : event['level'] == 'warning'
-                              ? const Color(0xFFC98A00)
+                              ? palette.warning
                               : palette.textSecondary,
                         ),
                       ),

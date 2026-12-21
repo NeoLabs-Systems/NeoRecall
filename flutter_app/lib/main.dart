@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show NeoAppUpdateBanner, NeoBootSplash, NeoHomeBanner;
@@ -21,6 +22,7 @@ import 'src/devices/audio_codec_decoder.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   unawaited(initializeWearableAudioCodecs());
   if (!kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.macOS ||

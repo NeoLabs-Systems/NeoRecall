@@ -126,9 +126,9 @@ class _SecuritySectionState extends State<SecuritySection> {
               ] else ...<Widget>[
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.warning_amber_rounded,
-                      color: Colors.amber,
+                      color: palette.warning,
                       size: 20,
                     ),
                     const SizedBox(width: 8),
@@ -554,41 +554,45 @@ class _SecuritySectionState extends State<SecuritySection> {
   void _showRecoveryCodesDialog(List<String> codes) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppL10n.of(context).securityRecoveryCodesTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(AppL10n.of(context).securityRecoveryCodesBody),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: codes
-                  .map(
-                    (c) => Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.withAlpha(25),
+      builder: (context) {
+        final palette = neoRecallPaletteOf(context);
+        return AlertDialog(
+          title: Text(AppL10n.of(context).securityRecoveryCodesTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(AppL10n.of(context).securityRecoveryCodesBody),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: codes
+                    .map(
+                      (c) => Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: palette.bgTertiary,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          c,
+                          style: const TextStyle(fontFamily: 'monospace'),
+                        ),
                       ),
-                      child: Text(
-                        c,
-                        style: const TextStyle(fontFamily: 'monospace'),
-                      ),
-                    ),
-                  )
-                  .toList(),
+                    )
+                    .toList(),
+              ),
+            ],
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppL10n.of(context).actionDone),
             ),
           ],
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppL10n.of(context).actionDone),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

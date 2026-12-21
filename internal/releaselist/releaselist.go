@@ -62,6 +62,7 @@ type API struct {
 	mu       sync.Mutex
 	releases []Release
 	next     time.Time // when to ask GitHub again
+	loading  chan struct{}
 }
 
 // New creates a release list API.
@@ -95,23 +96,54 @@ func (a *API) handleList(w http.ResponseWriter, r *http.Request) {
 
 // list returns the newest releases, nil while none could be loaded. This server
 // asks GitHub, so a visitor's address never reaches it. An old list outlives a
-// failed load.
+// failed load and is served while a refresh runs so requests do not stall.
 func (a *API) list(ctx context.Context) []Release {
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	if a.cfg.Now().Before(a.next) {
-		return a.releases
+		releases := a.releases
+		a.mu.Unlock()
+		return releases
 	}
+	if a.loading != nil {
+		releases, done := a.releases, a.loading
+		a.mu.Unlock()
+		if releases != nil {
+			return releases
+		}
+		select {
+		case <-done:
+			a.mu.Lock()
+			releases = a.releases
+			a.mu.Unlock()
+			return releases
+		case <-ctx.Done():
+			return nil
+		}
+	}
+	done := make(chan struct{})
+	a.loading = done
+	a.mu.Unlock()
+
+	return a.refresh(ctx, done)
+}
+
+func (a *API) refresh(ctx context.Context, done chan struct{}) []Release {
 	// The answer is for every visitor, so the one who asked may leave.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loadTimeout)
+	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loadTimeout)
 	defer cancel()
-	releases, err := a.load(ctx)
+	releases, err := a.load(fetchCtx)
+
+	a.mu.Lock()
 	if err != nil {
 		a.cfg.Log.Warn("The release list could not be loaded", "error", err)
 		a.next = a.cfg.Now().Add(retryAfter)
-		return a.releases
+		releases = a.releases
+	} else {
+		a.releases, a.next = releases, a.cfg.Now().Add(keepFor)
 	}
-	a.releases, a.next = releases, a.cfg.Now().Add(keepFor)
+	a.loading = nil
+	close(done)
+	a.mu.Unlock()
 	return releases
 }
 

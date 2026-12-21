@@ -2,7 +2,13 @@
    Uses anime.js v4 (MIT) for tweens and text splitting. */
 (function () {
   'use strict';
-  const A = window.anime, E = A.eases;
+  const A = window.anime;
+  if (!A) {
+    document.documentElement.classList.add('rm');
+    document.querySelectorAll('[data-odo]').forEach((el) => { el.textContent = el.dataset.odo; });
+    return;
+  }
+  const E = A.eases;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -473,8 +479,10 @@
 
   /* =============== MAIN LOOP =============== */
   const drawers = [[heroEl, drawHero], [$('#talk'), drawTalk], [$('#ask'), drawAsk], [$('#gone'), drawDust]];
-  let lastT = performance.now();
+  let lastT = performance.now(), rafId = 0;
   function frame(now) {
+    rafId = 0;
+    if (document.hidden) return;
     const dt = clamp((now - lastT) / 1000, 0, .04); lastT = now; // the first frame can carry a time from before this script ran
     renderHero();
     if (!onScreen(heroEl)) clock += dt;
@@ -486,8 +494,18 @@
     });
     drawers.forEach(([el, draw]) => { if (onScreen(el)) draw(dt); });
     renderMarquee(dt); renderTrack();
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
+  function scheduleFrame() {
+    if (!reduced && !document.hidden && !rafId) {
+      lastT = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    else scheduleFrame();
+  });
 
   /* =============== BOOT =============== */
   const boards = [hero, talk, day, dust];
@@ -505,7 +523,7 @@
       return;
     }
     intro(); vignettes(); odometers(); headingReveals(); magnets();
-    requestAnimationFrame(frame);
+    scheduleFrame();
   }
   let redraw = () => {};
   addEventListener('resize', () => { boards.forEach((b) => b.fit()); layoutHero(); scenes.forEach((s) => { s.last = -1; }); redraw(); });

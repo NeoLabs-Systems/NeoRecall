@@ -33,6 +33,7 @@ jobs:
   go:
     name: Go vet, lint, test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -80,6 +81,7 @@ jobs:
   flutter-test:
     name: Flutter tests and web build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -135,6 +137,7 @@ jobs:
     # compile gates run on pull requests.
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -168,6 +171,7 @@ jobs:
     # compiles and packages both Android and Wear OS APKs.
     if: ${{ github.event_name != 'push' && format('{0}', inputs.compile_gates) != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -198,6 +202,7 @@ jobs:
     name: Docs build
     if: github.event_name != 'push' || github.ref != 'refs/heads/beta'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5

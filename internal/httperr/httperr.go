@@ -16,14 +16,6 @@ import (
 	"github.com/NeoLabs-Systems/neolabs-go/httpx"
 	"github.com/NeoLabs-Systems/neolabs-go/publicerr"
 	"github.com/NeoLabs-Systems/neolabs-go/ratelimit"
-	"github.com/google/uuid"
-)
-
-type ctxKey string
-
-const (
-	requestIDKey ctxKey = "neorecall.request_id"
-	errCodeKey   ctxKey = "neorecall.err_code"
 )
 
 // Error is an HTTP failure serialized as {error: {code, message, details?, requestId}}.
@@ -46,25 +38,15 @@ func New(status int, code, message string, details ...any) *Error {
 }
 
 func RequestID(r *http.Request) string {
-	if v, _ := r.Context().Value(requestIDKey).(string); v != "" {
+	if v := httpx.RequestIDFrom(r.Context()); v != "" {
 		return v
 	}
-	return r.Header.Get("X-Request-Id")
+	return ""
 }
 
 // WithRequestID ensures every request has an X-Request-Id header and context value.
 func WithRequestID() func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			id := strings.TrimSpace(r.Header.Get("X-Request-Id"))
-			if id == "" || len(id) > 128 {
-				id = uuid.NewString()
-			}
-			w.Header().Set("X-Request-Id", id)
-			ctx := context.WithValue(r.Context(), requestIDKey, id)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
+	return httpx.RequestID()
 }
 
 // WriteError writes NeoRecall's {error:{code,message,details?,requestId}} JSON payload.

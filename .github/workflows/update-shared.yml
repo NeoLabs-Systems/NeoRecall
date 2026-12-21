@@ -20,6 +20,7 @@ jobs:
   update:
     name: Update neolabs-go and neolabs-flutter
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -38,9 +39,29 @@ jobs:
         env:
           GOWORK: 'off'
         run: |
+          set -euo pipefail
           go get github.com/NeoLabs-Systems/neolabs-go@main
           go mod tidy
-          (cd flutter_app && flutter pub upgrade neolabs_flutter)
+          latest_flutter_sha="$(git ls-remote https://github.com/NeoLabs-Systems/neolabs-flutter.git refs/heads/main | awk '{print $1}')"
+          if [[ -z "$latest_flutter_sha" ]]; then
+            echo "::error::Could not resolve neolabs-flutter main SHA"
+            exit 1
+          fi
+          python3 -c '
+          import re, sys
+          sha = sys.argv[1]
+          path = "flutter_app/pubspec.yaml"
+          text = open(path, encoding="utf-8").read()
+          updated, n = re.subn(
+              r"(neolabs_flutter:\s*\n\s*git:\s*\n\s*url:\s*https://github\.com/NeoLabs-Systems/neolabs-flutter\.git\s*\n\s*ref:\s*)[0-9a-f]{40}",
+              r"\g<1>" + sha,
+              text,
+              count=1,
+          )
+          assert n == 1, "neolabs_flutter git ref pin not found in flutter_app/pubspec.yaml"
+          open(path, "w", encoding="utf-8").write(updated)
+          ' "$latest_flutter_sha"
+          (cd flutter_app && flutter pub get)
 
       - name: Check the build
         env:
@@ -54,7 +75,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git add go.mod go.sum flutter_app/pubspec.lock
+          git add go.mod go.sum flutter_app/pubspec.yaml flutter_app/pubspec.lock
           if git diff --cached --quiet; then
             echo "Shared modules are current."
             exit 0
