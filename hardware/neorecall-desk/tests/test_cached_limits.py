@@ -75,7 +75,10 @@ def test_meta_limits_share_validation_rules():
         chunk_overlap_ms=0,
         max_upload_bytes=8192,
     )
-    assert normalize_limits(
-        {"chunkTargetMs": 10000, "chunkOverlapMs": 10000},
-        camel_case=True,
-    ) == ServerLimits()
+    assert (
+        normalize_limits(
+            {"chunkTargetMs": 10000, "chunkOverlapMs": 10000},
+            camel_case=True,
+        )
+        == ServerLimits()
+    )
