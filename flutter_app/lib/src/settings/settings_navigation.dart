@@ -1,7 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show
+        NeoSettingsCard,
+        NeoSettingsListTile,
+        NeoSettingsNav,
+        NeoSettingsNavItem,
+        NeoSettingsNavSection;
 
 import '../../main_controller.dart';
-import '../../main_shared.dart';
 import '../../main_spacing.dart';
 import '../../main_theme.dart';
 import '../auth/qr_scanner_page.dart';
@@ -99,6 +105,12 @@ class _SettingsEntry {
 }
 
 final List<_SettingsEntry> _settingsEntries = <_SettingsEntry>[
+  _SettingsEntry(SettingsSection.general, (l) => l.settingsAppearanceTitle, [
+    'appearance',
+    'theme',
+    'dark',
+    'light',
+  ]),
   _SettingsEntry(SettingsSection.general, (l) => l.settingsTimezoneLabel, [
     'timezone',
     'clock',
@@ -111,6 +123,7 @@ final List<_SettingsEntry> _settingsEntries = <_SettingsEntry>[
     '2fa',
     'authenticator',
     'passkey',
+    'security key',
     'password',
     'sign out',
     'logout',
@@ -219,85 +232,42 @@ class SettingsNavigation extends StatelessWidget {
     final palette = neoRecallPaletteOf(context);
     final query = searchController.text.trim();
     final sections = visibleSettingsSections(watchSupported: watchSupported);
-    return ListView(
-      padding: EdgeInsets.only(bottom: compact ? AppSpacing.xl : AppSpacing.md),
-      children: <Widget>[
-        TextField(
-          controller: searchController,
-          onChanged: (_) => onSearchChanged(),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: l10n.settingsSearchHint,
-            prefixIcon: Icon(Icons.search, size: 18, color: palette.textMuted),
-            suffixIcon: query.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: l10n.actionCancel,
-                    icon: Icon(Icons.close, size: 18, color: palette.textMuted),
-                    onPressed: () {
-                      searchController.clear();
-                      onSearchChanged();
-                    },
-                  ),
-          ),
-        ),
-        if (compact && query.isNotEmpty) ...<Widget>[
-          const SizedBox(height: AppSpacing.md),
-          SettingsSearchResults(
-            query: query,
-            watchSupported: watchSupported,
-            onSelected: onSelected,
-          ),
-        ] else
-          for (final group in SettingsGroup.values)
-            ..._group(context, group, <SettingsSection>[
+    return NeoSettingsNav(
+      palette: palette,
+      title: l10n.settingsTitle,
+      compact: compact,
+      selectedId: selected?.name,
+      onSelect: (id) {
+        final match = sections.where((section) => section.name == id).firstOrNull;
+        if (match != null) onSelected(match);
+      },
+      searchController: searchController,
+      searchHint: l10n.settingsSearchHint,
+      onSearchChanged: (_) => onSearchChanged(),
+      compactSearchResults: query.isEmpty
+          ? null
+          : SettingsSearchResults(
+              query: query,
+              watchSupported: watchSupported,
+              onSelected: onSelected,
+            ),
+      sections: <NeoSettingsNavSection>[
+        for (final group in SettingsGroup.values)
+          NeoSettingsNavSection(
+            label: group.label(l10n),
+            items: <NeoSettingsNavItem>[
               for (final section in sections)
-                if (section.group == group) section,
-            ]),
+                if (section.group == group)
+                  NeoSettingsNavItem(
+                    id: section.name,
+                    label: section.label(l10n),
+                    icon: section.icon,
+                    subtitle: section.description(l10n),
+                  ),
+            ],
+          ),
       ],
     );
-  }
-
-  List<Widget> _group(
-    BuildContext context,
-    SettingsGroup group,
-    List<SettingsSection> sections,
-  ) {
-    if (sections.isEmpty) return const <Widget>[];
-    final l10n = AppL10n.of(context);
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(4, AppSpacing.lg, 4, 8),
-      child: Text(
-        group.label(l10n).toUpperCase(),
-        style: sectionEyebrowStyle(neoRecallPaletteOf(context)),
-      ),
-    );
-    if (!compact) {
-      return <Widget>[
-        header,
-        for (final section in sections)
-          _RailItem(
-            section: section,
-            selected: section == selected,
-            onTap: () => onSelected(section),
-          ),
-      ];
-    }
-    return <Widget>[
-      header,
-      _CardList(
-        children: <Widget>[
-          for (final section in sections)
-            _ListTile(
-              icon: section.icon,
-              title: section.label(l10n),
-              subtitle: section.description(l10n),
-              onTap: () => onSelected(section),
-            ),
-        ],
-      ),
-    ];
   }
 }
 
@@ -349,17 +319,20 @@ class SettingsSearchResults extends StatelessWidget {
             style: TextStyle(color: palette.textSecondary, fontSize: 13),
           ),
         ),
-        _CardList(
+        NeoSettingsCard(
+          palette: palette,
           children: <Widget>[
             for (final section in pageHits)
-              _ListTile(
+              NeoSettingsListTile(
+                palette: palette,
                 icon: section.icon,
                 title: section.label(l10n),
                 subtitle: section.group.label(l10n),
                 onTap: () => onSelected(section),
               ),
             for (final entry in entryHits)
-              _ListTile(
+              NeoSettingsListTile(
+                palette: palette,
                 icon: entry.section.icon,
                 title: entry.label(l10n),
                 subtitle:
@@ -370,156 +343,6 @@ class SettingsSearchResults extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _RailItem extends StatelessWidget {
-  const _RailItem({
-    required this.section,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final SettingsSection section;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRecallPaletteOf(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: selected
-            ? palette.accent.withValues(alpha: 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  section.icon,
-                  size: 18,
-                  color: selected ? palette.accent : palette.textMuted,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    section.label(AppL10n.of(context)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected
-                          ? palette.textPrimary
-                          : palette.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Rows on one card, split by hairlines.
-class _CardList extends StatelessWidget {
-  const _CardList({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRecallPaletteOf(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.bgCard,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: palette.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (var i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) Divider(height: 1, thickness: 1, color: palette.border),
-            children[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ListTile extends StatelessWidget {
-  const _ListTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = neoRecallPaletteOf(context);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: palette.bgSecondary,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, size: 17, color: palette.textSecondary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: palette.textMuted,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const RowChevron(),
-          ],
-        ),
-      ),
     );
   }
 }

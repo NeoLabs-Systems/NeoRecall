@@ -5390,4 +5390,28 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get appUpdateInstallFailedPlain => 'The update couldn’t be installed.';
+
+  @override
+  String get settingsAppearanceTitle => 'Appearance';
+
+  @override
+  String get settingsAppearanceDescription =>
+      'Match your device or keep the interface light or dark.';
+
+  @override
+  String get settingsThemeSystem => 'System';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get securityRemoveKeyTitle => 'Remove security key';
+
+  @override
+  String securityRemoveKeyMessage(String label) {
+    return 'Remove "$label"? You will no longer be able to sign in with it.';
+  }
 }

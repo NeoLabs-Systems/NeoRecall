@@ -3141,5 +3141,19 @@
       }
     }
   },
-  "appUpdateInstallFailedPlain": "The update couldn’t be installed."
+  "appUpdateInstallFailedPlain": "The update couldn’t be installed.",
+  "settingsAppearanceTitle": "Appearance",
+  "settingsAppearanceDescription": "Match your device or keep the interface light or dark.",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "securityRemoveKeyTitle": "Remove security key",
+  "securityRemoveKeyMessage": "Remove \"{label}\"? You will no longer be able to sign in with it.",
+  "@securityRemoveKeyMessage": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  }
 }

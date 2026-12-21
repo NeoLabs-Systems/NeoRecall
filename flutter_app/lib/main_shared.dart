@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:neolabs_flutter/neolabs_flutter.dart' show NeoSettingsGroup;
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show NeoSettingsBlock, NeoSettingsGroup;
 
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -652,9 +653,7 @@ class SettingsCard extends StatelessWidget {
     title: eyebrow,
     trailing: trailing,
     gap: AppSpacing.sm,
-    children: <Widget>[
-      Padding(padding: const EdgeInsets.all(AppSpacing.md + 2), child: child),
-    ],
+    children: <Widget>[NeoSettingsBlock(child: child)],
   );
 }
 

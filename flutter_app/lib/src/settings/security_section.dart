@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:neolabs_flutter/neolabs_flutter.dart';
 
 import '../../main_controller.dart';
 import '../../main_shared.dart';
+import '../../main_spacing.dart';
 import '../../main_theme.dart';
 import '../auth/qr_scanner_page.dart';
 import 'account_email_card.dart';
@@ -167,24 +169,18 @@ class _SecuritySectionState extends State<SecuritySection> {
         _accountDataGroup(palette, ctrl),
         // The only sign-out on a phone; on desktop it replaces the icon that
         // sat next to the Settings button in the rail.
-        SettingsCard(
-          eyebrow: strings.shellSignOut,
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  strings.settingsSignOutDescription,
-                  style: TextStyle(color: palette.textSecondary, height: 1.45),
-                ),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed: () async => ctrl.logout(),
-                icon: const Icon(Icons.logout, size: 18),
-                label: Text(strings.shellSignOut),
-              ),
-            ],
-          ),
+        NeoSettingsGroup(
+          palette: palette,
+          title: strings.shellSignOut,
+          gap: AppSpacing.sm,
+          children: <Widget>[
+            NeoSettingsSignOutRow(
+              palette: palette,
+              label: strings.shellSignOut,
+              description: strings.settingsSignOutDescription,
+              onSignOut: () => unawaited(ctrl.logout()),
+            ),
+          ],
         ),
         _dangerZone(ctrl),
       ],
@@ -275,7 +271,7 @@ class _SecuritySectionState extends State<SecuritySection> {
             icon: Icon(Icons.more_horiz_rounded, color: palette.textSecondary),
             onSelected: (action) => action == 'rename'
                 ? _renameSecurityKey(ctrl, key)
-                : ctrl.removeSecurityKey(key['id'] as int),
+                : _confirmRemoveSecurityKey(ctrl, key),
             itemBuilder: (context) => <PopupMenuEntry<String>>[
               PopupMenuItem<String>(
                 value: 'rename',
@@ -476,6 +472,40 @@ class _SecuritySectionState extends State<SecuritySection> {
     );
     if (label == null || label.trim().isEmpty) return;
     await ctrl.renameSecurityKey(key['id'] as int, label.trim());
+    if (ctrl.error != null && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(ctrl.error!)));
+    }
+  }
+
+  Future<void> _confirmRemoveSecurityKey(
+    NeoRecallController ctrl,
+    Map<String, dynamic> key,
+  ) async {
+    final strings = AppL10n.of(context);
+    final palette = neoRecallPaletteOf(context);
+    final label = key['label'] as String? ?? strings.securityKeyFallbackName;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.securityRemoveKeyTitle),
+        content: Text(strings.securityRemoveKeyMessage(label)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.actionCancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: palette.danger),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.actionRemove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ctrl.removeSecurityKey(key['id'] as int);
     if (ctrl.error != null && mounted) {
       ScaffoldMessenger.of(
         context,

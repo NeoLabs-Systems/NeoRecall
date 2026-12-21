@@ -8633,6 +8633,48 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'The update couldn’t be installed.'**
   String get appUpdateInstallFailedPlain;
+
+  /// No description provided for @settingsAppearanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearanceTitle;
+
+  /// No description provided for @settingsAppearanceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Match your device or keep the interface light or dark.'**
+  String get settingsAppearanceDescription;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @securityRemoveKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove security key'**
+  String get securityRemoveKeyTitle;
+
+  /// No description provided for @securityRemoveKeyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove "{label}"? You will no longer be able to sign in with it.'**
+  String securityRemoveKeyMessage(String label);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

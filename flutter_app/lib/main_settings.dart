@@ -2,7 +2,16 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAppUpdatePanel, NeoSettingsLayout;
+    show
+        NeoAppUpdatePanel,
+        NeoSettingsChoice,
+        NeoSettingsGroup,
+        NeoSettingsLayout,
+        NeoSettingsPageHeader,
+        NeoSettingsPageView,
+        NeoSettingsRow,
+        NeoSettingsSaveStatus,
+        neoSettingsPagePadding;
 
 import 'main_controller.dart';
 import 'main_devices.dart';
@@ -351,33 +360,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppL10n.of(context);
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < AppBreakpoints.rail;
-    // The same gutter every other page uses.
-    final gutter = width < AppBreakpoints.mobile
-        ? AppSpacing.lg - 4
-        : AppSpacing.lg;
-    final padding = EdgeInsets.fromLTRB(gutter, compact ? 20 : 28, gutter, 0);
+    final palette = neoRecallPaletteOf(context);
+    final compact = MediaQuery.sizeOf(context).width < 760;
     final watchSupported = widget.controller.isMobileCapturePlatform;
     final query = _search.text.trim();
     final section = _section;
 
     final shown = section ?? SettingsSection.general;
-    final navigation = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        ScreenHeader(title: strings.settingsTitle),
-        Expanded(
-          child: SettingsNavigation(
-            selected: !compact && query.isEmpty ? shown : null,
-            compact: compact,
-            onSelected: _select,
-            searchController: _search,
-            onSearchChanged: () => setState(() {}),
-            watchSupported: watchSupported,
-          ),
+    final navigation = SettingsNavigation(
+      selected: !compact && query.isEmpty ? shown : null,
+      compact: compact,
+      onSelected: _select,
+      searchController: _search,
+      onSearchChanged: () => setState(() {}),
+      watchSupported: watchSupported,
+    );
+
+    final Widget page = NeoSettingsPageView(
+      onBack: compact ? _showList : null,
+      backLabel: strings.settingsTitle,
+      header: NeoSettingsPageHeader(
+        palette: palette,
+        eyebrow: shown.group.label(strings),
+        title: shown.label(strings),
+        description: shown.description(strings),
+        status: NeoSettingsSaveStatus(
+          palette: palette,
+          saving: _saving > 0,
+          icon: Icons.check_rounded,
+          label: _saving > 0
+              ? strings.settingsSaving
+              : strings.settingsSavedAutomatically,
         ),
-      ],
+      ),
+      child: _content(shown),
     );
 
     final Widget detailContent = compact
@@ -386,110 +402,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop) _showList();
             },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _showList,
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
-                    label: Text(strings.settingsTitle),
+            child: page,
+          )
+        : query.isNotEmpty
+        ? ListView(
+            padding: neoSettingsPagePadding(context),
+            children: <Widget>[
+              Align(
+                alignment: Alignment.topLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: SettingsSearchResults(
+                    query: query,
+                    watchSupported: watchSupported,
+                    onSelected: _select,
                   ),
                 ),
-                _pageHeader(shown, compact: true),
-                Expanded(child: _content(shown)),
-              ],
-            ),
-          )
-        : Padding(
-            padding: const EdgeInsets.only(left: AppSpacing.xl),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: query.isNotEmpty
-                    ? ListView(
-                        children: <Widget>[
-                          SettingsSearchResults(
-                            query: query,
-                            watchSupported: watchSupported,
-                            onSelected: _select,
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _pageHeader(shown, compact: false),
-                          Expanded(child: _content(shown)),
-                        ],
-                      ),
               ),
-            ),
-          );
-
-    return Padding(
-      padding: compact && !(section == null || query.isNotEmpty)
-          ? padding.copyWith(top: 8)
-          : padding,
-      child: NeoSettingsLayout(
-        breakpoint: AppBreakpoints.rail,
-        railWidth: 240,
-        railColor: Colors.transparent,
-        borderColor: Colors.transparent,
-        showNavigationOnCompact: section == null || query.isNotEmpty,
-        navigation: navigation,
-        content: detailContent,
-      ),
-    );
-  }
-
-  /// The page's group, title and description, and whether a change is still
-  /// being saved.
-  Widget _pageHeader(SettingsSection section, {required bool compact}) {
-    final strings = AppL10n.of(context);
-    final palette = neoRecallPaletteOf(context);
-    final saving = _saving > 0;
-    final status = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (saving)
-          SizedBox.square(
-            dimension: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 1.6,
-              color: palette.textMuted,
-            ),
+            ],
           )
-        else
-          Icon(Icons.check_rounded, size: 15, color: palette.success),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            saving
-                ? strings.settingsSaving
-                : strings.settingsSavedAutomatically,
-            style: TextStyle(color: palette.textMuted, fontSize: 12.5),
-          ),
-        ),
-      ],
-    );
-    final header = ScreenHeader(
-      eyebrow: section.group.label(strings),
-      title: section.label(strings),
-      description: section.description(strings),
-      trailing: compact
-          ? null
-          : Padding(padding: const EdgeInsets.only(top: 4), child: status),
-    );
-    if (!compact) return header;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        header,
-        Padding(padding: const EdgeInsets.only(bottom: 12), child: status),
-      ],
+        : page;
+
+    return NeoSettingsLayout(
+      showNavigationOnCompact: section == null || query.isNotEmpty,
+      navigation: navigation,
+      content: detailContent,
     );
   }
 
@@ -500,7 +437,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         section != SettingsSection.integrations &&
         section != SettingsSection.security &&
         section != SettingsSection.usage) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
     return switch (section) {
       SettingsSection.general => _generalSettings(),
@@ -536,16 +476,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ]);
   }
 
-  /// One settings pane. Sections are spaced by this list rather than by each
+  /// One settings pane. Sections are spaced by this column rather than by each
   /// section remembering to add a gap after itself — four cards that each
   /// forgot were what made the recording pane read as one long slab.
   Widget _sectionList(List<Widget> children) {
     final blocks = <Widget>[..._statusMessages(), ...children];
-    return ListView.separated(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-      itemCount: blocks.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm + 2),
-      itemBuilder: (context, index) => blocks[index],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (var i = 0; i < blocks.length; i++) ...<Widget>[
+          if (i > 0) const SizedBox(height: AppSpacing.sm + 2),
+          blocks[i],
+        ],
+      ],
     );
   }
 
@@ -560,51 +503,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final palette = neoRecallPaletteOf(context);
     final strings = AppL10n.of(context);
     return _sectionList(<Widget>[
-      SettingsCard(
-        eyebrow: strings.settingsSectionGeneral,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              strings.settingsTimeLocaleTitle,
-              style: TextStyle(
-                color: palette.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
+      NeoSettingsGroup(
+        palette: palette,
+        title: strings.settingsSectionGeneral,
+        gap: AppSpacing.sm,
+        children: <Widget>[
+          NeoSettingsRow(
+            palette: palette,
+            label: strings.settingsAppearanceTitle,
+            description: strings.settingsAppearanceDescription,
+            control: NeoSettingsChoice<ThemeMode>(
+              value: widget.controller.themeMode,
+              options: <(ThemeMode, String)>[
+                (ThemeMode.system, strings.settingsThemeSystem),
+                (ThemeMode.light, strings.settingsThemeLight),
+                (ThemeMode.dark, strings.settingsThemeDark),
+              ],
+              onChanged: (mode) => unawaited(widget.controller.setThemeMode(mode)),
             ),
-            const SizedBox(height: 6),
-            Text(
-              strings.settingsTimeLocaleDescription,
-              style: TextStyle(color: palette.textSecondary, height: 1.45),
-            ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: timezone,
-              focusNode: _textAutosaves['timezone']!.focus,
-              decoration: InputDecoration(
-                labelText: strings.settingsTimezoneLabel,
-                prefixIcon: const Icon(Icons.public_outlined),
-              ),
-              onChanged: (_) => _textAutosaves['timezone']!.changed(),
-              onSubmitted: (_) => _textAutosaves['timezone']!.flush(),
-            ),
-            const Divider(height: 32),
-            Text(
-              strings.settingsLanguageTitle,
-              style: TextStyle(
-                color: palette.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              strings.settingsLanguageDescription,
-              style: TextStyle(color: palette.textSecondary, height: 1.45),
-            ),
-            const SizedBox(height: 18),
-            DropdownButtonFormField<AppLanguage>(
+          ),
+          NeoSettingsRow(
+            palette: palette,
+            label: strings.settingsLanguageTitle,
+            description: strings.settingsLanguageDescription,
+            fillControl: true,
+            control: DropdownButtonFormField<AppLanguage>(
               initialValue: widget.controller.language,
               decoration: InputDecoration(
                 labelText: strings.settingsLanguageLabel,
@@ -619,58 +542,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
               onChanged: _changingLanguage ? null : _setLanguage,
             ),
-            const SizedBox(height: 22),
-            Text(
-              'Appearance',
-              style: TextStyle(
-                color: palette.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+          ),
+          NeoSettingsRow(
+            palette: palette,
+            label: strings.settingsTimeLocaleTitle,
+            description: strings.settingsTimeLocaleDescription,
+            fillControl: true,
+            control: TextField(
+              controller: timezone,
+              focusNode: _textAutosaves['timezone']!.focus,
+              decoration: InputDecoration(
+                labelText: strings.settingsTimezoneLabel,
+                prefixIcon: const Icon(Icons.public_outlined),
               ),
+              onChanged: (_) => _textAutosaves['timezone']!.changed(),
+              onSubmitted: (_) => _textAutosaves['timezone']!.flush(),
             ),
-            const SizedBox(height: 10),
-            SegmentedButton<ThemeMode>(
-              segments: const <ButtonSegment<ThemeMode>>[
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.system,
-                  label: Text('System'),
-                  icon: Icon(Icons.brightness_auto_outlined, size: 16),
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.light,
-                  label: Text('Light'),
-                  icon: Icon(Icons.light_mode_outlined, size: 16),
-                ),
-                ButtonSegment<ThemeMode>(
-                  value: ThemeMode.dark,
-                  label: Text('Dark'),
-                  icon: Icon(Icons.dark_mode_outlined, size: 16),
-                ),
-              ],
-              selected: <ThemeMode>{widget.controller.themeMode},
-              onSelectionChanged: (Set<ThemeMode> selection) {
-                if (selection.isNotEmpty) {
-                  unawaited(widget.controller.setThemeMode(selection.first));
-                }
-              },
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
       if (widget.controller.appUpdater.supported)
-        SettingsCard(
-          eyebrow: strings.appUpdateTitle,
-          child: NeoAppUpdatePanel(
-            palette: palette,
-            updater: widget.controller.appUpdater,
-            strings: neoRecallUpdateStrings(strings),
-            channel: widget.controller.appUpdateChannel,
-            onChannelChanged: (channel) =>
-                unawaited(widget.controller.setAppUpdateChannel(channel)),
-            checkAutomatically: widget.controller.appUpdateAutoCheck,
-            onCheckAutomaticallyChanged: (enabled) =>
-                unawaited(widget.controller.setAppUpdateAutoCheck(enabled)),
-          ),
+        NeoAppUpdatePanel(
+          palette: palette,
+          title: strings.appUpdateTitle,
+          gap: AppSpacing.sm,
+          updater: widget.controller.appUpdater,
+          strings: neoRecallUpdateStrings(strings),
+          channel: widget.controller.appUpdateChannel,
+          onChannelChanged: (channel) =>
+              unawaited(widget.controller.setAppUpdateChannel(channel)),
+          checkAutomatically: widget.controller.appUpdateAutoCheck,
+          onCheckAutomaticallyChanged: (enabled) =>
+              unawaited(widget.controller.setAppUpdateAutoCheck(enabled)),
         ),
     ]);
   }

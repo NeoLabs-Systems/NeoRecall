@@ -1535,5 +1535,12 @@
   "appUpdateVerificationFailed": "Der Download passte nicht zur signierten Version und wurde verworfen.",
   "appUpdateDownloadFailed": "Das Update konnte nicht geladen werden (HTTP {status}).",
   "appUpdateInstallFailed": "Das Update konnte nicht installiert werden: {detail}",
-  "appUpdateInstallFailedPlain": "Das Update konnte nicht installiert werden."
+  "appUpdateInstallFailedPlain": "Das Update konnte nicht installiert werden.",
+  "settingsAppearanceTitle": "Darstellung",
+  "settingsAppearanceDescription": "Dem Gerät folgen oder die Oberfläche hell oder dunkel halten.",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Hell",
+  "settingsThemeDark": "Dunkel",
+  "securityRemoveKeyTitle": "Sicherheitsschlüssel entfernen",
+  "securityRemoveKeyMessage": "„{label}“ entfernen? Sie können sich damit nicht mehr anmelden."
 }
