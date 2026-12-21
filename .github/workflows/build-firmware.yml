@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check Smart Panel wall-clock conversions
         working-directory: hardware/neorecall-smartpanel
@@ -40,8 +40,9 @@ jobs:
           "$RUNNER_TEMP/nr-timezone-test"
 
       - name: Test weather snapshot updates
+        working-directory: hardware/neorecall-smartpanel
         run: |
-          cc -std=c11 -Wall -Wextra -Werror hardware/neorecall-smartpanel/tests/weather_snapshot_test.c -o "$RUNNER_TEMP/weather-snapshot-test"
+          cc -std=c11 -Wall -Wextra -Werror tests/weather_snapshot_test.c -o "$RUNNER_TEMP/weather-snapshot-test"
           "$RUNNER_TEMP/weather-snapshot-test"
 
       - name: Build with ESP-IDF v5.4
@@ -87,7 +88,7 @@ jobs:
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neorecall-smartpanel-firmware
           path: |
@@ -97,7 +98,7 @@ jobs:
 
       # Publish a rolling pre-release the device polls for OTA. Beta only.
       - name: Publish rolling firmware release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/beta'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/beta'
         env:
           GH_TOKEN: ${{ github.token }}
         working-directory: hardware/neorecall-smartpanel/build

@@ -21,6 +21,10 @@ on:
           draft, so servers can update; apps attaches the app builds afterwards.
         required: true
         type: string
+    secrets:
+      NEORECALL_RUNTIME_SIGNING_PRIVATE_KEY:
+        description: Private signing key for runtime/release manifests
+        required: false
 
 permissions:
   contents: write
@@ -40,12 +44,12 @@ jobs:
           fi
 
       - name: Checkout release tooling
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.release_tag }}
 
       - name: Set up Go
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Verify draft release target
         env:
@@ -72,7 +76,7 @@ jobs:
 
       - name: Download app artifacts
         if: env.STAGE == 'apps'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: dist
           pattern: neorecall-*-app
@@ -94,7 +98,7 @@ jobs:
 
       - name: Download CLI and web bundle artifacts
         if: env.STAGE == 'executables'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: dist
           name: neorecall-cli-bundle
