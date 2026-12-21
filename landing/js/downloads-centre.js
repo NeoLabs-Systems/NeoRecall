@@ -23,7 +23,8 @@
   }));
 
   // A server lists the releases itself. GitHub Pages has no server, so there the browser asks GitHub.
-  const API_URL = location.hostname.endsWith('github.io')
+  const isStaticPages = document.documentElement.hasAttribute('data-static-pages') || location.hostname.endsWith('github.io');
+  const API_URL = isStaticPages
     ? `https://api.github.com/repos/${REPO}/releases?per_page=100`
     : '/api/public/releases';
   const RELEASES_URL = `https://github.com/${REPO}/releases`;
@@ -76,6 +77,14 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function safeHref(raw, fallback = RELEASES_URL) {
+    try {
+      const parsed = new URL(String(raw || ''));
+      if (parsed.protocol === 'https:') return esc(parsed.href);
+    } catch (_) {}
+    return esc(fallback);
   }
 
   function formatBytes(bytes) {
@@ -252,7 +261,7 @@
           <p>${esc(item.asset.name)}</p>
         </div>
         <span class="dl-size">${esc(formatBytes(item.asset.size))}</span>
-        <a class="dl-get" href="${esc(item.asset.browser_download_url)}" aria-label="Download ${esc(item.asset.name)}">${ICONS.download}<span>Download</span></a>
+        <a class="dl-get" href="${safeHref(item.asset.browser_download_url)}" aria-label="Download ${esc(item.asset.name)}">${ICONS.download}<span>Download</span></a>
       </article>
     `;
   }
@@ -286,7 +295,7 @@
           : 'There is nothing to download here.'}</p>
         ${activeChannel === 'stable' && hasBeta
           ? `<button type="button" class="btn btn-p" id="dl-switch-beta">Show beta versions</button>`
-          : `<a class="btn btn-p" href="${esc(RELEASES_URL)}">Open GitHub releases</a>`}
+          : `<a class="btn btn-p" href="${safeHref(RELEASES_URL)}">Open GitHub releases</a>`}
       `;
       const sw = document.getElementById('dl-switch-beta');
       if (sw) sw.addEventListener('click', () => setChannel('beta'));
@@ -309,7 +318,7 @@
       </div>
       <div class="dl-links">
         <button type="button" class="dl-get" id="dl-copy-link">${ICONS.copy}<span>Copy link</span></button>
-        <a class="dl-get" href="${esc(release.html_url || `${RELEASES_URL}/tag/${encodeURIComponent(release.tag_name)}`)}">Release notes</a>
+        <a class="dl-get" href="${safeHref(release.html_url || `${RELEASES_URL}/tag/${encodeURIComponent(release.tag_name)}`)}">Release notes</a>
       </div>
     `;
     wireCopy('dl-copy-link', () => window.location.href, 'Copy link');
@@ -333,7 +342,7 @@
           <h2>${esc(rec.title)} <span class="dim">${esc(rec.variant)}</span></h2>
           <p>Looks like the right one for this device. ${esc(formatBytes(rec.asset.size))}, ${esc(release.tag_name)}.</p>
         </div>
-        <a class="btn btn-p" href="${esc(rec.asset.browser_download_url)}">${ICONS.download} Download</a>
+        <a class="btn btn-p" href="${safeHref(rec.asset.browser_download_url)}">${ICONS.download} Download</a>
       `;
     }
 
@@ -350,7 +359,7 @@
         <article class="dl-row">
           <span class="dl-icon">${ICONS.docker}</span>
           <div class="dl-what">
-            <h3>Docker ${DOCKER_PKG_URL ? `<a href="${esc(DOCKER_PKG_URL)}">All images</a>` : ''}</h3>
+            <h3>Docker ${DOCKER_PKG_URL ? `<a href="${safeHref(DOCKER_PKG_URL)}">All images</a>` : ''}</h3>
             <p>${esc(cmd)}</p>
           </div>
           <button type="button" class="dl-get" id="dl-copy-docker">${ICONS.copy}<span>Copy</span></button>
@@ -365,7 +374,7 @@
       <div class="dl-row">
         <div class="dl-what"><h3><span>${esc(item.category)}</span></h3><p>${esc(item.asset.name)}</p></div>
         <span class="dl-size">${esc(formatBytes(item.asset.size))}</span>
-        <a class="dl-get" href="${esc(item.asset.browser_download_url)}" aria-label="Download ${esc(item.asset.name)}">${ICONS.download}<span>Download</span></a>
+        <a class="dl-get" href="${safeHref(item.asset.browser_download_url)}" aria-label="Download ${esc(item.asset.name)}">${ICONS.download}<span>Download</span></a>
       </div>
     `).join('');
   }
@@ -506,7 +515,13 @@
       els.content.classList.remove('dl-hidden');
 
       const params = new URLSearchParams(window.location.search);
-      const requestedTag = params.get('tag') || (window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '');
+      let hashTag = '';
+      if (window.location.hash) {
+        try {
+          hashTag = decodeURIComponent(window.location.hash.slice(1));
+        } catch (_) {}
+      }
+      const requestedTag = params.get('tag') || hashTag;
       const requestedChannel = (params.get('channel') || '').toLowerCase();
 
       if (requestedTag) {

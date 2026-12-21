@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-appliance-${{ github.ref }}
@@ -38,10 +38,10 @@ jobs:
         working-directory: hardware/neorecall-desk
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -76,10 +76,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -90,9 +90,11 @@ jobs:
           pip install -e '.[dev]'
 
       - name: Set up the pinned Go toolchain
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Build this checkout's backend
+        env:
+          GOWORK: 'off'
         run: go build -o "$RUNNER_TEMP/neorecall-desk-test-server" ./cmd/neorecall
 
       - name: Run the integration test
@@ -115,7 +117,7 @@ jobs:
             commit: 8c74b839debd96d0d7a441abc35d36b20fdda278
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install the ARM64 kernel toolchain
         run: |
@@ -151,10 +153,12 @@ jobs:
     name: Publish the appliance release
     needs: [checks, integration, uac2-kernel]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/beta')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Assemble the release
         id: build
@@ -193,16 +197,15 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neorecall-desk-release
           path: dist/*
           if-no-files-found: error
 
       - name: Publish the rolling release
-        # The job itself only runs on workflow_dispatch, so gating this step on
-        # a push event meant the release could never publish under any trigger —
-        # devices polled a manifest that had never existed. Branch is the guard.
+        # Branch is the guard so both beta pushes and manual beta dispatches
+        # update the rolling desk-latest release without publishing from other refs.
         if: github.ref == 'refs/heads/beta'
         env:
           GH_TOKEN: ${{ github.token }}

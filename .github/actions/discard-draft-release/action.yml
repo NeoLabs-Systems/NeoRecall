@@ -6,18 +6,23 @@ description: >
 inputs:
   release_tag:
     description: Tag of the draft release
-    required: true
+    required: false
+    default: ''
 
 runs:
   using: composite
   steps:
     - name: Delete the draft release
+      if: inputs.release_tag != ''
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.release_tag }}
       run: |
         set -euo pipefail
+        if [[ -z "$RELEASE_TAG" ]]; then
+          exit 0
+        fi
         draft="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
         if [[ "$draft" == "true" ]]; then
           gh release delete "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes

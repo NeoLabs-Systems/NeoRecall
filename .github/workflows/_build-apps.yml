@@ -30,7 +30,7 @@ jobs:
         working-directory: flutter_app
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
 
@@ -84,7 +84,7 @@ jobs:
           ls -la ../dist
 
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neorecall-macos-app
           path: dist/NeoRecall-macOS-*.dmg
@@ -105,7 +105,7 @@ jobs:
         working-directory: flutter_app
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
 
@@ -223,7 +223,7 @@ jobs:
           Get-ChildItem $distDir
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neorecall-windows-app
           path: dist/NeoRecall-Windows-x64-setup-*.exe
@@ -244,7 +244,7 @@ jobs:
         working-directory: flutter_app
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
 
@@ -276,10 +276,10 @@ jobs:
           set -euo pipefail
           VERSION="${RELEASE_TAG#v}"
           if [ -z "$VERSION" ]; then
-            VERSION="commit-${GITHUB_SHA:0:12}"
+            VERSION="commit-$(git rev-parse --short=12 HEAD)"
           fi
           mkdir -p ../dist
-          flutter build apk --release --no-pub
+          flutter build apk --release --no-pub "--dart-define=NEOLABS_APP_VERSION=${RELEASE_TAG}"
           unzip -l build/app/outputs/flutter-apk/app-release.apk |
             grep -Eq 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libopus\.so'
           cp build/app/outputs/flutter-apk/app-release.apk "../dist/NeoRecall-Android-${VERSION}.apk"
@@ -304,7 +304,7 @@ jobs:
           legacy_password: android
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: neorecall-android-app
           path: |

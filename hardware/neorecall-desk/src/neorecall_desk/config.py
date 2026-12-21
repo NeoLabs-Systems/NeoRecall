@@ -76,14 +76,24 @@ class Config:
         return self.backend_url.rstrip("/") + "/api/v1"
 
 
-def _cached_limits(raw: object) -> ServerLimits:
-    """A stale limits cache cannot invalidate the appliance's account binding."""
+_LIMIT_CAMEL_KEYS = {
+    "chunk_target_ms": "chunkTargetMs",
+    "chunk_overlap_ms": "chunkOverlapMs",
+    "chunk_min_ms": "chunkMinMs",
+    "chunk_max_ms": "chunkMaxMs",
+    "max_upload_bytes": "maxUploadBytes",
+}
+
+
+def normalize_limits(raw: object, *, camel_case: bool = False) -> ServerLimits:
+    """Parse server limits consistently for both /meta responses and config.json."""
     defaults = ServerLimits()
     if not isinstance(raw, dict):
         return defaults
     values: dict[str, int] = {}
     for key in ServerLimits.__dataclass_fields__:
-        value = raw.get(key)
+        lookup = _LIMIT_CAMEL_KEYS[key] if camel_case else key
+        value = raw.get(lookup)
         # Older appliance images also wrote numeric strings. Reject booleans,
         # fractions and non-numbers rather than silently truncating them.
         if isinstance(value, str) and value.isascii() and value.isdecimal():
@@ -102,6 +112,11 @@ def _cached_limits(raw: object) -> ServerLimits:
             chunk_overlap_ms=defaults.chunk_overlap_ms,
         )
     return limits
+
+
+def _cached_limits(raw: object) -> ServerLimits:
+    """A stale limits cache cannot invalidate the appliance's account binding."""
+    return normalize_limits(raw)
 
 
 def _decode(raw: dict) -> Config:

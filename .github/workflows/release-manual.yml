@@ -20,13 +20,24 @@ permissions:
   packages: write
   id-token: write
 
+concurrency:
+  group: release-manual
+  cancel-in-progress: false
+
 jobs:
   preflight:
     name: Check signing key
     runs-on: ubuntu-latest
     steps:
+      - name: Verify branch
+        run: |
+          if [[ "${{ github.ref }}" != "refs/heads/main" ]]; then
+            echo "::error::Release Manual must be dispatched from main (got ${{ github.ref }})."
+            exit 1
+          fi
+
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check the update signing key
         uses: ./.github/actions/check-signing-key
@@ -51,12 +62,12 @@ jobs:
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Configure Git identity
         run: |
@@ -68,7 +79,7 @@ jobs:
 
       - name: Download bundled web client from CI
         id: dl_web
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: neorecall-ci-web-bundle
           path: flutter_app/build/web
@@ -89,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --tags --force
-          LATEST_TAG="$(git tag --list "v[0-9]*.[0-9]*.[0-9]*" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          LATEST_TAG="$(git tag --list "v[0-9]*.[0-9]*.[0-9]*" | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
           LATEST_VERSION="${LATEST_TAG#v}"
           LATEST_VERSION="${LATEST_VERSION:-0.1.0}"
           IFS=. read -r major minor patch <<< "$LATEST_VERSION"
@@ -119,14 +130,25 @@ jobs:
           RELEASE_SHA: ${{ steps.capture_release_sha.outputs.release_sha }}
         run: |
           set -euo pipefail
-          gh release create "$NEW_VERSION" \
-            --repo "$GITHUB_REPOSITORY" \
-            --verify-tag \
-            --target "$RELEASE_SHA" \
-            --title "Release $NEW_VERSION" \
-            --generate-notes \
-            --draft \
-            --latest=false
+          for attempt in 1 2 3 4 5; do
+            if gh release view "$NEW_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release $NEW_VERSION already exists; reusing it."
+              exit 0
+            fi
+            if gh release create "$NEW_VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --target "$RELEASE_SHA" \
+              --title "Release $NEW_VERSION" \
+              --generate-notes \
+              --draft \
+              --latest=false; then
+              exit 0
+            fi
+            echo "gh release create failed (attempt ${attempt}); retrying..."
+            sleep $((attempt * 5))
+          done
+          exit 1
 
       - name: Add download links to release notes
         env:
@@ -135,7 +157,7 @@ jobs:
         run: go run ./cmd/neorecall-release release-download --tag "$NEW_VERSION"
 
       - name: Discard the draft of a cancelled run
-        if: cancelled()
+        if: cancelled() && steps.bump.outputs.release_tag != ''
         uses: ./.github/actions/discard-draft-release
         with:
           release_tag: ${{ steps.bump.outputs.release_tag }}
@@ -216,7 +238,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs.release.outputs.release_sha || github.sha }}
 

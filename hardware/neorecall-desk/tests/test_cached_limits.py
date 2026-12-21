@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from neorecall_desk.config import ConfigStore, ServerLimits
+from neorecall_desk.config import ConfigStore, ServerLimits, normalize_limits
 
 
 @pytest.mark.parametrize(
@@ -57,4 +57,28 @@ def test_valid_cached_limits_accept_zero_overlap_and_old_numeric_strings(state_d
         chunk_target_ms=24000,
         chunk_overlap_ms=0,
         max_upload_bytes=10000,
+    )
+
+
+def test_meta_limits_share_validation_rules():
+    assert normalize_limits(
+        {
+            "chunkTargetMs": 20000,
+            "chunkOverlapMs": 0,
+            "chunkMinMs": True,
+            "chunkMaxMs": 12.5,
+            "maxUploadBytes": 8192,
+        },
+        camel_case=True,
+    ) == ServerLimits(
+        chunk_target_ms=20000,
+        chunk_overlap_ms=0,
+        max_upload_bytes=8192,
+    )
+    assert (
+        normalize_limits(
+            {"chunkTargetMs": 10000, "chunkOverlapMs": 10000},
+            camel_case=True,
+        )
+        == ServerLimits()
     )

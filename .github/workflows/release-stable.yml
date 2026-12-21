@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: beta
 
@@ -38,13 +38,13 @@ jobs:
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: main
 
       - name: Set up Go
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Set up Flutter
         uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-flutter@9c918deff1f67d24633311fb69503bfdd0598a0e
@@ -80,8 +80,12 @@ jobs:
           fi
           while IFS= read -r path; do
             [[ -n "$path" ]] || continue
-            git checkout origin/beta -- "$path"
-            git add "$path"
+            if git cat-file -e "origin/beta:${path}" 2>/dev/null; then
+              git checkout origin/beta -- "$path"
+              git add "$path"
+            else
+              git rm -f --ignore-unmatch "$path"
+            fi
           done <<< "$conflicts"
           git commit --no-edit
 
@@ -101,13 +105,27 @@ jobs:
           GOWORK: 'off'
         run: |
           set -euo pipefail
-          test -z "$(gofmt -l cmd internal)"
+          unformatted="$(gofmt -l cmd internal)"
+          if [[ -n "$unformatted" ]]; then
+            echo "::error::gofmt needed:"
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
           go vet ./...
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+          go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
           go test -race -count=1 ./...
 
-      - name: Run Flutter checks
-        working-directory: flutter_app
-        run: flutter pub get && flutter analyze --no-pub && flutter test --no-pub
+      - name: Run Flutter and landing checks
+        run: |
+          set -euo pipefail
+          (cd flutter_app && flutter pub get && flutter analyze --no-pub && flutter test --no-pub)
+          (cd flutter_app && dart tool/check_accessory_calendar.dart)
+          node --test flutter_app/test/web/capture_stop.test.cjs
+          python3 -m unittest discover -s test/pages
+          for tz in UTC America/Los_Angeles Europe/Berlin Asia/Tokyo Pacific/Auckland; do
+            TZ="$tz" dart flutter_app/test/fixtures/device_utc_assertions.dart
+          done
 
       - name: Build bundled web client
         uses: ./.github/actions/build-web
@@ -163,7 +181,7 @@ jobs:
         run: go run ./cmd/neorecall-release release-download --tag "$NEW_VERSION"
 
       - name: Discard the draft of a cancelled run
-        if: cancelled()
+        if: cancelled() && steps.stable_version.outputs.release_tag != ''
         uses: ./.github/actions/discard-draft-release
         with:
           release_tag: ${{ steps.stable_version.outputs.release_tag }}
@@ -244,7 +262,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs.release.outputs.release_sha || github.sha }}
 

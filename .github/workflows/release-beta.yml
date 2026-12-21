@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
-          ref: beta
+          ref: ${{ github.sha }}
 
       - name: Check the update signing key
         uses: ./.github/actions/check-signing-key
@@ -56,13 +56,13 @@ jobs:
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
-          ref: beta
+          ref: ${{ github.sha }}
 
       - name: Set up Go
-        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@1cd3668653c972a8c10cffcf52be95638bba74f8
+        uses: NeoLabs-Systems/neolabs-go/.github/actions/setup-go@abedd3c07f2cf94d4629ad21d992e2be31b4682e
 
       - name: Configure Git identity
         run: |
@@ -99,7 +99,7 @@ jobs:
 
       - name: Download bundled web client from CI
         id: dl_web
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: neorecall-ci-web-bundle
           path: flutter_app/build/web
@@ -165,7 +165,7 @@ jobs:
         run: go run ./cmd/neorecall-release release-download --tag "$NEW_VERSION"
 
       - name: Discard the draft of a cancelled run
-        if: cancelled()
+        if: cancelled() && steps.beta_version.outputs.release_tag != ''
         uses: ./.github/actions/discard-draft-release
         with:
           release_tag: ${{ steps.beta_version.outputs.release_tag }}
@@ -246,7 +246,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs.release.outputs.release_sha || github.sha }}
 
