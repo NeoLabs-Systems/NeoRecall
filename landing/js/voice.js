@@ -72,13 +72,21 @@
     cx.globalAlpha = 1;
   }
   function tick(now) {
+    frame = 0;
+    if (document.hidden || !visible) return;
     const dt = Math.min(.05, (now - last) / 1000);
     last = now;
     moved += dt * SPEED;
     const ease = 1 - Math.exp(-dt * 4);
     loud += (mood.loud - loud) * ease; gaps += (mood.gaps - gaps) * ease;
     draw();
-    frame = visible ? requestAnimationFrame(tick) : 0;
+    frame = requestAnimationFrame(tick);
+  }
+  function schedule() {
+    if (!still && visible && !document.hidden && !frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
   }
   function redraw() {
     if (still) { loud = mood.loud; gaps = mood.gaps; draw(); }
@@ -87,12 +95,17 @@
   readColors(); fit();
   new ResizeObserver(() => { fit(); draw(); }).observe(el);
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { readColors(); draw(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && frame) { cancelAnimationFrame(frame); frame = 0; }
+    else schedule();
+  });
   document.fonts.load('500 28px "Geist Mono"').then(redraw);
   if (still) redraw();
   else new IntersectionObserver((entries) => {
     visible = entries[0].isIntersecting;
-    if (visible && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+    if (visible) schedule();
+    else if (frame) { cancelAnimationFrame(frame); frame = 0; }
   }).observe(el);
 
-  window.NeoVoice = { setMood(name) { mood = MOODS[name]; redraw(); } };
+  window.NeoVoice = { setMood(name) { mood = MOODS[name] || MOODS.unknown; redraw(); } };
 })();

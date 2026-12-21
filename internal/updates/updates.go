@@ -61,8 +61,10 @@ type Service struct {
 	HTTP           *http.Client
 	ReleaseAPIBase string
 
-	mu        sync.Mutex
-	lastCheck CheckInfo
+	mu              sync.Mutex
+	lastCheck       CheckInfo
+	defaultHTTPOnce sync.Once
+	defaultHTTP     *http.Client
 }
 
 func (s *Service) cfg() config.Config {
@@ -173,7 +175,10 @@ func (s *Service) httpClient() *http.Client {
 	if s.HTTP != nil {
 		return s.HTTP
 	}
-	return ssrf.NewClient(ssrf.Options{Timeout: 20 * time.Second})
+	s.defaultHTTPOnce.Do(func() {
+		s.defaultHTTP = ssrf.NewClient(ssrf.Options{Timeout: 20 * time.Second})
+	})
+	return s.defaultHTTP
 }
 
 func (s *Service) latestFromGitHub(channel string) (string, error) {
@@ -225,9 +230,12 @@ func (s *Service) Check() map[string]any {
 	}
 	latestTag, err := s.latestFromGitHub(ch)
 	if (err != nil || latestTag == "") && s.AppDir != "" && dirExists(filepath.Join(s.AppDir, ".git")) {
-		cmd := exec.Command("git", "fetch", "origin", "--tags", "--force", "--quiet")
+		gitCtx, gitCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		cmd := exec.CommandContext(gitCtx, "git", "fetch", "origin", "--tags", "--force", "--quiet")
 		cmd.Dir = s.AppDir
-		if gerr := cmd.Run(); gerr == nil {
+		gerr := cmd.Run()
+		gitCancel()
+		if gerr == nil {
 			out, _ := exec.Command("git", "-C", s.AppDir, "tag", "-l", "v*", "--sort=-v:refname").Output()
 			for _, line := range strings.Split(string(out), "\n") {
 				tag := strings.TrimSpace(line)

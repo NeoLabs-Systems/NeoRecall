@@ -135,7 +135,7 @@ class SourcePlatformCard extends StatelessWidget {
                         Text(
                           error!,
                           style: TextStyle(
-                            color: Colors.red.shade400,
+                            color: palette.danger,
                             fontSize: 12,
                           ),
                         ),
@@ -178,7 +178,7 @@ class SourcePlatformCard extends StatelessWidget {
                       onPressed: onConnect,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: palette.accent,
-                        foregroundColor: Colors.white,
+                        foregroundColor: palette.onAccent,
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),

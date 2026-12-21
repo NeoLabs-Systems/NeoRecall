@@ -46,12 +46,18 @@
     });
     chart.setAttribute('aria-label', hours.length ? '48 hours of hourly status samples. Grey bars indicate no data.' : 'No status history available.');
   }
+  if (document.documentElement.hasAttribute('data-static-pages') || location.hostname.endsWith('github.io')) {
+    render({ status: 'unknown', note: 'This is a static copy of the site without a live NeoRecall server behind it.' });
+    return;
+  }
   function refresh() {
-    fetch('/api/public/status', { headers: { accept: 'application/json' }, cache: 'no-store' })
+    const controller = new AbortController();
+    const abortTimer = setTimeout(function () { controller.abort(); }, 10000);
+    fetch('/api/public/status', { headers: { accept: 'application/json' }, cache: 'no-store', signal: controller.signal })
       .then(function (response) { if (!response.ok) throw new Error('Status unavailable'); return response.json(); })
       .then(render)
       .catch(function () { render({ status: 'unknown', note: 'This page could not reach the server. It tries again every minute.' }); })
-      .finally(function () { clearTimeout(timer); timer = setTimeout(refresh, 60000); });
+      .finally(function () { clearTimeout(abortTimer); clearTimeout(timer); timer = setTimeout(refresh, 60000); });
   }
   refresh();
 }());

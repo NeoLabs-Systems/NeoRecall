@@ -9,6 +9,7 @@ permissions:
   pull-requests: write
   packages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: release-stable
@@ -18,7 +19,27 @@ jobs:
   preflight:
     name: Check signing key
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Require main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run Release Stable from main (it promotes beta into main)."
+          exit 1
+
+      - name: Check no beta release is running
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          running="$(gh run list --repo "$REPOSITORY" --workflow release-beta.yml --limit 20 \
+            --json status,createdAt --jq '[.[] | select(.status != "completed")
+              | select((.createdAt | fromdateiso8601) > (now - 10800))] | length')"
+          if [ "$running" != "0" ]; then
+            echo "::error::A Release Beta run is still in progress; run this again when it has finished."
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v5
         with:
@@ -33,6 +54,7 @@ jobs:
     name: Promote beta and publish stable release
     needs: preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     outputs:
       release_tag: ${{ steps.stable_version.outputs.release_tag }}
       release_sha: ${{ steps.capture_release_sha.outputs.release_sha }}

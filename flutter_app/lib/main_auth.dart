@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show
@@ -150,18 +151,25 @@ class _NeoRecallAuthScreenState extends State<NeoRecallAuthScreen> {
         );
         return;
       }
-      await widget.controller.register(
+      final ok = await widget.controller.register(
         _username.text.trim(),
         _email.text.trim(),
         _password.text,
       );
+      if (ok) {
+        TextInput.finishAutofillContext();
+      }
       return;
     }
     final ok = await widget.controller.login(
       _username.text.trim(),
       _password.text,
     );
-    if (!ok && mounted) setState(() {});
+    if (ok) {
+      TextInput.finishAutofillContext();
+    } else if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -387,6 +395,9 @@ class _NeoRecallAuthScreenState extends State<NeoRecallAuthScreen> {
                   confirmPasswordLabel: strings.authConfirmPasswordLabel,
                   forgotPassword: forgotPassword,
                   passwordToggle: IconButton(
+                    tooltip: _obscurePassword
+                        ? strings.wifiShowPassword
+                        : strings.wifiHidePassword,
                     onPressed: () =>
                         setState(() => _obscurePassword = !_obscurePassword),
                     icon: Icon(

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neolabs_flutter/neolabs_flutter.dart'
+    show darkPalette, lightPalette;
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -20,8 +22,8 @@ class DesktopWindowCoordinator {
   /// still reads as a window rather than filling the screen edge to edge.
   static const double screenMargin = 48;
 
-  static const Color _darkChrome = Color(0xFF151514);
-  static const Color _lightChrome = Color(0xFFF8F7F2);
+  static final Color _darkChrome = darkPalette.bgPrimary;
+  static final Color _lightChrome = lightPalette.bgPrimary;
 
   /// The library window as it should open on this machine.
   ///
