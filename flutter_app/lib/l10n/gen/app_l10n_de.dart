@@ -5462,6 +5462,13 @@ class AppL10nDe extends AppL10n {
   String get settingsThemeDark => 'Dunkel';
 
   @override
+  String get settingsFestiveThemesTitle => 'Festliche Themen';
+
+  @override
+  String get settingsFestiveThemesDescription =>
+      'Zeigt dezente saisonale Effekte an Feiertagen und im Winter.';
+
+  @override
   String get securityRemoveKeyTitle => 'Sicherheitsschlüssel entfernen';
 
   @override

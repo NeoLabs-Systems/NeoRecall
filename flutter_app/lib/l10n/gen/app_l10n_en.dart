@@ -5408,10 +5408,17 @@ class AppL10nEn extends AppL10n {
   String get settingsThemeDark => 'Dark';
 
   @override
+  String get settingsFestiveThemesTitle => 'Festive themes';
+
+  @override
+  String get settingsFestiveThemesDescription =>
+      'Show subtle seasonal effects during holidays and winter.';
+
+  @override
   String get securityRemoveKeyTitle => 'Remove security key';
 
   @override
   String securityRemoveKeyMessage(String label) {
-    return 'Remove "$label"? You will no longer be able to sign in with it.';
+    return 'Remove \"$label\"? You will no longer be able to sign in with it.';
   }
 }

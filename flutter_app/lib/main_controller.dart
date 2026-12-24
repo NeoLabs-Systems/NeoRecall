@@ -11,9 +11,11 @@ import 'package:neolabs_flutter/neolabs_flutter.dart'
         NeoAccountApi,
         NeoAppUpdater,
         NeoAuthClient,
+        NeoFestiveController,
         NeoQrPolling,
         QrChallengeAction,
         encodeNeoThemeMode,
+        parseNeoFestiveEnabled,
         parseNeoThemeMode,
         stampedAppVersion;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1041,6 +1043,14 @@ class NeoRecallController extends ChangeNotifier
   ThemeMode themeMode = ThemeMode.system;
 
   static const String _themeModeKey = 'appThemeMode';
+  static const String _festiveThemesKey = 'appFestiveThemes';
+
+  late final NeoFestiveController festive = NeoFestiveController(
+    onPersist: (enabled) async {
+      _preferences ??= await SharedPreferences.getInstance();
+      await _preferences!.setBool(_festiveThemesKey, enabled);
+    },
+  )..addListener(notifyListeners);
 
   /// This app's own releases: the update banner and the settings card follow
   /// it, and it notifies through this controller.
@@ -1104,6 +1114,9 @@ class NeoRecallController extends ChangeNotifier
   Future<void> _loadLanguage() async {
     _preferences ??= await SharedPreferences.getInstance();
     themeMode = parseNeoThemeMode(_preferences!.getString(_themeModeKey));
+    festive.hydrateEnabled(
+      parseNeoFestiveEnabled(_preferences!.getBool(_festiveThemesKey)),
+    );
     final stored = AppLanguage.fromCode(_preferences!.getString(_languageKey));
     if (stored != null) {
       language = stored;
@@ -3936,6 +3949,7 @@ class NeoRecallController extends ChangeNotifier
 
   @override
   void dispose() {
+    festive.dispose();
     appUpdater.dispose();
     _stopForegroundRefresh();
     _cancelMobileCaptureRecovery();

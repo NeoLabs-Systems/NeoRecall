@@ -3147,6 +3147,8 @@
   "settingsThemeSystem": "System",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsFestiveThemesTitle": "Festive themes",
+  "settingsFestiveThemesDescription": "Show subtle seasonal effects during holidays and winter.",
   "securityRemoveKeyTitle": "Remove security key",
   "securityRemoveKeyMessage": "Remove \"{label}\"? You will no longer be able to sign in with it.",
   "@securityRemoveKeyMessage": {

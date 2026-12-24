@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
     show
         NeoAppUpdatePanel,
+        NeoFestiveSettingsRow,
         NeoSettingsChoice,
         NeoSettingsGroup,
         NeoSettingsLayout,
@@ -522,6 +523,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: (mode) => unawaited(widget.controller.setThemeMode(mode)),
             ),
           ),
+          if (widget.controller.festive.isSeasonActive)
+            NeoFestiveSettingsRow(
+              palette: palette,
+              controller: widget.controller.festive,
+              label: strings.settingsFestiveThemesTitle,
+              description: strings.settingsFestiveThemesDescription,
+            ),
           NeoSettingsRow(
             palette: palette,
             label: strings.settingsLanguageTitle,

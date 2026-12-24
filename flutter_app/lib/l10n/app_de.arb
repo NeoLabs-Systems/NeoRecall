@@ -1541,6 +1541,8 @@
   "settingsThemeSystem": "System",
   "settingsThemeLight": "Hell",
   "settingsThemeDark": "Dunkel",
+  "settingsFestiveThemesTitle": "Festliche Themen",
+  "settingsFestiveThemesDescription": "Zeigt dezente saisonale Effekte an Feiertagen und im Winter.",
   "securityRemoveKeyTitle": "Sicherheitsschlüssel entfernen",
   "securityRemoveKeyMessage": "„{label}“ entfernen? Sie können sich damit nicht mehr anmelden."
 }

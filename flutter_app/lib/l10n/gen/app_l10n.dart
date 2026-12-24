@@ -8664,6 +8664,18 @@ abstract class AppL10n {
   /// **'Dark'**
   String get settingsThemeDark;
 
+  /// No description provided for @settingsFestiveThemesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Festive themes'**
+  String get settingsFestiveThemesTitle;
+
+  /// No description provided for @settingsFestiveThemesDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subtle seasonal effects during holidays and winter.'**
+  String get settingsFestiveThemesDescription;
+
   /// No description provided for @securityRemoveKeyTitle.
   ///
   /// In en, this message translates to:
@@ -8673,7 +8685,7 @@ abstract class AppL10n {
   /// No description provided for @securityRemoveKeyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Remove "{label}"? You will no longer be able to sign in with it.'**
+  /// **'Remove \"{label}\"? You will no longer be able to sign in with it.'**
   String securityRemoveKeyMessage(String label);
 }
 

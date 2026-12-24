@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoAppUpdateBanner, NeoBootSplash, NeoHomeBanner;
+    show NeoAppUpdateBanner, NeoBootSplash, NeoFestiveOverlay, NeoHomeBanner;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -283,12 +283,13 @@ class _NeoRecallAppState extends State<NeoRecallApp>
     theme: buildNeoRecallTheme(Brightness.light),
     darkTheme: buildNeoRecallTheme(Brightness.dark),
     // Signed-in visitors of the landing page are sent here; offer the way back.
-    builder: (context, child) => NeoHomeBanner(
-      ready: controller.initialized && controller.authenticated,
-      child: Stack(
-        children: <Widget>[
-          child ?? const SizedBox.shrink(),
-          if (_desktop && !_floatingMode && controller.appUpdater.showBanner)
+    builder: (context, child) {
+      final content = NeoHomeBanner(
+        ready: controller.initialized && controller.authenticated,
+        child: Stack(
+          children: <Widget>[
+            child ?? const SizedBox.shrink(),
+            if (_desktop && !_floatingMode && controller.appUpdater.showBanner)
             Positioned(
               top: 0,
               left: 0,
@@ -312,7 +313,10 @@ class _NeoRecallAppState extends State<NeoRecallApp>
             ),
         ],
       ),
-    ),
+    );
+      if (_floatingMode) return content;
+      return NeoFestiveOverlay(controller: controller.festive, child: content);
+    },
     home: !controller.initialized
         ? const _NeoRecallSplashView()
         : controller.authenticated && !controller.requiresBackendUrlSetup
