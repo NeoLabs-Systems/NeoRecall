@@ -3,7 +3,7 @@ module github.com/NeoLabs-Systems/neorecall
 go 1.27.5
 
 require (
-	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261221184752-74f63a7e5a5d
+	github.com/NeoLabs-Systems/neolabs-go v0.3.5-0.20261226024519-a1da6352cb58
 	github.com/ebitengine/purego v0.11.3
 	github.com/google/uuid v1.6.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
@@ -29,6 +29,7 @@ require (
 	github.com/tinylib/msgp v1.6.4 // indirect
 	github.com/wneessen/go-mail v0.8.2 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
+	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect

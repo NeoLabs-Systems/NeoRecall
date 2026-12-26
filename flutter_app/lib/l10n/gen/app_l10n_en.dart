@@ -4904,6 +4904,21 @@ class AppL10nEn extends AppL10n {
       'A mailbox NeoRouter no longer allows';
 
   @override
+  String get serviceEmailChosenMailbox => 'The chosen NeoRouter mailbox';
+
+  @override
+  String get serviceEmailOff =>
+      'Email is turned off in NeoRouter. To send from a mailbox, turn it on there under Extensions.';
+
+  @override
+  String get serviceEmailOffUsingServer =>
+      'Email is turned off in NeoRouter, so service email is sent with the server settings. To use the mailbox again, turn email on in NeoRouter under Extensions.';
+
+  @override
+  String get serviceEmailOffNotSent =>
+      'Email is turned off in NeoRouter, so no service email is sent. Turn it on there under Extensions.';
+
+  @override
   String get serviceEmailNoMailbox =>
       'To use a NeoRouter mailbox, allow this app to send from it in NeoRouter under API keys → Email access.';
 

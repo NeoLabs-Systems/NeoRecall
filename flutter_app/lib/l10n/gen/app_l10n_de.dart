@@ -4949,6 +4949,21 @@ class AppL10nDe extends AppL10n {
       'Ein Postfach, das NeoRouter nicht mehr erlaubt';
 
   @override
+  String get serviceEmailChosenMailbox => 'Das gewählte NeoRouter-Postfach';
+
+  @override
+  String get serviceEmailOff =>
+      'E-Mail ist in NeoRouter ausgeschaltet. Um aus einem Postfach zu senden, schalten Sie sie dort unter Erweiterungen ein.';
+
+  @override
+  String get serviceEmailOffUsingServer =>
+      'E-Mail ist in NeoRouter ausgeschaltet, daher werden Service-E-Mails mit den Servereinstellungen gesendet. Um das Postfach wieder zu nutzen, schalten Sie E-Mail in NeoRouter unter Erweiterungen ein.';
+
+  @override
+  String get serviceEmailOffNotSent =>
+      'E-Mail ist in NeoRouter ausgeschaltet, daher werden keine Service-E-Mails gesendet. Schalten Sie sie dort unter Erweiterungen ein.';
+
+  @override
   String get serviceEmailNoMailbox =>
       'Um ein NeoRouter-Postfach zu nutzen, erlauben Sie dieser App in NeoRouter unter API-Keys → E-Mail-Zugriff, daraus zu senden.';
 

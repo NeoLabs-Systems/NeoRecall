@@ -122,11 +122,19 @@ class ServiceEmailState {
     required this.mailbox,
     required this.mailboxes,
     required this.error,
+    required this.mailOff,
+    required this.smtpConfigured,
   });
 
   final bool connected;
   final String? mailbox;
   final List<NeoRouterMailbox> mailboxes;
+
+  /// Email is an extension of NeoRouter, and it is turned off there.
+  final bool mailOff;
+
+  /// The server settings can send mail on their own.
+  final bool smtpConfigured;
 
   /// Set when NeoRouter did not list its mailboxes.
   final String? error;
@@ -150,6 +158,8 @@ class ServiceEmailState {
                 .toList(growable: false)
           : const <NeoRouterMailbox>[],
       error: json['error']?.toString(),
+      mailOff: json['mailOff'] == true,
+      smtpConfigured: json['smtpConfigured'] == true,
     );
   }
 }

@@ -548,6 +548,9 @@ func (a *App) Close() error {
 	if a.LocalAnalyzer != nil {
 		a.LocalAnalyzer.Close()
 	}
+	if a.NeoRouter != nil {
+		a.NeoRouter.Close()
+	}
 	if a.Embeddings != nil {
 		a.Embeddings.Close()
 	}

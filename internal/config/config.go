@@ -289,9 +289,7 @@ type Config struct {
 	AITimeoutMs                  int
 	AIMaxRetries                 int
 	NeoRouterRequestTimeoutMs    int
-	NeoRouterSignInTTLMs         int64
 	ReindexBatchSize             int
-	NeoRouterOfferCacheMs        int64
 	AIConsolidationMaxOutTokens  int
 	ConsolidationWindowChars     int
 	AIPreviewMaxOutTokens        int
@@ -690,9 +688,7 @@ func Load(getenv func(string) string, userHome, cwd string) (Config, error) {
 	c.AITimeoutMs = r.int("AI_REQUEST_TIMEOUT_MS", 1_800_000, 1_000, math.MaxInt)
 	c.AIMaxRetries = r.int("AI_MAX_RETRIES", 2, 0, 10)
 	c.NeoRouterRequestTimeoutMs = r.int("NEORECALL_NEOROUTER_REQUEST_TIMEOUT_MS", 20_000, 1_000, math.MaxInt)
-	c.NeoRouterSignInTTLMs = r.int64("NEORECALL_NEOROUTER_SIGN_IN_TTL_MS", 600_000, 30_000, math.MaxInt64)
 	c.ReindexBatchSize = r.int("NEORECALL_REINDEX_BATCH_SIZE", 20, 1, 500)
-	c.NeoRouterOfferCacheMs = r.int64("NEORECALL_NEOROUTER_OFFER_CACHE_MS", 300_000, 0, math.MaxInt64)
 	c.AIConsolidationMaxOutTokens = r.int("AI_CONSOLIDATION_MAX_OUTPUT_TOKENS", 8_000, 512, 200_000)
 	c.ConsolidationWindowChars = r.int("NEORECALL_CONSOLIDATION_WINDOW_CHARACTERS", 8_000, 1_000, math.MaxInt)
 	c.AIPreviewMaxOutTokens = r.int("AI_PREVIEW_MAX_OUTPUT_TOKENS", 4_000, 256, 200_000)

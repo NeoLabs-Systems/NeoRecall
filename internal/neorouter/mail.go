@@ -18,6 +18,12 @@ import (
 // means SMTP from the environment.
 const keyMailbox = "email.neorouter_mailbox"
 
+// codeMailOff is NeoRouter with its email extension switched off.
+const (
+	codeMailOff    = "NEOROUTER_MAIL_OFF"
+	messageMailOff = "Email is turned off in NeoRouter. Turn it on there under Extensions."
+)
+
 // MailConnection is the live connection for servicemail: the API base and
 // key, or empty strings when NeoRouter is not connected.
 func (s *Service) MailConnection(ctx context.Context) (baseURL, key string) {
@@ -90,6 +96,7 @@ func (rt *Routes) handleEmail(w http.ResponseWriter, r *http.Request) {
 		"connected":      conn != nil,
 		"mailbox":        nil,
 		"mailboxes":      []MailboxOption{},
+		"mailOff":        false,
 		"error":          nil,
 		"smtpConfigured": smtp.Host != "" && smtp.From != "",
 	}
@@ -98,7 +105,10 @@ func (rt *Routes) handleEmail(w http.ResponseWriter, r *http.Request) {
 	}
 	if conn != nil {
 		boxes, err := rt.Svc.SendableMailboxes(ctx, conn)
-		if err != nil {
+		if errors.Is(err, servicemail.ErrNeoRouterMailOff) {
+			out["mailOff"] = true
+			out["error"] = messageMailOff
+		} else if err != nil {
 			out["error"] = "NeoRouter could not list its mailboxes. Try again later."
 			rt.Log.Warn("NeoRouter mailboxes could not be listed", "error", err)
 		} else {
@@ -129,6 +139,10 @@ func (rt *Routes) handleSetEmail(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		boxes, err := rt.Svc.SendableMailboxes(ctx, conn)
+		if errors.Is(err, servicemail.ErrNeoRouterMailOff) {
+			httperr.WriteError(w, r, rt.Log, httperr.New(http.StatusConflict, codeMailOff, messageMailOff))
+			return
+		}
 		if err != nil {
 			httperr.WriteError(w, r, rt.Log, httperr.New(http.StatusBadGateway, "NEOROUTER_UNREACHABLE", "NeoRouter could not list its mailboxes. Try again later."))
 			return
@@ -172,6 +186,10 @@ func (rt *Routes) handleTestEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := svc.SendTestMail(ctx, *user.Email); err != nil {
+		if errors.Is(err, servicemail.ErrNeoRouterMailOff) {
+			httperr.WriteError(w, r, rt.Log, httperr.New(http.StatusConflict, codeMailOff, messageMailOff))
+			return
+		}
 		if errors.Is(err, servicemail.ErrNotConfigured) {
 			httperr.WriteError(w, r, rt.Log, httperr.New(http.StatusBadRequest, "EMAIL_NOT_CONFIGURED", "Email is not set up on this server."))
 			return

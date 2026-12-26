@@ -20,6 +20,8 @@ Map<String, dynamic> _email({
   bool connected = true,
   String? mailbox,
   bool withMailbox = true,
+  bool mailOff = false,
+  bool smtp = false,
 }) => <String, dynamic>{
   'connected': connected,
   'mailbox': mailbox,
@@ -33,8 +35,9 @@ Map<String, dynamic> _email({
           },
         ]
       : <Map<String, dynamic>>[],
-  'error': null,
-  'smtpConfigured': false,
+  'mailOff': mailOff,
+  'error': mailOff ? 'Email is turned off in NeoRouter.' : null,
+  'smtpConfigured': smtp,
 };
 
 Future<void> _pump(WidgetTester tester, MockClient mock) async {
@@ -117,6 +120,35 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (mailbox, smtp, message) in <(String?, bool, String)>[
+    (null, true, 'To send from a mailbox, turn it on there'),
+    ('mb_send', true, 'so service email is sent with the server settings'),
+    ('mb_send', false, 'so no service email is sent'),
+  ]) {
+    testWidgets('email off in NeoRouter: $message', (tester) async {
+      await _pump(
+        tester,
+        MockClient(
+          (_) async => _json(
+            _email(
+              mailbox: mailbox,
+              withMailbox: false,
+              mailOff: true,
+              smtp: smtp,
+            ),
+          ),
+        ),
+      );
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.textContaining('allow this app to send'), findsNothing);
+      expect(find.text('A mailbox NeoRouter no longer allows'), findsNothing);
+      expect(
+        find.text('The chosen NeoRouter mailbox'),
+        mailbox == null ? findsNothing : findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('sends a test email to the admin', (tester) async {
     final mock = MockClient((request) async {

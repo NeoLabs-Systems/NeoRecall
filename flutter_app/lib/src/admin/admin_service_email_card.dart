@@ -121,12 +121,15 @@ class _AdminServiceEmailCardState extends State<AdminServiceEmailCard> {
               value: box.id,
               child: Text(box.label, overflow: TextOverflow.ellipsis),
             ),
-          // Still chosen, but NeoRouter no longer lets this key send from it.
+          // Still chosen, but not in the list: NeoRouter did not list any, or
+          // no longer lets this key send from it.
           if (chosen != _server && !listed)
             DropdownMenuItem<String>(
               value: chosen,
               child: Text(
-                strings.serviceEmailUnavailableMailbox,
+                state.error != null
+                    ? strings.serviceEmailChosenMailbox
+                    : strings.serviceEmailUnavailableMailbox,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -137,7 +140,15 @@ class _AdminServiceEmailCardState extends State<AdminServiceEmailCard> {
                 if (value != null && value != chosen) _choose(value);
               },
       ),
-      if (state.error != null)
+      if (state.mailOff)
+        InlineMessage(
+          message: chosen == _server
+              ? strings.serviceEmailOff
+              : state.smtpConfigured
+              ? strings.serviceEmailOffUsingServer
+              : strings.serviceEmailOffNotSent,
+        )
+      else if (state.error != null)
         InlineMessage(message: state.error!)
       else if (state.mailboxes.isEmpty)
         Text(

@@ -7812,6 +7812,30 @@ abstract class AppL10n {
   /// **'A mailbox NeoRouter no longer allows'**
   String get serviceEmailUnavailableMailbox;
 
+  /// No description provided for @serviceEmailChosenMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'The chosen NeoRouter mailbox'**
+  String get serviceEmailChosenMailbox;
+
+  /// No description provided for @serviceEmailOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is turned off in NeoRouter. To send from a mailbox, turn it on there under Extensions.'**
+  String get serviceEmailOff;
+
+  /// No description provided for @serviceEmailOffUsingServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is turned off in NeoRouter, so service email is sent with the server settings. To use the mailbox again, turn email on in NeoRouter under Extensions.'**
+  String get serviceEmailOffUsingServer;
+
+  /// No description provided for @serviceEmailOffNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is turned off in NeoRouter, so no service email is sent. Turn it on there under Extensions.'**
+  String get serviceEmailOffNotSent;
+
   /// No description provided for @serviceEmailNoMailbox.
   ///
   /// In en, this message translates to:

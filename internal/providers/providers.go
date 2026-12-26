@@ -563,7 +563,8 @@ func (s *Service) DiscoverModels(ctx context.Context, workload, provider, baseUR
 			return nil, httperr.New(http.StatusBadGateway, "NEOROUTER_UNAVAILABLE", err.Error())
 		}
 		var auto, nonAuto []string
-		for _, id := range list.Models {
+		for _, m := range list.Models {
+			id := m.ID
 			if neorouter.IsAutoModel(id) {
 				auto = append(auto, id)
 			} else {
