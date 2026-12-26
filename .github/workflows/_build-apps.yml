@@ -24,7 +24,9 @@ permissions:
 jobs:
   build-macos:
     name: Build macOS app
-    runs-on: macos-15
+    # Intel: GitHub has not been handing out Apple silicon runners since
+    # 2026-12-21. The release build is universal on either.
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: flutter_app
@@ -51,6 +53,18 @@ jobs:
 
       - name: Verify macOS Opus runtime
         run: test -n "$(find build/macos/Build/Products/Release -path '*.app/Contents/Frameworks/opus.framework' -print -quit)"
+
+      - name: Verify the app runs on Intel and Apple silicon
+        run: |
+          set -euo pipefail
+          app="$(find build/macos/Build/Products/Release -maxdepth 1 -type d -name '*.app' | head -n 1)"
+          for binary in "$app"/Contents/MacOS/* \
+            "$app/Contents/Frameworks/App.framework/App" \
+            "$app/Contents/Frameworks/FlutterMacOS.framework/FlutterMacOS" \
+            "$app/Contents/Frameworks/opus.framework/opus"; do
+            lipo -info "$binary"
+            lipo "$binary" -verify_arch x86_64 arm64
+          done
 
       - name: Package macOS app
         env:
