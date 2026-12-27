@@ -5,6 +5,7 @@ import '../audio_codec_decoder.dart';
 import '../audio_device_adapter.dart';
 import '../ble/gatt_connector_transport.dart';
 import '../ble/gatt_transport.dart';
+import '../dongle/dongle_connector.dart';
 import '../../diagnostics/client_diagnostic_log.dart';
 import 'base_connector.dart';
 import 'device_factory.dart';
@@ -37,6 +38,7 @@ class DeviceAdapter
   /// fail with a SecurityError in the browser and nowhere else.
   static const List<String> _secondaryServiceUuids = <String>[
     WearableDeviceUuids.omiStorageService,
+    WearableDeviceUuids.neorecallDongleService,
     WearableDeviceUuids.batteryService,
     WearableDeviceUuids.buttonService,
     WearableDeviceUuids.timeSyncService,
@@ -73,6 +75,12 @@ class DeviceAdapter
     return connector is WearableOfflineSync
         ? connector as WearableOfflineSync
         : null;
+  }
+
+  /// Control & BLE OTA surface when connected to a NeoRecall Dongle.
+  DongleControlController? get activeDongle {
+    final connector = _connector;
+    return connector is DongleConnector ? connector.control : null;
   }
 
   WearableAudioDecoder? _decoder;
@@ -318,6 +326,10 @@ class DeviceAdapter
       WearableDeviceType.memoket =>
         has(WearableDeviceUuids.memoketService) ||
             DiscoveredWearable.hasMemoketName(device.name),
+      WearableDeviceType.neorecallDongle =>
+        has(WearableDeviceUuids.neorecallDongleService) ||
+            has(WearableDeviceUuids.omiService) ||
+            DiscoveredWearable.hasDongleName(device.name),
       WearableDeviceType.custom => false,
     };
   }
@@ -327,7 +339,8 @@ class DeviceAdapter
       WearableDeviceType.omi ||
       WearableDeviceType.omiGlass ||
       WearableDeviceType.heyPocket ||
-      WearableDeviceType.memoket => true,
+      WearableDeviceType.memoket ||
+      WearableDeviceType.neorecallDongle => true,
       WearableDeviceType.custom => false,
     };
   }
@@ -423,7 +436,8 @@ class DeviceAdapter
       _connector = connector;
       final omiFraming =
           wearable.type == WearableDeviceType.omi ||
-          wearable.type == WearableDeviceType.omiGlass;
+          wearable.type == WearableDeviceType.omiGlass ||
+          wearable.type == WearableDeviceType.neorecallDongle;
       _decoder = WearableAudioDecoder(
         codec: connector.codec,
         stripBleHeader: omiFraming,

@@ -1,4 +1,5 @@
 import '../ble/gatt_connector_transport.dart';
+import '../dongle/dongle_connector.dart';
 import 'base_connector.dart';
 import 'device_models.dart';
 import 'heypocket_connector.dart';
@@ -18,6 +19,8 @@ WearableConnector createWearableConnector(
       return HeyPocketConnector(device: device, transport: transport);
     case WearableDeviceType.memoket:
       return MemoketConnector(device: device, transport: transport);
+    case WearableDeviceType.neorecallDongle:
+      return DongleConnector(device: device, transport: transport);
     case WearableDeviceType.custom:
       throw UnsupportedError(
         'No validated wearable protocol matches ${device.name}.',

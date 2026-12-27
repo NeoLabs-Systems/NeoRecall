@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_l10n_de.dart';
@@ -77,8 +77,7 @@ abstract class AppL10n {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppL10n {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -8711,6 +8708,132 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Remove \"{label}\"? You will no longer be able to sign in with it.'**
   String securityRemoveKeyMessage(String label);
+
+  /// No description provided for @dongleUsbActive.
+  ///
+  /// In en, this message translates to:
+  /// **'USB audio active'**
+  String get dongleUsbActive;
+
+  /// No description provided for @dongleUsbIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'USB ready'**
+  String get dongleUsbIdle;
+
+  /// No description provided for @dongleModeEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'AUDIO ROUTING'**
+  String get dongleModeEyebrow;
+
+  /// No description provided for @dongleModeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get dongleModeAuto;
+
+  /// No description provided for @dongleModeA2dp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo'**
+  String get dongleModeA2dp;
+
+  /// No description provided for @dongleModeHfp.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get dongleModeHfp;
+
+  /// No description provided for @dongleModeAutoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stereo playback by default; switches to hands-free automatically when your computer opens the microphone.'**
+  String get dongleModeAutoNote;
+
+  /// No description provided for @dongleHeadphonesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Put your Bluetooth headphones in pairing mode, then tap Find.'**
+  String get dongleHeadphonesEmpty;
+
+  /// No description provided for @dongleHeadphonesForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget saved headphones'**
+  String get dongleHeadphonesForget;
+
+  /// No description provided for @dongleFirmwareEyebrow.
+  ///
+  /// In en, this message translates to:
+  /// **'FIRMWARE'**
+  String get dongleFirmwareEyebrow;
+
+  /// No description provided for @dongleFirmwareVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String dongleFirmwareVersion(String version);
+
+  /// No description provided for @dongleFirmwareInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install local file (.bin)'**
+  String get dongleFirmwareInstall;
+
+  /// No description provided for @dongleFirmwareCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get dongleFirmwareCheck;
+
+  /// No description provided for @dongleFirmwareChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates…'**
+  String get dongleFirmwareChecking;
+
+  /// No description provided for @dongleFirmwareUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your dongle is up to date.'**
+  String get dongleFirmwareUpToDate;
+
+  /// No description provided for @dongleFirmwareInstallVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Update to v{version}'**
+  String dongleFirmwareInstallVersion(String version);
+
+  /// No description provided for @dongleFirmwarePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing update…'**
+  String get dongleFirmwarePreparing;
+
+  /// No description provided for @dongleFirmwareUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferring update ({percent}%)…'**
+  String dongleFirmwareUploading(int percent);
+
+  /// No description provided for @dongleFirmwareVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying checksum and restarting…'**
+  String get dongleFirmwareVerifying;
+
+  /// No description provided for @dongleFirmwareComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Update installed. The dongle is restarting.'**
+  String get dongleFirmwareComplete;
+
+  /// No description provided for @dongleFirmwareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed: {error}'**
+  String dongleFirmwareFailed(String error);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

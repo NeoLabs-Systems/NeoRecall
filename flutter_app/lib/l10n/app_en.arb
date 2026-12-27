@@ -3161,5 +3161,54 @@
         "type": "String"
       }
     }
+  },
+  "dongleUsbActive": "USB audio active",
+  "dongleUsbIdle": "USB ready",
+  "dongleModeEyebrow": "AUDIO ROUTING",
+  "dongleModeAuto": "Auto",
+  "dongleModeA2dp": "Stereo",
+  "dongleModeHfp": "Call",
+  "dongleModeAutoNote": "Stereo playback by default; switches to hands-free automatically when your computer opens the microphone.",
+  "dongleHeadphonesEmpty": "Put your Bluetooth headphones in pairing mode, then tap Find.",
+  "dongleHeadphonesForget": "Forget saved headphones",
+  "dongleFirmwareEyebrow": "FIRMWARE",
+  "dongleFirmwareVersion": "Version {version}",
+  "@dongleFirmwareVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "dongleFirmwareInstall": "Install local file (.bin)",
+  "dongleFirmwareCheck": "Check for updates",
+  "dongleFirmwareChecking": "Checking for updates…",
+  "dongleFirmwareUpToDate": "Your dongle is up to date.",
+  "dongleFirmwareInstallVersion": "Update to v{version}",
+  "@dongleFirmwareInstallVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "dongleFirmwarePreparing": "Preparing update…",
+  "dongleFirmwareUploading": "Transferring update ({percent}%)…",
+  "@dongleFirmwareUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dongleFirmwareVerifying": "Verifying checksum and restarting…",
+  "dongleFirmwareComplete": "Update installed. The dongle is restarting.",
+  "dongleFirmwareFailed": "Update failed: {error}",
+  "@dongleFirmwareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

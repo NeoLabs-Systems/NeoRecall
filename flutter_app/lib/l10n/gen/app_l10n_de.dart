@@ -5490,4 +5490,80 @@ class AppL10nDe extends AppL10n {
   String securityRemoveKeyMessage(String label) {
     return '„$label“ entfernen? Sie können sich damit nicht mehr anmelden.';
   }
+
+  @override
+  String get dongleUsbActive => 'USB-Audio aktiv';
+
+  @override
+  String get dongleUsbIdle => 'USB bereit';
+
+  @override
+  String get dongleModeEyebrow => 'AUDIO-ROUTING';
+
+  @override
+  String get dongleModeAuto => 'Auto';
+
+  @override
+  String get dongleModeA2dp => 'Stereo';
+
+  @override
+  String get dongleModeHfp => 'Anruf';
+
+  @override
+  String get dongleModeAutoNote =>
+      'Standardmäßig Stereo-Wiedergabe; wechselt automatisch in den Freisprechmodus, sobald dein Computer das Mikrofon öffnet.';
+
+  @override
+  String get dongleHeadphonesEmpty =>
+      'Versetze deine Bluetooth-Kopfhörer in den Pairing-Modus und tippe auf Suchen.';
+
+  @override
+  String get dongleHeadphonesForget => 'Gespeicherte Kopfhörer vergessen';
+
+  @override
+  String get dongleFirmwareEyebrow => 'FIRMWARE';
+
+  @override
+  String dongleFirmwareVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get dongleFirmwareInstall => 'Lokale Datei installieren (.bin)';
+
+  @override
+  String get dongleFirmwareCheck => 'Nach Updates suchen';
+
+  @override
+  String get dongleFirmwareChecking => 'Suche nach Updates…';
+
+  @override
+  String get dongleFirmwareUpToDate =>
+      'Dein Dongle ist auf dem neuesten Stand.';
+
+  @override
+  String dongleFirmwareInstallVersion(String version) {
+    return 'Auf v$version aktualisieren';
+  }
+
+  @override
+  String get dongleFirmwarePreparing => 'Update wird vorbereitet…';
+
+  @override
+  String dongleFirmwareUploading(int percent) {
+    return 'Update wird übertragen ($percent %)…';
+  }
+
+  @override
+  String get dongleFirmwareVerifying =>
+      'Prüfsumme wird geprüft, Dongle startet neu…';
+
+  @override
+  String get dongleFirmwareComplete =>
+      'Update installiert. Der Dongle startet neu.';
+
+  @override
+  String dongleFirmwareFailed(String error) {
+    return 'Update fehlgeschlagen: $error';
+  }
 }

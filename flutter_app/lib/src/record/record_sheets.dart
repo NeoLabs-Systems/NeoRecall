@@ -13,6 +13,7 @@ import '../../main_spacing.dart';
 import '../../main_theme.dart';
 import '../devices/appliance/ui/appliance_capture_section.dart';
 import '../devices/audio_device_adapter.dart';
+import '../devices/dongle/ui/dongle_control_section.dart';
 import 'record_controls.dart';
 import 'sync_cards.dart';
 import '../../l10n/gen/app_l10n.dart';
@@ -143,6 +144,8 @@ class DeviceChip extends StatelessWidget {
             connected: connected,
             icon: showDesk
                 ? Icons.speaker_group_outlined
+                : controller.activeDongle != null
+                ? Icons.usb_rounded
                 : Icons.mic_none_rounded,
           ),
           const SizedBox(width: 9),
@@ -398,6 +401,7 @@ class _DeviceSheet extends StatelessWidget {
 
         final progress = controller.deviceStorageSyncProgress;
         final stranded = controller.appliance.hasStrandedRecordings;
+        final dongle = connected ? controller.activeDongle : null;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -409,6 +413,9 @@ class _DeviceSheet extends StatelessWidget {
                   charge: battery == null ? null : battery / 100,
                   connected: connected,
                   size: 54,
+                  icon: dongle != null
+                      ? Icons.usb_rounded
+                      : Icons.mic_none_rounded,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -445,39 +452,42 @@ class _DeviceSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.lg - 4),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _Stat(
-                    label: AppL10n.of(context).deviceStatBattery,
-                    value: battery == null ? '—' : '$battery',
-                    unit: battery == null ? null : '%',
+            if (dongle != null)
+              DongleControlSection(dongle: dongle)
+            else
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _Stat(
+                      label: AppL10n.of(context).deviceStatBattery,
+                      value: battery == null ? '—' : '$battery',
+                      unit: battery == null ? null : '%',
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _Stat(
-                    label: AppL10n.of(context).deviceStatSynced,
-                    value: '${controller.deviceStorageSyncedCount}',
-                    unit: AppL10n.of(context).deviceStatSyncedUnit,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Stat(
+                      label: AppL10n.of(context).deviceStatSynced,
+                      value: '${controller.deviceStorageSyncedCount}',
+                      unit: AppL10n.of(context).deviceStatSyncedUnit,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _Stat(
-                    label: AppL10n.of(context).deviceStatLeft,
-                    value: progress == null || progress.pendingSeconds <= 0
-                        ? '0'
-                        : DeviceSyncStatusView.formatDuration(
-                            progress.pendingSeconds,
-                          ),
-                    unit: progress == null || progress.pendingSeconds <= 0
-                        ? AppL10n.of(context).deviceStatQueued
-                        : null,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Stat(
+                      label: AppL10n.of(context).deviceStatLeft,
+                      value: progress == null || progress.pendingSeconds <= 0
+                          ? '0'
+                          : DeviceSyncStatusView.formatDuration(
+                              progress.pendingSeconds,
+                            ),
+                      unit: progress == null || progress.pendingSeconds <= 0
+                          ? AppL10n.of(context).deviceStatQueued
+                          : null,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             // Why there is no live capture, said where the sync action is.
             if (controller.preferredDeviceIsOfflineFirst) ...<Widget>[
               const SizedBox(height: AppSpacing.md),

@@ -4,7 +4,7 @@ A plug-and-play USB audio device that passes audio both ways between a computer 
 headset. It also sends both audio streams over BLE to the NeoRecall phone app, which records,
 transcribes and processes them with AI. The computer needs no extra software.
 
-This describes what the hardware is designed to do. The firmware is not in this folder.
+The ESP-IDF firmware (USB UAC2 headset + Bluetooth Classic A2DP/HFP bridge + Omi BLE capture + BLE OTA + guided boot-mode flasher) lives in [`firmware/`](firmware/README.md).
 
 ```
 Computer  <-- USB -->  Dongle  <-- Bluetooth Classic -->  Headset

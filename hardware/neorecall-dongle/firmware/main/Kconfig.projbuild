@@ -1,0 +1,51 @@
+menu "NeoRecall Dongle"
+
+    config NR_DONGLE_DEVICE_NAME
+        string "Advertised BLE and USB device name"
+        default "NeoRecall Dongle"
+        help
+            Name advertised over BLE (GATT / scan response) and Bluetooth Classic.
+
+    choice NR_DONGLE_BLE_CODEC
+        prompt "BLE audio capture codec"
+        default NR_DONGLE_BLE_CODEC_OPUS
+        help
+            Audio codec advertised on the Omi BLE codec characteristic
+            (19b10002-e8f2-537e-4f6c-d104768a1214).
+
+        config NR_DONGLE_BLE_CODEC_OPUS
+            bool "Opus 16 kHz mono 20 ms (Omi codec 21, ~3 KB/s)"
+            help
+                Compresses mixed PC + headset audio with esp_opus_enc. Lowest BLE
+                airtime so Bluetooth Classic headphone audio stays glitch-free.
+
+        config NR_DONGLE_BLE_CODEC_PCM8
+            bool "PCM8 8 kHz mono (Omi codec 1, 8 KB/s, no external codec lib)"
+            help
+                Zero-dependency fallback codec supported by the NeoRecall app.
+    endchoice
+
+    config NR_DONGLE_OPUS_BITRATE
+        int "Opus bitrate (bps)"
+        depends on NR_DONGLE_BLE_CODEC_OPUS
+        range 12000 48000
+        default 24000
+        help
+            24 kbps mono at 16 kHz yields ~60 bytes per 20 ms frame (one BLE packet).
+
+    config NR_DONGLE_HFP_IDLE_HOLD_MS
+        int "Hold time before switching HFP back to A2DP after USB mic closes (ms)"
+        range 500 10000
+        default 2000
+        help
+            Prevents rapid A2DP/HFP flapping when apps briefly probe the microphone.
+
+    config NR_DONGLE_OTA_CONFIRM_DELAY_S
+        int "Seconds after boot before confirming a new OTA image"
+        range 10 300
+        default 60
+        help
+            If the dongle crashes or reboots before this timer fires, the bootloader
+            automatically rolls back to the previous working firmware slot.
+
+endmenu

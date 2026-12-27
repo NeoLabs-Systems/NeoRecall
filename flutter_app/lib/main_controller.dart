@@ -36,6 +36,7 @@ import 'src/capture/capture_coverage.dart';
 import 'src/desktop/startup.dart';
 import 'src/diagnostics/client_diagnostic_log.dart';
 import 'src/devices/audio_device_adapter.dart';
+import 'src/devices/dongle/dongle_connector.dart';
 import 'src/devices/audio_codec_decoder.dart';
 import 'src/devices/device_registry_bootstrap.dart';
 import 'src/devices/device_session_controller.dart';
@@ -930,6 +931,12 @@ class NeoRecallController extends ChangeNotifier
       (_appliance?.hasStrandedRecordings ?? false)
       ? _appliance!.offlineSync
       : null;
+
+  /// Control & BLE OTA controller when the active wearable is a NeoRecall Dongle.
+  DongleControlController? get activeDongle {
+    final adapter = audioDeviceSessions.activeAdapter;
+    return adapter is DeviceAdapter ? adapter.activeDongle : null;
+  }
 
   ApplianceController? _appliance;
 

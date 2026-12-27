@@ -5436,4 +5436,78 @@ class AppL10nEn extends AppL10n {
   String securityRemoveKeyMessage(String label) {
     return 'Remove \"$label\"? You will no longer be able to sign in with it.';
   }
+
+  @override
+  String get dongleUsbActive => 'USB audio active';
+
+  @override
+  String get dongleUsbIdle => 'USB ready';
+
+  @override
+  String get dongleModeEyebrow => 'AUDIO ROUTING';
+
+  @override
+  String get dongleModeAuto => 'Auto';
+
+  @override
+  String get dongleModeA2dp => 'Stereo';
+
+  @override
+  String get dongleModeHfp => 'Call';
+
+  @override
+  String get dongleModeAutoNote =>
+      'Stereo playback by default; switches to hands-free automatically when your computer opens the microphone.';
+
+  @override
+  String get dongleHeadphonesEmpty =>
+      'Put your Bluetooth headphones in pairing mode, then tap Find.';
+
+  @override
+  String get dongleHeadphonesForget => 'Forget saved headphones';
+
+  @override
+  String get dongleFirmwareEyebrow => 'FIRMWARE';
+
+  @override
+  String dongleFirmwareVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get dongleFirmwareInstall => 'Install local file (.bin)';
+
+  @override
+  String get dongleFirmwareCheck => 'Check for updates';
+
+  @override
+  String get dongleFirmwareChecking => 'Checking for updates…';
+
+  @override
+  String get dongleFirmwareUpToDate => 'Your dongle is up to date.';
+
+  @override
+  String dongleFirmwareInstallVersion(String version) {
+    return 'Update to v$version';
+  }
+
+  @override
+  String get dongleFirmwarePreparing => 'Preparing update…';
+
+  @override
+  String dongleFirmwareUploading(int percent) {
+    return 'Transferring update ($percent%)…';
+  }
+
+  @override
+  String get dongleFirmwareVerifying => 'Verifying checksum and restarting…';
+
+  @override
+  String get dongleFirmwareComplete =>
+      'Update installed. The dongle is restarting.';
+
+  @override
+  String dongleFirmwareFailed(String error) {
+    return 'Update failed: $error';
+  }
 }

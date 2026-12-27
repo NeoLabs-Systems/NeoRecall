@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "core/nr_ring.c"
+        "core/nr_dsp.c"
+        "core/nr_omi_packet.c"
+        "core/nr_ctl_proto.c"
+        "core/nr_ota_proto.c"
+        "nr_config.c"
+        "nr_usb_uac.c"
+        "nr_bt_classic.c"
+        "nr_ble_gatt.c"
+        "nr_capture.c"
+        "nr_ota_ble.c"
+    INCLUDE_DIRS
+        "."
+        "core"
+    REQUIRES
+        bt
+        nvs_flash
+        app_update
+        mbedtls
+        esp_timer
+        usb_device_uac
+        esp_audio_codec
+)

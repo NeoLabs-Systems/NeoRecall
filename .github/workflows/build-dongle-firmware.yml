@@ -1,0 +1,120 @@
+name: Build Dongle Firmware
+
+# Builds the NeoRecall Dongle (ESP32-S31) firmware on every change to its
+# folder and publishes a rolling `dongle-firmware-latest` pre-release with the
+# `.bin` image + `manifest.json` for one-tap BLE OTA updates in the NeoRecall app.
+
+on:
+  push:
+    branches: [beta, main]
+    paths:
+      - hardware/neorecall-dongle/firmware/**
+      - .github/workflows/build-dongle-firmware.yml
+  pull_request:
+    branches: [beta, main]
+    paths:
+      - hardware/neorecall-dongle/firmware/**
+      - .github/workflows/build-dongle-firmware.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-dongle-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ESP32-S31 Dongle firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Run Dongle core C11 unit tests (zero warnings)
+        working-directory: hardware/neorecall-dongle/firmware
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Wpedantic -I main/core \
+            main/core/nr_ring.c \
+            main/core/nr_dsp.c \
+            main/core/nr_omi_packet.c \
+            main/core/nr_ctl_proto.c \
+            main/core/nr_ota_proto.c \
+            tests/test_core.c -o "$RUNNER_TEMP/nr-dongle-core-test"
+          "$RUNNER_TEMP/nr-dongle-core-test"
+
+      - name: Check Python flashing and control scripts
+        working-directory: hardware/neorecall-dongle/firmware
+        run: python3 -m py_compile tools/dongle_ctl.py tools/flash_dongle.py
+
+      - name: Build with ESP-IDF v6.0
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v6.0
+          target: esp32s31
+          path: hardware/neorecall-dongle/firmware
+
+      - name: Fix build directory ownership
+        run: sudo chown -R "$(id -u):$(id -g)" hardware/neorecall-dongle/firmware/build
+
+      - name: Assemble BLE OTA and USB factory images
+        id: manifest
+        working-directory: hardware/neorecall-dongle/firmware/build
+        run: |
+          set -euo pipefail
+          BIN=neorecall_dongle.bin
+          FACTORY=neorecall_dongle_factory.bin
+          test -f "$BIN"
+          esptool.py --chip esp32s31 merge_bin -o "$FACTORY" @flash_args
+          test -f "$FACTORY"
+          SHA=$(sha256sum "$BIN" | cut -d' ' -f1)
+          FACTORY_SHA=$(sha256sum "$FACTORY" | cut -d' ' -f1)
+          VER=$(python3 -c "import json;print(json.load(open('project_description.json')).get('project_version',''))" 2>/dev/null || true)
+          [ -n "$VER" ] || VER="g${GITHUB_SHA::7}"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/dongle-firmware-latest/${BIN}"
+          FACTORY_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/dongle-firmware-latest/${FACTORY}"
+          export VER SHA URL FACTORY_SHA FACTORY_URL
+          python3 - <<'PY'
+          import json, os, datetime
+          manifest = {
+              "version": os.environ["VER"],
+              "sha256": os.environ["SHA"],
+              "url": os.environ["URL"],
+              "factory_sha256": os.environ["FACTORY_SHA"],
+              "factory_url": os.environ["FACTORY_URL"],
+              "commit": os.environ["GITHUB_SHA"],
+              "built_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          }
+          with open("manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2)
+              f.write("\n")
+          print(json.dumps(manifest, indent=2))
+          PY
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: neorecall-dongle-firmware
+          path: |
+            hardware/neorecall-dongle/firmware/build/neorecall_dongle.bin
+            hardware/neorecall-dongle/firmware/build/neorecall_dongle_factory.bin
+            hardware/neorecall-dongle/firmware/build/manifest.json
+          if-no-files-found: error
+
+      - name: Publish rolling BLE OTA release
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/beta' || github.ref == 'refs/heads/main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: hardware/neorecall-dongle/firmware/build
+        run: |
+          set -euo pipefail
+          gh release delete dongle-firmware-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create dongle-firmware-latest \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "NeoRecall Dongle firmware ${{ steps.manifest.outputs.version }}" \
+            --notes "Automated NeoRecall Dongle (ESP32-S31) firmware build from ${GITHUB_SHA} (OTA .bin + 0x0 USB factory image)." \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            neorecall_dongle.bin neorecall_dongle_factory.bin manifest.json

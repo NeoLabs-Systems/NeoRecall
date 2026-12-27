@@ -1,5 +1,12 @@
 /// Device types supported by the Omi connector port.
-enum WearableDeviceType { omi, omiGlass, heyPocket, memoket, custom }
+enum WearableDeviceType {
+  omi,
+  omiGlass,
+  heyPocket,
+  memoket,
+  neorecallDongle,
+  custom,
+}
 
 enum WearableAudioCodec { pcm8, pcm16, opus, opusFs320, aac, lc3, mp3, unknown }
 
@@ -37,6 +44,8 @@ class WearableDeviceUuids {
   static const memoketControlWrite = 'a1b2c302-4f5c-6e7d-df23-ab12cd34ef56';
   static const memoketControlNotify = 'a1b2c303-4f5c-6e7d-df23-ab12cd34ef56';
   static const memoketFileNotify = 'a1b2c305-4f5c-6e7d-df23-ab12cd34ef56';
+  // NeoRecall Dongle control & BLE OTA service (audio uses omiService).
+  static const neorecallDongleService = '6e4d1000-9b3f-4f2a-8d21-1c7a5f0b9e11';
 }
 
 class DiscoveredWearable {
@@ -77,6 +86,9 @@ class DiscoveredWearable {
   static bool hasMemoketName(String name) =>
       name.trim().toLowerCase().startsWith('memoket');
 
+  static bool hasDongleName(String name) =>
+      name.trim().toLowerCase().startsWith('neorecall dongle');
+
   /// Android often omits the local name from a just-disconnected advertisement.
   /// The protocol service is still enough to classify, and this label stands in
   /// until the GATT device-name characteristic fills the real one in.
@@ -85,6 +97,7 @@ class DiscoveredWearable {
     WearableDeviceType.heyPocket => 'HeyPocket',
     WearableDeviceType.omi => 'Omi',
     WearableDeviceType.omiGlass => 'OmiGlass',
+    WearableDeviceType.neorecallDongle => 'NeoRecall Dongle',
     WearableDeviceType.custom => '',
   };
 
@@ -96,6 +109,10 @@ class DiscoveredWearable {
     bool has(String uuid) =>
         serviceUuids.any((value) => value.toLowerCase() == uuid.toLowerCase());
 
+    if (has(WearableDeviceUuids.neorecallDongleService) ||
+        hasDongleName(name)) {
+      return WearableDeviceType.neorecallDongle;
+    }
     if (has(WearableDeviceUuids.heyPocketService) || hasHeyPocketName(name)) {
       return WearableDeviceType.heyPocket;
     }
