@@ -47,6 +47,13 @@ J2 is bare contact pads, so nothing is fitted there.
 When ordering: the board file states no voltage ratings or tolerances. Recommended are X5R/X7R
 capacitors rated 10 V or more, 1 % resistors for R5 and R6, and an inductor rated 2 A or more.
 
+## Flashing
+
+No adapter is needed: short BOOT to GND (J2) while plugging in the USB cable, then flash over that
+cable (USB OTG download mode, for example `idf.py dfu` and `idf.py dfu-flash`). This matches the
+board's wiring and Espressif's preliminary datasheet but has not been tried on a board yet; UART on
+J2 is the fallback.
+
 ## Files
 
 - `neorecall_dongle.kicad_pcb`: the board
