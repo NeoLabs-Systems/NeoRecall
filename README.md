@@ -90,7 +90,7 @@ Then open **http://localhost:4500** once `neorecall status` reports a running se
     <td valign="top"><b>📴 Offline first</b><br>Clients buffer decodable chunks and resume idempotent uploads when the server is back.</td>
   </tr>
   <tr>
-    <td valign="top"><b>📟 Wearables and devices</b><br>Omi, Plaud, Memoket and more over Bluetooth, plus NeoRecall Desk, a Raspberry Pi call recorder.</td>
+    <td valign="top"><b>📟 Wearables and devices</b><br>Omi, Plaud, Memoket and more over Bluetooth.</td>
     <td valign="top"><b>🎧 Meetings and voice</b><br>Zoom, Teams, Webex and FaceTime detection, and a Discord notetaker bot you run yourself.</td>
     <td valign="top"><b>🔌 NeoAgent and MCP</b><br>Connect <a href="https://github.com/NeoLabs-Systems/NeoAgent">NeoAgent</a>, or paste the MCP URL into Claude, ChatGPT or Cursor for read-only recall.</td>
   </tr>
@@ -116,7 +116,7 @@ Then open **http://localhost:4500** once `neorecall status` reports a running se
 | Start | Use | Run |
 | --- | --- | --- |
 | [Installation](docs/docs/installation.md) | [Recording](docs/docs/recording.md) | [Configuration](docs/docs/configuration.md) |
-| [Privacy and consent](docs/docs/privacy-and-consent.md) | [NeoRecall Desk](docs/docs/desk-appliance.md) | [Troubleshooting](docs/docs/troubleshooting.md) |
+| [Privacy and consent](docs/docs/privacy-and-consent.md) | [Analytics](docs/docs/analytics.md) | [Troubleshooting](docs/docs/troubleshooting.md) |
 | [Architecture](docs/docs/architecture.md) | [Contributing](.github/CONTRIBUTING.md) | [Security](SECURITY.md) |
 
 Full docs: **[neolabs-systems.github.io/NeoRecall/docs](https://neolabs-systems.github.io/NeoRecall/docs/)**

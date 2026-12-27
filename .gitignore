@@ -56,5 +56,4 @@ models/downloads/
 /tmp/
 /artifacts
 .claude/worktrees/
-hardware/neorecall-desk/last-deploy-report.txt
 /videos
