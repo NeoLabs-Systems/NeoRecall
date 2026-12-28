@@ -59,3 +59,12 @@ J2 is the fallback.
 - `neorecall_dongle.kicad_pcb`: the board
 - `mount/stencil-jig.stl` / `.step`: solder paste jig with corner stops for the 70 x 98 mm stencil
 - `mount/stencil-jig-no-edges.stl` / `.step`: the same jig without the stops
+- `case/case-base.stl` / `.step`, `case/case-lid.stl` / `.step`: snap-fit case, 52 x 26.4 x 8.6 mm
+
+## Case
+
+Print in PETG at 0.2 mm layers with a 0.4 mm nozzle and no supports: base floor down, lid top down.
+Solder the cable to J1, tie a small cable tie round it just inside the cable exit as a pull stop, lay
+the board in the base and click the lid on. Open it with a fingernail at the antenna end; flashing
+needs the case open. The cable exit is drawn for a 3.5 mm cable. The case has not been printed or
+test-fitted yet.
