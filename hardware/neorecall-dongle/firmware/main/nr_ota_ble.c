@@ -8,7 +8,7 @@
 #include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_timer.h"
-#include "mbedtls/sha256.h"
+#include "psa/crypto.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "nr_ota_ble";
@@ -17,7 +17,7 @@ typedef struct {
     const esp_partition_t *part;
     esp_ota_handle_t handle;
     bool handle_open;
-    mbedtls_sha256_context sha;
+    psa_hash_operation_t sha;
     bool sha_open;
 } esp_ota_ctx_t;
 
@@ -32,7 +32,7 @@ static void ota_ctx_cleanup(esp_ota_ctx_t *c) {
         c->handle_open = false;
     }
     if (c->sha_open) {
-        mbedtls_sha256_free(&c->sha);
+        psa_hash_abort(&c->sha);
         c->sha_open = false;
     }
     c->part = NULL;
@@ -60,8 +60,8 @@ static bool backend_begin(void *ctx, size_t image_size) {
     }
     c->handle_open = true;
 
-    mbedtls_sha256_init(&c->sha);
-    if (mbedtls_sha256_starts(&c->sha, 0) != 0) {
+    c->sha = psa_hash_operation_init();
+    if (psa_hash_setup(&c->sha, PSA_ALG_SHA_256) != PSA_SUCCESS) {
         ota_ctx_cleanup(c);
         return false;
     }
@@ -76,7 +76,7 @@ static bool backend_write(void *ctx, const uint8_t *data, size_t len) {
     esp_ota_ctx_t *c = (esp_ota_ctx_t *)ctx;
     if (!c->handle_open || !c->sha_open) return false;
 
-    if (mbedtls_sha256_update(&c->sha, data, len) != 0) {
+    if (psa_hash_update(&c->sha, data, len) != PSA_SUCCESS) {
         return false;
     }
     esp_err_t err = esp_ota_write(c->handle, data, len);
@@ -90,10 +90,13 @@ static bool backend_write(void *ctx, const uint8_t *data, size_t len) {
 static bool backend_finish_sha256(void *ctx, uint8_t sha256_out[32]) {
     esp_ota_ctx_t *c = (esp_ota_ctx_t *)ctx;
     if (!c->sha_open) return false;
-    int rc = mbedtls_sha256_finish(&c->sha, sha256_out);
-    mbedtls_sha256_free(&c->sha);
+    size_t hash_len = 0;
+    psa_status_t st = psa_hash_finish(&c->sha, sha256_out, 32, &hash_len);
+    if (st != PSA_SUCCESS) {
+        psa_hash_abort(&c->sha);
+    }
     c->sha_open = false;
-    return rc == 0;
+    return st == PSA_SUCCESS && hash_len == 32;
 }
 
 static void reboot_timer_cb(void *arg) {

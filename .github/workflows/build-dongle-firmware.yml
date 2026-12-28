@@ -48,17 +48,18 @@ jobs:
         working-directory: hardware/neorecall-dongle/firmware
         run: python3 -m py_compile tools/dongle_ctl.py tools/flash_dongle.py
 
-      - name: Build with ESP-IDF v6.0
+      - name: Build with ESP-IDF v6.1
         uses: espressif/esp-idf-ci-action@v1
         with:
-          esp_idf_version: v6.0
+          esp_idf_version: v6.1.1
           target: esp32s31
           path: hardware/neorecall-dongle/firmware
+          command: idf.py build && idf.py merge-bin -o neorecall_dongle_factory.bin
 
       - name: Fix build directory ownership
         run: sudo chown -R "$(id -u):$(id -g)" hardware/neorecall-dongle/firmware/build
 
-      - name: Assemble BLE OTA and USB factory images
+      - name: Assemble BLE OTA and USB factory manifest
         id: manifest
         working-directory: hardware/neorecall-dongle/firmware/build
         run: |
@@ -66,7 +67,6 @@ jobs:
           BIN=neorecall_dongle.bin
           FACTORY=neorecall_dongle_factory.bin
           test -f "$BIN"
-          esptool.py --chip esp32s31 merge_bin -o "$FACTORY" @flash_args
           test -f "$FACTORY"
           SHA=$(sha256sum "$BIN" | cut -d' ' -f1)
           FACTORY_SHA=$(sha256sum "$FACTORY" | cut -d' ' -f1)

@@ -13,7 +13,7 @@ ESP-IDF firmware for the **NeoRecall Dongle** (`ESP32-S31-WROOM-1-N16R8V` — 16
 
 ## Build & First Flash
 
-Requires **ESP-IDF v6.0+** (the release line that supports `esp32s31`).
+Requires **ESP-IDF v6.1+** (the release line that supports `esp32s31`).
 
 ```bash
 cd hardware/neorecall-dongle/firmware
