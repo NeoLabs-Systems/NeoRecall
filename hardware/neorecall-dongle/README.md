@@ -59,6 +59,9 @@ J2 is the fallback.
 - `neorecall_dongle.kicad_pcb`: the board
 - `mount/stencil-jig.stl` / `.step`: solder paste jig with corner stops for the 70 x 98 mm stencil
 - `mount/stencil-jig-no-edges.stl` / `.step`: the same jig without the stops
+- `mount/placement-frame.stl` / `.step`: optional guide for placing the ESP32 module; drops into the
+  corner stops of `stencil-jig` after pasting and placing the small parts (print flat face down, no
+  supports; not test-fitted yet)
 - `case/case-base.stl` / `.step`, `case/case-lid.stl` / `.step`: snap-fit case, 52 x 26.4 x 8.6 mm
 
 ## Case
