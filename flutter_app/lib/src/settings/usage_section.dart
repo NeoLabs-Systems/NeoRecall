@@ -91,7 +91,11 @@ class _UsageSectionState extends State<UsageSection> {
   @override
   void initState() {
     super.initState();
-    widget.controller.refreshAccountUsage();
+    // After the frame: loading notifies the controller, which must not happen
+    // while the page is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.controller.refreshAccountUsage();
+    });
   }
 
   @override

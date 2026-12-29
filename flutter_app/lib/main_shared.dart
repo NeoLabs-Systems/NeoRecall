@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:neolabs_flutter/neolabs_flutter.dart'
-    show NeoSettingsBlock, NeoSettingsGroup;
+    show NeoFestiveSurface, NeoSettingsBlock, NeoSettingsGroup;
 
 import 'main_spacing.dart';
 import 'main_theme.dart';
@@ -53,16 +53,19 @@ class AppPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = neoRecallPaletteOf(context);
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? palette.bgCard,
-        borderRadius: BorderRadius.circular(radius),
-        border: bordered ? Border.all(color: palette.border) : null,
+    return NeoFestiveSurface(
+      cornerInset: radius,
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color ?? palette.bgCard,
+          borderRadius: BorderRadius.circular(radius),
+          border: bordered ? Border.all(color: palette.border) : null,
+        ),
+        // List tiles and ink inside paint on the nearest Material, which this
+        // box's color would otherwise hide.
+        child: Material(type: MaterialType.transparency, child: child),
       ),
-      // List tiles and ink inside paint on the nearest Material, which this
-      // box's color would otherwise hide.
-      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }

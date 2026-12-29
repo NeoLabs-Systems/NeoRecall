@@ -22,7 +22,11 @@ class _IntegrationsSectionState extends State<IntegrationsSection> {
   @override
   void initState() {
     super.initState();
-    widget.controller.loadIntegrations();
+    // After the frame: loading notifies the controller, which must not happen
+    // while the page is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.controller.loadIntegrations();
+    });
   }
 
   @override

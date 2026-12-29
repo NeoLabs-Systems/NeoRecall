@@ -23,7 +23,11 @@ class _CloudBackupSectionCardState extends State<CloudBackupSectionCard> {
   @override
   void initState() {
     super.initState();
-    widget.controller.loadCloudStatus();
+    // After the frame: loading notifies the controller, which must not happen
+    // while the page is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.controller.loadCloudStatus();
+    });
   }
 
   @override
