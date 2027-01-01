@@ -53,7 +53,7 @@ const config = {
           ],
         },
       ],
-      copyright: `Copyright ${new Date().getFullYear()} NeoLabs-Systems. AGPL-3.0.`,
+      copyright: `Copyright ${new Date().getFullYear()} NeoLabs Systems. AGPL-3.0.`,
     },
   },
 };

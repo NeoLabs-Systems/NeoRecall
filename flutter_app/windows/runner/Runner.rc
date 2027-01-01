@@ -93,7 +93,7 @@ BEGIN
             VALUE "FileDescription", "NeoRecall" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "neorecall" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2027 systems.neolabs. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2027 NeoLabs Systems. All rights reserved." "\0"
             VALUE "OriginalFilename", "neorecall.exe" "\0"
             VALUE "ProductName", "NeoRecall" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
